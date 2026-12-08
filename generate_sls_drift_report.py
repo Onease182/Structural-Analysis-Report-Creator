@@ -185,6 +185,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--beam-names", default="", help='rename ETABS beam labels, e.g. "B12=B1-A"')
     p.add_argument("--beam-cantilevers", default="", help='comma-separated list of ETABS beam labels that are cantilevers '
                         '(or contain cantilever portions); their stirrup note gets "@XX c/c at all cantilever portion" appended')
+    p.add_argument("--anchor-cover", type=float, default=None,
+                   help="column concrete cover (mm) for the cl. 4.4.2 anchorage check: available ldh = Dc - cover (default: --col-cover)")
+    p.add_argument("--anchor-col-dim", type=float, default=None,
+                   help="column depth Dc (mm) along the beam for cl. 4.4.2; default = smallest column dimension in 22b_Frame_Sect_Rect")
     p.add_argument("--col-names", default="", help='rename ETABS labels to grid designations, e.g. "C3=D3,C4=E3"')
     p.add_argument("--hull-tol", type=float, default=0.01, help="tolerance (m) for corner/edge classification")
     p.add_argument("--context", type=Path, default=None, help="optional report_context.json")
@@ -1501,6 +1505,59 @@ def _mark_ends(df: pd.DataFrame, frac_end: float) -> pd.DataFrame:
     return df
 
 
+def beam_exterior_info(uls_dir: Path, cfg) -> tuple[dict | None, float | None, str]:
+    """For the NBC 105:2025 Annex A cl. 4.4.2 anchorage check.
+    Returns ({(Story, Label): number of exterior ends (0-2)}, Dc in mm, message).
+    A beam end is EXTERIOR when no other beam of the same storey continues straight through that joint
+    (collinear, on the far side). Dc = --anchor-col-dim, else the smallest column dimension in 22b_Frame_Sect_Rect
+    (conservative: the actual column at each joint is not matched)."""
+    mem, jc, conn = read_csv(uls_dir, "29_Frame_Members"), read_csv(uls_dir, "14_Joint_Coordinates"), read_csv(uls_dir, "15_Frame_Connectivity")
+    if mem is None or jc is None or conn is None:
+        return None, None, "29_Frame_Members / 14_Joint_Coordinates / 15_Frame_Connectivity not found"
+    need = {"Frame", "Type", "JointI", "JointJ", "Story"}
+    if not need.issubset(mem.columns) or not {"Joint", "GlobalX", "GlobalY"}.issubset(jc.columns) \
+            or not {"UniqueName", "Story", "BeamBay"}.issubset(conn.columns):
+        return None, None, "geometry tables lack the expected columns"
+    dc = cfg.anchor_col_dim
+    if dc is None:
+        rect = read_csv(uls_dir, "22b_Frame_Sect_Rect")
+        if rect is not None and {"DesignType", "t2", "t3"}.issubset(rect.columns):
+            c = rect[rect["DesignType"].astype(str).str.lower() == "column"]
+            if not c.empty:
+                dc = float(min(c["t2"].astype(float).min(), c["t3"].astype(float).min()) * 1000)
+    if dc is None:
+        return None, None, "column size unknown (give --anchor-col-dim)"
+    xy = {int(r.Joint): (float(r.GlobalX), float(r.GlobalY)) for r in jc.itertuples()}
+    bm = mem[mem["Type"].astype(str).str.lower() == "beam"]
+    bay = {(str(r.Story), str(r.UniqueName)): sid(r.BeamBay) for r in conn.itertuples()}
+    by_story: dict[str, list] = {}
+    for r in bm.itertuples():
+        by_story.setdefault(str(r.Story), []).append((int(r.JointI), int(r.JointJ)))
+
+    def exterior(story: str, j: int, other: int) -> bool:
+        (jx, jy), (ox, oy) = xy[j], xy[other]
+        v = (ox - jx, oy - jy); n = math.hypot(*v) or 1.0
+        for a, b in by_story.get(story, []):
+            if j not in (a, b):
+                continue
+            k = b if a == j else a
+            if k == other:
+                continue
+            w = (xy[k][0] - jx, xy[k][1] - jy); m = math.hypot(*w) or 1.0
+            if (v[0] * w[0] + v[1] * w[1]) / (n * m) < -0.95:
+                return False
+        return True
+
+    out: dict[tuple[str, str], int] = {}
+    for r in bm.itertuples():
+        lab = bay.get((str(r.Story), str(r.Frame)))
+        if lab is None or int(r.JointI) not in xy or int(r.JointJ) not in xy:
+            continue
+        i, j = int(r.JointI), int(r.JointJ)
+        out[(sid(r.Story), lab)] = int(exterior(str(r.Story), i, j)) + int(exterior(str(r.Story), j, i))
+    return out, dc, ""
+
+
 def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict | None, str]:
     fl, src_name, msg = read_beam_flexure(uls_dir)
     if fl is None:
@@ -1513,6 +1570,10 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
     if sh is not None:
         sh = _mark_ends(sh, cfg.beam_end_frac)
     rect = read_csv(uls_dir, "22b_Frame_Sect_Rect")
+    ext_map, anchor_dc, ext_msg = beam_exterior_info(uls_dir, cfg)
+    if ext_map is None:
+        warn.append(f"cl. 4.4.2 anchorage check skipped: {ext_msg}")
+    anchor_cover = cfg.anchor_cover if cfg.anchor_cover is not None else cfg.col_cover
     ladder = parse_ladder(cfg.beam_ladder)
     min_bars = getattr(cfg, "beam_min_bars", 3)
     # Through bars must have at least --beam-min-bars bars (they run the whole beam); extra bars can be fewer
@@ -1625,6 +1686,17 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         for v in (top_te["extra"], bot_te["extra"]):
             if v: all_dias.extend([dd for _, dd in v])
         dm = min(all_dias, default=16)
+        # --- NBC 105:2025 Annex A cl. 4.4.2: anchorage of beam bars at EXTERIOR joints.
+        # ldh = fy*db/(4.85*sqrt(fck)) (4.4.2a), db = largest longitudinal bar in the beam (top AND bottom, cl. 4.1.2d);
+        # it must fit within Dc - cover (4.4.2b), else provide an exterior stub (Fig. 4-12). Hook: 12 db inside the confined core.
+        db_max = max(all_dias, default=0)
+        ldh_req = cfg.fy_long * db_max / (4.85 * math.sqrt(cfg.fck)) if db_max else 0.0
+        ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
+        n_ext = ext_map.get((sid(st), sid(lab))) if ext_map is not None else None
+        anchor_ok = True if not n_ext or ldh_avail is None else ldh_req <= ldh_avail + 1e-9
+        if n_ext and not anchor_ok:
+            warn.append(f"{lab}/{st}: exterior-joint anchorage ldh = {ldh_req:.0f} mm > available Dc - cover = {ldh_avail:.0f} mm "
+                        f"for db = {db_max} mm (NBC 105 cl. 4.4.2): provide an exterior stub (Fig. 4-12), smaller bars or a deeper column")
         # Raw code limits (NOT pre-snapped): end <= min(d/4, 8*db, 100), mid <= min(d/2, 300)
         lim_end_raw = min(d / 4, cfg.beam_hoop_mult * dm, 100.0)
         lim_mid_raw = min(d / 2, 300.0)
@@ -1641,8 +1713,10 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         for dia in dias:
             prov = legs * 3.14 * dia * dia / 4
             # Code limit: snap_near (practical rounding, e.g. 96 -> 100)
-            se_code = snap_near(lim_end_raw)
-            sm_code = snap_near(lim_mid_raw)
+            # NBC 105:2025 Annex A cl. 4.1.3(f,g): spacing SHALL NOT EXCEED the limit -> round DOWN, never to nearest.
+            # Floor at the smallest allowed spacing (cl. 4.1.3g: "need not be less than 75 mm").
+            se_code = snap_down(lim_end_raw) or allowed[0]
+            sm_code = snap_down(lim_mid_raw) or allowed[0]
             # Shear limit: snap_down (STRICT — spacing must be <= prov/demand, never round up)
             # Returns None if even the smallest allowed spacing doesn't satisfy shear -> try bigger bar
             se_shear = snap_down(prov / s_end_d) if s_end_d > 0 else None
@@ -1670,7 +1744,8 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         if chosen is None:
             chosen = (dias[-1], allowed[0], allowed[0])
         entries.append({"label": lab, "story": st, "sect": sect, "b": b, "D": D, "d": d, "sel": sel, "req": reqs,
-                        "ok": ok and stir_ok, "stir": chosen, "stir_ok": stir_ok, "legs": legs,
+                        "ok": ok and stir_ok and anchor_ok, "stir": chosen,
+                        "n_ext": n_ext, "db_max": db_max, "ldh_req": ldh_req, "ldh_avail": ldh_avail, "anchor_ok": anchor_ok, "stir_ok": stir_ok, "legs": legs,
                         "is_cantilever": is_cant,
                         "avs_end": s_end_d, "avs_mid": s_mid_d,
                         "lim_end_raw": lim_end_raw, "lim_mid_raw": lim_mid_raw,
@@ -1711,8 +1786,12 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
              mid_text(s["bot_through"]),
              stir_text(e))
         grp = groups.setdefault(k, {"size": size, "b": e["b"], "D": e["D"], "sel": e["sel"], "ties": stir_text(e),
-                                    "labels": [], "story": st, "ok": True})
+                                    "labels": [], "story": st, "ok": True,
+                                    "ext_labels": [], "anchor_ok": True, "db": e["db_max"], "ldh": e["ldh_req"], "ldh_avail": e["ldh_avail"]})
         grp["labels"].append(rename.get(e["label"], e["label"]))
+        if e["n_ext"]:
+            grp["ext_labels"].append(rename.get(e["label"], e["label"]))
+            grp["anchor_ok"] = grp["anchor_ok"] and e["anchor_ok"]
         grp["ok"] = grp["ok"] and e["ok"]
     for grp in groups.values():
         grp["labels"] = sorted(set(grp["labels"]), key=nat_key)
@@ -1752,6 +1831,11 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         row.update({"stirrup_dia_mm": e["stir"][0], "stirrup_legs": e["legs"], "s_end_mm": e["stir"][1], "s_mid_mm": e["stir"][2],
                     "Av_per_s_end_req_mm2_per_mm": e["avs_end"], "Av_per_s_mid_req_mm2_per_mm": e["avs_mid"],
                     "is_cantilever": e.get("is_cantilever", False)})
+        row.update({"exterior_ends": e["n_ext"] if e["n_ext"] is not None else "", "db_max_mm": e["db_max"],
+                    "ldh_req_mm": round(e["ldh_req"]) if e["n_ext"] else "",
+                    "ldh_avail_mm": round(e["ldh_avail"]) if (e["n_ext"] and e["ldh_avail"] is not None) else "",
+                    "hook_12db_mm": 12 * e["db_max"] if e["n_ext"] else "",
+                    "anchorage_4_4_2": ("" if not e["n_ext"] else ("OK" if e["anchor_ok"] else "NOT OK - stub/revise"))})
         csv_rows.append(row)
     # --- Cantilever note: if cantilever beams need a different (bigger bar / tighter spacing) stirrup
     # than the regular beams, prepare a note to show at the bottom of the table.
@@ -1783,10 +1867,10 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
 def render_beams(path: Path, cfg, content: dict) -> None:
     import textwrap
     groups = content["groups"]
-    NC, HB, HH = 8, 0.60, 0.55
+    NC, HB, HH = 9, 0.60, 0.55
     heads = ["Beam\nType", "Size\n(b x D)", "Floor",
              "Top Reinf.\nAt Support", "Top Reinf.\nAt Mid",
-             "Bot. Reinf.\nAt Support", "Bot. Reinf.\nAt Mid", "Stirrups"]
+             "Bot. Reinf.\nAt Support", "Bot. Reinf.\nAt Mid", "Stirrups", "Ext. joint\nanchorage"]
     rows = [banner("BEAM REINFORCEMENT DETAILS", "", NC, None, h=HB),
             {"h": HH, "cells": [hcell(h) for h in heads]}]
     wrap = lambda t, n: textwrap.wrap(t, n) or [""]
@@ -1832,12 +1916,25 @@ def render_beams(path: Path, cfg, content: dict) -> None:
             cells.append(mc)
             max_lines = max(max_lines, sc_lines, mc_lines)
         cells.append(cell("\n".join(ties), bg=bg, size=10))
+        if gr["ext_labels"] and gr["ldh_avail"] is not None:
+            okk = gr["anchor_ok"]
+            atxt = (f"ldh {gr['ldh']:.0f} {chr(0x2264) if okk else '>'} {gr['ldh_avail']:.0f} mm\n"
+                    f"{12 * gr['db']} mm hook (12db)" + ("" if okk else "\nSTUB / REVISE"))
+            cells.append(cell(atxt, bg=bg if okk else PILL["bad"][0], color=D_TEXT if okk else PILL["bad"][1], bold=not okk, size=9.5))
+            max_lines = max(max_lines, atxt.count("\n") + 1)
+        else:
+            cells.append(cell("\u2014" if not gr["ext_labels"] else "n/a", bg=bg, size=10))
         rows.append({"h": max(0.80, 0.19 * max_lines + 0.30), "cells": cells})
     # --- Cantilever note at the bottom (if cantilever beams need different stirrups)
     cant_note = content.get("cantilever_note")
     if cant_note:
         rows.append({"h": 0.45, "cells": [scell(cant_note, NC)]})
-    draw_table(rows, [0.85, 1.40, 1.30, 1.80, 1.45, 1.80, 1.45, 2.55], path)
+    rows.append(note_row(
+        "Links: vertical only, min 8 mm, 135\u00b0 hooks with 6d extension (>= 65 mm); closely spaced links over 2d at each end, first link <= 50 mm from the joint "
+        "face (NBC 105:2025 cl. 4.1.3). Exterior joints: all top and bottom bars run beyond the inner face of the column a horizontal length "
+        "ldh = fy db / (4.85 sqrt(fck)) (cl. 4.4.2a, db = largest beam bar, ldh within Dc - cover) and end in a 12 db standard hook bent into the joint "
+        "inside the confined core (cl. 4.4.2); otherwise provide an exterior stub (Fig. 4-12).", NC, wrap=150))
+    draw_table(rows, [0.85, 1.40, 1.30, 1.80, 1.45, 1.80, 1.45, 2.55, 1.75], path)
 
 
 def beam_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Path, checks: list):
