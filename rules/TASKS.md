@@ -1,0 +1,121 @@
+# TASKS.md - ordered work list
+
+Rules are in `CLAUDE.md` (read it first). Execute the tasks **in order**. After each task: run
+`python -m pytest -q`, regenerate the generated docs, update `docs/PROGRESS.md`, commit, push
+`autonomous-run`. A task is DONE only when all of its acceptance criteria are shown true by command output.
+Anything not specified: take the safest option, log it in `docs/decisions_taken.md`, continue.
+
+Current known state (verify, then fix): rendering `templates/master_template.docx` with the real context
+(`tables/`, `sls_tables/`, ULS e2k, workbook) is hollow: `context["codes"]` has only `edition`
+(no `codes.clauses.*`, `codes.limits.*`); the loop tables
+`table.seismic.vertical_force_dist.rows`, `table.modal.rayleigh_x.rows`, `table.modal.rayleigh_y.rows`,
+`table.modal.periods_mass_part.rows` are missing; about 24 UNRESOLVED markers appear; the workbook raises
+unresolved keys from 62 to 124; the consistency tests never touch the builder; 45 of 55 figure slots are
+"UNRESOLVED" in the figure plan (matched by inventory index instead of placeholder name).
+
+---
+
+## T0 - Setup and baseline
+- [ ] `git fetch origin && git checkout main && git pull`; create/checkout `autonomous-run`.
+- [ ] `pip install -r requirements.txt` (add `pywin32` and anything missing); run `python -m pytest -q` and record the baseline in `docs/PROGRESS.md`.
+- [ ] Create `docs/PROGRESS.md`, `docs/decisions_taken.md`, `docs/BLOCKERS.md` (empty templates).
+- [ ] `tools/detect_environment.py` writes `docs/environment.md` (generated): Python, Windows build, Word version (via COM), installed ETABS version(s) and COM ProgID that works (try `CSI.ETABS.API.ETABSObject`), LibreOffice presence, `pywin32`/`comtypes` versions. If ETABS cannot be started, log why in `docs/BLOCKERS.md` as a non-blocking note and continue with the committed fixtures.
+- [ ] Add `.gitattributes` (`* text=auto`), and `.gitignore` entries: `build/`, `__pycache__/`, `~$*`, `*.K_*`, `*.Y0*`, `*.msh`, `*.LOG`, `*.$et`, `*.bak`.
+- [ ] Write `tools/record_fresh_clone_pytest.py`: clones the pushed branch to a temp folder, `pip install -r requirements.txt`, runs pytest, writes `docs/pytest_fresh_clone.txt` (commit hash, date, raw output). Use it as the only source of test evidence.
+**Done when:** baseline recorded; the script runs and produces the evidence file.
+
+## T1 - Template/context contract (do first)
+- [ ] `tools/check_contract.py` + `tests/test_context_contract.py`: parse `templates/master_template.docx` for every `{{ dotted.key }}`, `{%tr for x in dotted.path %}` and `{%p if dotted.key %}`; build the real context; list each reference that is missing, empty or UNRESOLVED.
+- [ ] The test fails if: any reference is missing; any loop table has zero data rows; any `codes.*` placeholder renders empty; an UNRESOLVED entry is not listed with a reason in `docs/needs_my_decision.md`.
+- [ ] Context builder supplies: all `codes.clauses.*` (from `target_clause_2025` in `config/placeholder_registry.yaml`), `codes.limits.*` (config + clause citation), and the four loop `.rows` lists with real data (story weights/forces with totals row, Rayleigh X/Y with footer rows, modal periods and mass participation) plus every other table/loop in the template.
+- [ ] Generate `docs/contract_report.md` (totals: references / satisfied / unresolved, by section).
+**Done when:** contract test green; only owner-decision items remain UNRESOLVED.
+
+## T2 - Workbook cleanup (`src/input_workbook.py`, `inputs/Project_Input.xlsx`)
+- [ ] The workbook lists ONLY genuine user inputs. Exclude `table.*`, `codes.clauses.*`, `codes.limits.*` and anything derivable (importance factor from occupancy class + config, etc.). Generate `docs/workbook_exclusions.md` (each exclusion and its source).
+- [ ] Fill every row with the sample's own values; refresh stale Example values (e.g. designer example still "Mr. Sachin KC"); mark the file "hypothetical sample".
+- [ ] "Irregularity Declarations" sheet: in-plane discontinuity, re-entrant corner, out-of-plane offset (dropdown + note). Add the foundation inputs (`foundation.type`, `foundation.soil_class`, bearing capacity, optional `support_override`), the beam/slab design inputs needed by T5/T6 (support type per beam: simple/continuous/cantilever; slab edge conditions override; bar diameters allowed; cover; exposure), and wall/floor-finish inputs for T6 (load assessment).
+- [ ] Running the builder with the committed workbook does not add unresolved keys (report counts before/after).
+- [ ] The load-assessment table (T6 in the template) reads the workbook (no hard-coded dict in tests); cross-check its values against the context.
+**Done when:** builder + workbook gives fewer or equal unresolved keys than without it; tests pass.
+
+## T3 - Tests that test the builder
+- [ ] `tests/test_consistency.py`: compare `context.json` values with independent pandas recomputations from the CSVs: ESM base shear = Cd x W; story forces sum to base shear; ULS displacement = ETABS x Rmu; drift = displacement difference / story height; torsion = max / avg; Rayleigh periods; Ta (0.075 H^0.75, x1.25); provided steel >= required and inside limits (column 1-4 %, NBC 105:2025 Annex A 4.2.2).
+- [ ] Remove always-true assertions (`Maximum.abs().max()*1000*4.0 > 0`, `Drift.abs() >= 0`) and constants taken from the sample (0.602 / 0.531).
+- [ ] Mutation tests: copy the CSVs to a temp dir, perturb one value (a displacement, a mass, a shear), rebuild the context and assert both the context value and the consistency test change/fail.
+**Done when:** perturbing any of those inputs makes a test fail.
+
+## T4 - Engineering rules in the builder
+- [ ] **4a Scope guard:** compute design T; if `T >= Tc` for the soil class (config), abort the build with `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported`. Unit tests for both sides.
+- [ ] **4b Scale factor not applicable:** make scale-factor/response-spectrum statements conditional (`analysis.scale_factor_applicable = false`), via `tools/make_template.py` rules; the paragraphs disappear cleanly (no empty headings, no stray page breaks). Record in `docs/decisions_taken.md`.
+- [ ] **4c Irregularity:** soft storey (`10_Story_Stiffness.csv`), mass irregularity (`09_Centers_Mass_Rigid.csv`), torsion (`33_Story_Max_Avg_Displacements.csv`). Take the thresholds from the fixed text of the sample report (extract them by script, quote them in config with the clause) or mark UNRESOLVED; never invent. In-plane, re-entrant, out-of-plane results come from the workbook declarations. The conclusion sentences are variants chosen from the computed/declared result.
+- [ ] **4d Foundation wording:** `config/foundation_rules.yaml` maps (`foundation.type`, `foundation.soil_class`) -> support wording. Default table: isolated / combined / strip / raft footing on soil A, B, C -> "fixed"; soil D/E or pile -> requires `foundation.support_override` in the workbook, otherwise UNRESOLVED. Also compare with the `.e2k` point restraints and log a warning on disagreement. Mark "needs engineer review".
+- [ ] **4e Clause wording fixes:** grep all scripts and templates for clause numbers and compare with `config/placeholder_registry.yaml` (`target_clause_2025`). Fix `generate_sls_drift_report.py` torsion text: irregular if ratio > 1.5 (cl. 5.4.2.1), extreme if > 1.8 (cl. 5.4.2.2). Drift limits cite cl. 5.5.3, deflections cl. 5.5.1.1 (ULS x Rmu) and 5.5.1.2 (SLS).
+- [ ] **4f Remaining computable keys:** resolve every registry key with source etabs_api / e2k / computed unless it is an owner decision (list those). Each value in `docs/context_sources.json` has file, column, filter (or e2k section and field).
+**Done when:** non-figure UNRESOLVED keys are only owner decisions, each listed with a reason.
+
+## T5 - Beam deflection check per IS 456:2000 (registry keys `table.design.beam_*`)
+Columns follow the template table: effective span, overall depth, effective depth, basic L/d, Ast required,
+pt, fs, modification factor, permissible L/d, provided L/d, result.
+- [ ] Basic L/d (Cl. 23.2.1): 7 cantilever, 20 simply supported, 26 continuous (support type from the workbook).
+- [ ] fs = 0.58 fy (Ast_required / Ast_provided); pt = 100 Ast_provided / (b d); tension modification factor
+      `Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(pt))`, limited to 2.0 (the IS 456 Fig. 4 curves); compression-steel factor (Fig. 5) only if
+      compression steel is provided; flanged factor 1.0 for rectangular sections.
+- [ ] Permissible L/d = basic x modification factors; check `provided L/d <= permissible L/d`; wording "Ok"/"Not Ok".
+- [ ] Ast required from `08_Beam_Design.csv` (`AsTop`/`AsBot`); Ast provided from the bar ladder (D10). Document every formula in `config/is456.yaml` with its clause and mark "needs engineer review".
+- [ ] Tests: hand-checked example beam (write the arithmetic in the test), mutation test, and a test that a failing beam produces "Not Ok".
+
+## T6 - Slab design per IS 456:2000 (replaces the T15 image slot)
+- [ ] Panels from the `.e2k` (area objects between beams / grid spans): lx (short), ly (long) clear spans, edge conditions (edge shared with another slab = continuous; boundary edge = discontinuous; override from the workbook).
+- [ ] One-way if ly/lx > 2, else two-way: bending moment coefficients from IS 456:2000 Annex D, Table 26 (the nine edge-condition cases, ly/lx = 1.0 ... 2.0). Anchor test: interior panel, ly/lx = 1.0 -> alpha_x negative 0.032, positive 0.024 (verify the full table against the standard; mark "needs engineer review").
+- [ ] Factored load w_u = 1.5 (slab self-weight + finish + live) from the context; M = alpha w_u lx^2.
+- [ ] Ast from `Mu = 0.87 fy Ast d (1 - Ast fy / (b d fck))`, i.e. `Ast = 0.5 fck/fy [1 - sqrt(1 - 4.6 Mu/(fck b d^2))] b d`; minimum steel 0.12 % of gross area (fy >= 415, Cl. 26.5.2.1); max spacing min(3d, 300) mm main, min(5d, 450) mm distribution; select bar diameter and spacing from the allowed list; check span/depth (Cl. 23.2) and shear (Cl. 40, Table 19 tau_c).
+- [ ] Reproduce the layout of the sample's slab-design table (columns defined by `table.design.slab_design_output` in the registry) with computed values; numbers will differ from the sample and that is fine.
+- [ ] Tests: hand-checked panel, Ast formula inverse check (plug Ast back into the moment equation), mutation test.
+
+## T7 - Images to tables
+- [ ] Rebuild `docs/figure_plan.md` (generated by `tools/generate_figure_plan.py`) from the template: each `{{ figure.* }}` placeholder paragraph is a slot; caption = adjacent "Figure N: ..." paragraph; section = nearest heading above; match slots to registry keys by **placeholder name** (never by inventory index); list unmatched registry keys and slots.
+- [ ] Decide each slot by rule D12: results images (drift, displacement, torsion, reinforcement, reactions, modal, etc.) -> data table from the named CSV, columns and filter (same visual style as the template's existing tables; keep captions and numbering fields); non-ETABS images (cover, site, architectural plans, other user figures) -> user-supplied image slot with `[[MISSING: key]]` marker; when unsure keep the image slot.
+- [ ] Apply the changes only through `tools/make_template.py` rules; update the registry (new table keys with columns) and context builder; update `docs/template_replacement_log.md`.
+- [ ] The four report images generated by `generate_sls_drift_report.py` stop being used in the report (keep the script working).
+**Done when:** contract test green; `docs/figure_plan.md` has no "UNRESOLVED" slot without a reason; heading order in the template is unchanged.
+
+## T8 - Report builder with Word (PDF only)
+- [ ] `src/build_report.py --project NAME [--strict]`: build the context, render the template with `docxtpl` (loop rows, conditionals, code-built tables), write `build/<NAME>/<NAME>_Structural_Report.docx` (intermediate), then use Word COM (`pywin32`) on a temp copy to update all fields (TOC, page numbers, cross-references), and export **PDF** to `build/<NAME>/<NAME>_Structural_Report.pdf`. The PDF is the deliverable.
+- [ ] `--strict`: fail on missing keys, UNRESOLVED values, empty `codes.*`, or leftover `{{ }}` / `{% %}`. Lenient mode leaves highlighted `[[MISSING: key]]` markers. Always write `build/<NAME>/build_log.md` (generated: keys filled, markers left, sources per value, template version, Word version).
+- [ ] Verify the PDF: page count recorded; every heading of the template appears in the PDF text in order; TOC lists every heading; no `{{`, `{%`, registry key names or enum literals in the text; images within margins.
+- [ ] Word handling: close Word instances you start; unique temp file names; retry once on COM errors; never touch the user's open documents.
+**Done when:** the sample project builds to a PDF without errors; checks above pass.
+
+## T9 - ETABS extraction integration
+- [ ] Update `etabs_extract_tables.py`, `etabs_extract_sls_drifts.py`, `etabs_open_sls_model.py`, `make_sls_e2k.py`, `validate_extraction.py`, `generate_sls_drift_report.py`, `generate_etabs_figures.py`, `run_sls_check.bat`: take `--project NAME` and write to `projects/<NAME>/tables`, `projects/<NAME>/sls_tables`; case names, Rmu, Omega, limits and story counts come from the per-project `config.yaml`, not from constants.
+- [ ] Rename `run_sls_check.bat` to `run_sls_check.legacy.bat`; mark `generate_structural_report.py` deprecated (docstring + warning, not deleted).
+- [ ] **ETABS 2022 (v20) compatibility.** The fixtures come from ETABS 19.0.0; the machine runs ETABS 2022. Make all extraction scripts: (a) connect through the ProgID that `tools/detect_environment.py` found, (b) read and store the ETABS version in the extraction manifests, (c) look up database tables via the available-table list of the running ETABS and fail with a clear message (listing existing tables/columns) when a table or column from `docs/etabs_csv_columns.md` is missing or renamed. Add a header-compatibility test: re-extracted CSV headers must equal the documented headers.
+- [ ] **`.e2k` compatibility.** Export a fresh `.e2k` of the sample model from ETABS 2022 into `projects/sample_v20/` and run `src/e2k_parser.py` on it. Every section is parsed or listed as unparsed with a reason; no crash; fix the parser where v20 differs (new/renamed fields, extra sections, different version header). Keep tests for both the committed v19 file and the v20 export (the v20 test runs only when the export exists).
+- [ ] If ETABS and a model are available, re-extract the sample project into `projects/sample_reextract/` (do not touch `tables/`) and compare with the committed `tables/` and `sls_tables/`. Generate `docs/reextraction_check.md`: per file, per column, absolute and relative difference. Version-related differences (ETABS 19 vs 2022) are informational; flag anything above 1 % relative or any changed header/row count for investigation and log the investigation in `docs/decisions_taken.md`. This check is not a pass/fail test. If ETABS/model is unavailable, mark ETABS-dependent tests with `@pytest.mark.etabs`, log the reason and continue.
+**Done when:** scripts run for a project name; no hard-coded case names / Rmu / storey counts remain (grep proof in `docs/hardcode_audit.md`, generated).
+
+## T10 - Format round-trip (the report must look like the sample)
+- [ ] Extend `tools/roundtrip.py` with a structural mode: fixed text identical to the sample; headings, table counts, row structure, fields and section counts equal; differences allowed only inside placeholder positions or in slots changed by T7 (derived from the template, not from an allow-list file). Do not widen `config/roundtrip_allowed.yaml`; fix defects.
+- [ ] Export the original sample `.docx` to PDF through Word (temp copy) and compare with the generated PDF: page counts, heading order, headings per page, table of contents entries. Write `docs/format_comparison.md` (generated) with every difference and its reason.
+**Done when:** 0 unexpected differences in structure; the format comparison is generated; remaining visual differences are listed.
+
+## T11 - QA report
+- [ ] `qa.py --project NAME` -> `build/<NAME>/qa_report.html` (green/amber/red): (a) integrity (leftover tags, key names, TOC, images); (b) contract and consistency results; (c) engineering warnings: modal mass >= 90 % (modes included), SLS drift <= 0.006, ULS drift <= 0.025, torsion 1.5 / 1.8, column steel 1-4 %, beam steel limits, story heights equal the `.e2k`, T < Tc, base shear check; (d) model consistency (ULS vs SLS differences as warnings); (e) ETABS version: show the version that produced the data (manifest) and warn when it differs from the installed version or when ULS and SLS data come from different versions; (f) list of items needing engineer review (from `docs/decisions_taken.md`).
+
+## T12 - Orchestration
+- [ ] `main.py` + `run_report.bat` with resumable subcommands: `init-project`, `extract`, `inputs`, `context`, `build`, `qa`, `all` (skip finished steps unless `--force`). Per-project `projects/<NAME>/config.yaml` (case names, Rmu, Omega, limits, units, options). Clear messages in the order a user acts: open ETABS and save the model -> `extract` -> fill the Excel workbook -> `build` -> read `unresolved.md` and the QA report.
+- [ ] `init-project` creates the folder structure, a blank workbook generated from the registry, and a config file.
+
+## T13 - Documentation
+- [ ] `README.md`, `docs/USER_GUIDE.md` (engineer workflow, no Python knowledge assumed), `docs/DEVELOPER_GUIDE.md` (add a placeholder / table / figure, rebuild the template, add a check), `docs/CHANGELOG.md`, `docs/KNOWN_LIMITATIONS.md` (T < Tc scope, ESM only, foundation rules, IS 456 simplifications, items needing engineer review), template version stamp in the docx document properties.
+
+## T14 - Final acceptance (all shown with raw output from a fresh clone of the pushed branch)
+- [ ] `tools/record_fresh_clone_pytest.py`: 0 failures, 0 unexpected skips (only `etabs`-marked tests may skip, with reason).
+- [ ] `tools/check_contract.py`: only owner-decision items UNRESOLVED.
+- [ ] Structural round-trip: 0 unexpected differences; `docs/format_comparison.md` generated.
+- [ ] `python main.py all --project sample` (or the equivalent batch file) produces `build/sample/sample_Structural_Report.pdf` and `qa_report.html`.
+- [ ] No sample-specific hard-coding (grep proof), no committed solver files / lock files / `build/`.
+- [ ] `docs/decisions_taken.md` lists every default taken with "needs engineer review" flags; `docs/BLOCKERS.md` empty or explained.
+- [ ] Tag `v0.1.0-rc1`, push branch and tag, open the pull request into `main`.
+- [ ] Final message: commit hash, test counts, contract totals, unresolved keys with reasons, QA summary, list of engineer-review items.
