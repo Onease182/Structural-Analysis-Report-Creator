@@ -352,7 +352,7 @@ class ContextBuilder:
         if modes:
             self._set("modal.modes_included_count", next((m["mode"] for m in modes if m["sum_ux"] >= .9 and m["sum_uy"] >= .9), modes[-1]["mode"]), "etabs_csv")
             self._set("modal.modal_data", modes, "etabs_csv")
-            self._set("table.modal.periods_mass_part", modes, "etabs_csv:02_Modal_Mass_Ratios.csv", "Mode/Period/UX/UY", "all modal rows")
+            self._set("table.modal.periods_mass_part", {"rows": modes}, "etabs_csv:02_Modal_Mass_Ratios.csv", "Mode/Period/UX/UY", "all modal rows")
 
     def _process_story_forces(self, rows: list[dict[str, Any]], file: str) -> None:
         if not rows: return
@@ -800,7 +800,7 @@ class ContextBuilder:
             self._set(f"modal.rayleigh_period_{direction.lower()}_s", self._fmt("modal.rayleigh_period_s", period), f"computed: {self._repo_path(ROOT / 'tables/09_Centers_Mass_Rigid.csv')} + {self._repo_path(ROOT / 'tables/05_Story_Forces.csv')} + {self._repo_path(ROOT / 'tables/33_Story_Max_Avg_Displacements.csv')}", "MassX/MassY, VX/VY, Average", "Story matched; OutputCase=EQX-ULS/EQY-ULS; StepNumber=1")
             self._set(f"totals.fi_di_{direction.lower()}", sum(fi[s] * float(disp[s]) for s in ordered), "computed: Rayleigh rows", "Fi*di", "all matched stories")
             self._set(f"totals.wi_di2_{direction.lower()}", num, "computed: Rayleigh rows", "Wi*di²", "all matched stories")
-            self._set(f"table.modal.rayleigh_{direction.lower()}", [{"level": s, "wi_kn": float(mass[s]) * g, "di_mm": float(disp[s]) * 1000, "di_m": float(disp[s]), "di": float(disp[s]) ** 2, "uls_fi_kn": fi[s], "fi_di": fi[s] * float(disp[s]), "wi_di": float(mass[s]) * g * float(disp[s]) ** 2} for s in ordered], "computed: Rayleigh rows")
+            self._set(f"table.modal.rayleigh_{direction.lower()}", {"rows": [{"level": s, "wi_kn": float(mass[s]) * g, "di_mm": float(disp[s]) * 1000, "di_m": float(disp[s]), "di": float(disp[s]) ** 2, "uls_fi_kn": fi[s], "fi_di": fi[s] * float(disp[s]), "wi_di": float(mass[s]) * g * float(disp[s]) ** 2} for s in ordered]}, "computed: Rayleigh rows")
 
     def _build_table_contexts(self) -> None:
         h = self._get("building.total_height_m")
@@ -816,7 +816,7 @@ class ContextBuilder:
                 if story in elevations and wi is not None:
                     hi = float(elevations[story]); rows.append({"level": story, "wi_kg": wi * 1000, "elevation_hi_m": hi, "hi_k": hi ** k, "wi_hi_k": wi * 1000 * hi ** k})
             if rows:
-                self._set("table.seismic.vertical_force_dist", rows, "computed: 09_Centers_Mass_Rigid.csv + story elevations")
+                self._set("table.seismic.vertical_force_dist", {"rows": rows}, "computed: 09_Centers_Mass_Rigid.csv + story elevations")
         uls = self._csv_rows.get("33_Story_Max_Avg_Displacements.csv", [])
         sls = self._csv_rows.get("S14_Story_Max_Avg_Displacements.csv", [])
         if uls:

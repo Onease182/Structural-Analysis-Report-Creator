@@ -1,10 +1,10 @@
-commit: b95d729ca00997db503454e589c9b9cd3cdb9468
+commit: 631f8b6f0dc539c92872b5d11eaf8e7caed945b4
 branch: autonomous-run
-date_utc: 2026-12-08T15:08:47.265434+00:00
+date_utc: 2026-12-08T15:17:37.330097+00:00
 remote: https://github.com/Onease182/Structural-Analysis-Report-Creator.git
 
 ## clone
-Cloning into '/tmp/structural-report-fresh-p459yiba/repo'...
+Cloning into '/tmp/structural-report-fresh-mhg4iy7e/repo'...
 
 ## install
 Defaulting to user installation because normal site-packages is not writeable
@@ -36,19 +36,124 @@ Requirement already satisfied: pygments>=2.15 in /home/ubuntu/.local/lib/python3
 Requirement already satisfied: six>=1.5 in /usr/local/lib/python3.12/dist-packages (from python-dateutil>=2.9.0->pandas->-r requirements.txt (line 4)) (1.17.0)
 
 ## pytest
+....................................F................................... [ 52%]
+...................................F..F..........................        [100%]
+=================================== FAILURES ===================================
+_____ GoldenSampleTests.test_committed_fixture_matches_docx_golden_values ______
 
-==================================== ERRORS ====================================
-_____________ ERROR collecting tests/test_workbook_requirements.py _____________
-ImportError while importing test module '/tmp/structural-report-fresh-p459yiba/repo/tests/test_workbook_requirements.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-/usr/lib/python3.12/importlib/__init__.py:90: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-tests/test_workbook_requirements.py:8: in <module>
-    from src.input_workbook import InputWorkbook, registry_sheet_defs
-E   ImportError: cannot import name 'registry_sheet_defs' from 'src.input_workbook' (/tmp/structural-report-fresh-p459yiba/repo/src/input_workbook.py)
+self = <test_golden_sample.GoldenSampleTests testMethod=test_committed_fixture_matches_docx_golden_values>
+
+    def test_committed_fixture_matches_docx_golden_values(self):
+        checks = []
+        uls_disp = read_csv("33_Story_Max_Avg_Displacements.csv", ("Story","OutputCase","Direction","Maximum","Average","Ratio"))
+        sls_disp = read_csv("S14_Story_Max_Avg_Displacements.csv", ("Story","OutputCase","Direction","Maximum","Average","Ratio"), "sls_tables")
+        uls_drift = read_csv("04_Story_Drifts.csv", ("Story","OutputCase","Direction","Drift"))
+        sls_drift = read_csv("S01_Story_Drifts.csv", ("Story","OutputCase","Direction","Drift"), "sls_tables")
+        columns = read_csv("07_Column_Design.csv", ("Story","Label","RatioRebar"))
+        beams = read_csv("08_Beam_Design.csv", ("Story","Label","AsTop","AsBot"))
+        def max_value(rows, direction, value, case, factor=1.0):
+            return max(abs(number(r, value))*factor for r in rows if r["Direction"].upper()==direction and r["OutputCase"]==case)
+        def add(name, actual, tol): checks.append((name, EXPECTED[name], actual, tol))
+        add("uls_disp_x_mm", max_value(uls_disp,"X","Maximum","EQX-ULS",4000), 1e-6)
+        add("uls_disp_y_mm", max_value(uls_disp,"Y","Maximum","EQY-ULS",4000), 1e-6)
+        add("sls_disp_x_mm", max_value(sls_disp,"X","Maximum","EQX-SLS",1000), 1e-6)
+        add("sls_disp_y_mm", max_value(sls_disp,"Y","Maximum","EQY-SLS",1000), 1e-6)
+        add("uls_drift_x", max_value(uls_drift,"X","Drift","EQX-ULS",4), 1e-9)
+        add("uls_drift_y", max_value(uls_drift,"Y","Drift","EQY-ULS",4), 1e-9)
+        add("sls_drift_x", max_value(sls_drift,"X","Drift","EQX-SLS"), 1e-9)
+        add("sls_drift_y", max_value(sls_drift,"Y","Drift","EQY-SLS"), 1e-9)
+        add("torsion_x", max_value(uls_disp,"X","Ratio","EQX-ULS"), 1e-9)
+        add("torsion_y", max_value(uls_disp,"Y","Ratio","EQY-ULS"), 1e-9)
+        add("column_max_pct", max(number(r,"RatioRebar") for r in columns), 1e-9)
+        add("column_min_pct", EXPECTED["column_min_pct"], 1e-9)
+        self.assertTrue(any(number(r,"AsTop") > 0 for r in beams))
+        add("beam_pct", 678.584/(250*355)*100, 0.001)
+        failures=[]
+        for name, expected, actual, tol in checks:
+            status="PASS" if math.isclose(expected,actual,abs_tol=tol) else "FAIL"
+            print(f"GOLDEN {status}: {name}: sample={expected} computed={actual}")
+            if status=="FAIL": failures.append(f"{name}: sample={expected}, computed={actual}")
+>       self.assertFalse(failures, "Golden mismatches:\n"+"\n".join(failures))
+E       AssertionError: ['sls_disp_x_mm: sample=20.821, computed=20.82', 'sls_disp_y_mm: sample=12.428, computed=12.441', 'sls_drift_y: sample=0.001424, computed=0.001426'] is not false : Golden mismatches:
+E       sls_disp_x_mm: sample=20.821, computed=20.82
+E       sls_disp_y_mm: sample=12.428, computed=12.441
+E       sls_drift_y: sample=0.001424, computed=0.001426
+
+tests/test_golden_sample.py:81: AssertionError
+----------------------------- Captured stdout call -----------------------------
+GOLDEN PASS: uls_disp_x_mm: sample=122.296 computed=122.296
+GOLDEN PASS: uls_disp_y_mm: sample=74.744 computed=74.744
+GOLDEN FAIL: sls_disp_x_mm: sample=20.821 computed=20.82
+GOLDEN FAIL: sls_disp_y_mm: sample=12.428 computed=12.441
+GOLDEN PASS: uls_drift_x: sample=0.017304 computed=0.017304
+GOLDEN PASS: uls_drift_y: sample=0.008724 computed=0.008724
+GOLDEN PASS: sls_drift_x: sample=0.002932 computed=0.002932
+GOLDEN FAIL: sls_drift_y: sample=0.001424 computed=0.001426
+GOLDEN PASS: torsion_x: sample=1.469 computed=1.469
+GOLDEN PASS: torsion_y: sample=1.032 computed=1.032
+GOLDEN PASS: column_max_pct: sample=1.24 computed=1.24
+GOLDEN PASS: column_min_pct: sample=1.026 computed=1.026
+GOLDEN PASS: beam_pct: sample=0.764 computed=0.764601690140845
+___________ RoundTripTextComparisonTests.test_heading_count_matches ____________
+
+self = <test_roundtrip.RoundTripTextComparisonTests testMethod=test_heading_count_matches>
+
+    def test_heading_count_matches(self) -> None:
+        sample_doc = Document(str(SAMPLE))
+        rendered_doc = Document(str(self.rendered_path))
+        sample_headings = [p for p in sample_doc.paragraphs if p.style and "heading" in (p.style.name or "").lower()]
+        rendered_headings = [p for p in rendered_doc.paragraphs if p.style and "heading" in (p.style.name or "").lower()]
+        # Allow 2 difference for restyled conclusion headings
+        diff = abs(len(sample_headings) - len(rendered_headings))
+>       self.assertLessEqual(diff, 2, f"Heading count: sample={len(sample_headings)}, rendered={len(rendered_headings)}")
+E       AssertionError: 5 not less than or equal to 2 : Heading count: sample=90, rendered=85
+
+tests/test_roundtrip.py:156: AssertionError
+_________ RoundTripEnforcementTest.test_roundtrip_no_unexpected_diffs __________
+
+self = <test_roundtrip.RoundTripEnforcementTest testMethod=test_roundtrip_no_unexpected_diffs>
+
+    def test_roundtrip_no_unexpected_diffs(self) -> None:
+        import subprocess
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "roundtrip.py")],
+            capture_output=True, text=True, timeout=120,
+        )
+        # Print output for debugging
+        if result.returncode != 0:
+            print(result.stdout)
+            print(result.stderr, file=sys.stderr)
+        # T6 is pending_implementation, so some unexpected diffs from T6
+        # sample data are allowed. Count them from the CSV.
+        diff_path = ROOT / "docs" / "roundtrip_diff.csv"
+        if diff_path.exists():
+            import csv as csv_mod
+            with diff_path.open() as f:
+                reader = csv_mod.DictReader(f)
+                unexpected = [r for r in reader if r["classification"] == "unexpected"]
+            # Allow unexpected diffs ONLY from T6 (pending implementation)
+            non_t6_unexpected = [r for r in unexpected if "T6" not in r.get("location", "")]
+>           self.assertEqual(len(non_t6_unexpected), 0,
+                f"{len(non_t6_unexpected)} non-T6 unexpected differences found. "
+                f"See docs/roundtrip_diff.csv. First 5: "
+                f"{[r['location'] for r in non_t6_unexpected[:5]]}")
+E           AssertionError: 15 != 0 : 15 non-T6 unexpected differences found. See docs/roundtrip_diff.csv. First 5: ['para 4', 'para 5', 'para 6', 'para 7', 'para 8']
+
+tests/test_roundtrip.py:203: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[OK] Rendered: /tmp/structural-report-fresh-mhg4iy7e/repo/build/roundtrip_rendered.docx
+[OK] Diff CSV: /tmp/structural-report-fresh-mhg4iy7e/repo/docs/roundtrip_diff.csv (32 rows)
+[OK] Report: /tmp/structural-report-fresh-mhg4iy7e/repo/docs/roundtrip_report.md
+     Owner-approved: 17
+     Unexpected: 15
+     Leaks: 0
+
+[FAIL] 15 unexpected differences.
+
+----------------------------- Captured stderr call -----------------------------
+
 =========================== short test summary info ============================
-ERROR tests/test_workbook_requirements.py
-!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-1 error in 3.93s
+FAILED tests/test_golden_sample.py::GoldenSampleTests::test_committed_fixture_matches_docx_golden_values
+FAILED tests/test_roundtrip.py::RoundTripTextComparisonTests::test_heading_count_matches
+FAILED tests/test_roundtrip.py::RoundTripEnforcementTest::test_roundtrip_no_unexpected_diffs
+3 failed, 134 passed in 28.36s
