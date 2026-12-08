@@ -187,6 +187,8 @@ def parse_args() -> argparse.Namespace:
                         '(or contain cantilever portions); their stirrup note gets "@XX c/c at all cantilever portion" appended')
     p.add_argument("--anchor-cover", type=float, default=None,
                    help="column concrete cover (mm) for the cl. 4.4.2 anchorage check: available ldh = Dc - cover (default: --col-cover)")
+    p.add_argument("--no-anchor-revise", action="store_true",
+                   help="do not re-select beam bars when the cl. 4.4.2 ldh does not fit (by default exterior beams are re-designed with smaller bars)")
     p.add_argument("--anchor-col-dim", type=float, default=None,
                    help="column depth Dc (mm) along the beam for cl. 4.4.2; default = smallest column dimension in 22b_Frame_Sect_Rect")
     p.add_argument("--col-names", default="", help='rename ETABS labels to grid designations, e.g. "C3=D3,C4=E3"')
@@ -1564,6 +1566,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         return None, msg
     sh, sh_msg = read_beam_shear(uls_dir)
     warn: list[str] = []
+    info: list[str] = []
     if sh is None:
         warn.append(f"stirrups sized from ductile-detailing and minimum-steel limits only; shear demand unavailable: {sh_msg}")
     fl = _mark_ends(fl, cfg.beam_end_frac)
@@ -1593,12 +1596,29 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
     top_down = [s for s in stories["Story"] if s in present] + [s for s in present if s not in set(stories["Story"])]
     floors = top_down[::-1]                                                  # lowest beam level first
 
+    cur = {"lad": ladder, "thr": through_ladder}        # ladders in force (swapped for exterior beams whose ldh does not fit)
+
     def pick(req):
-        return next(((p, a) for p, a in ladder if a >= req), None)
+        return next(((p, a) for p, a in cur["lad"] if a >= req), None)
 
     def pick_through(req):
         """Pick through bars from the filtered ladder (>= --beam-min-bars)."""
-        return next(((p, a) for p, a in through_ladder if a >= req), None)
+        return next(((p, a) for p, a in cur["thr"] if a >= req), None)
+
+    def restricted_ladder(lad, b, db_allow):
+        """Ladder limited to bars <= db_allow (and >= 12 mm, cl. 4.1.2a). Extra n x dia options are added so that more,
+        smaller bars can replace fewer, larger ones; n is limited by the beam width (single layer, clear spacing >= max(db, 25 mm),
+        25 mm clear cover + stirrup)."""
+        sizes = sorted({dd for pp, _ in lad for _, dd in pp if 12 <= dd <= db_allow + 1e-9})
+        if not sizes:
+            return None
+        out = {tuple(map(tuple, pp)): (pp, a) for pp, a in lad if max(dd for _, dd in pp) <= db_allow + 1e-9}
+        for dd in sizes:
+            nmax = max_bars_per_layer(b, dd, dias[0])
+            for n in range(2, min(nmax, 6) + 1):
+                pp = [(n, dd)]
+                out.setdefault(tuple(map(tuple, pp)), (pp, bar_area(pp)))
+        return sorted(out.values(), key=lambda t: t[1])
 
     def pick_through_extra(through_req, total_req, ast_min_v, cap_v):
         """Pick THROUGH bars (continuous along the whole beam, marked 'Th.') and EXTRA bars
@@ -1648,52 +1668,89 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         t_end, t_mid = mx(g.loc[g["End"], "Top"]), mx(g.loc[g["Mid"], "Top"])
         b_end, b_mid = mx(g.loc[g["End"], "Bot"]), mx(g.loc[g["Mid"], "Bot"])
         ast_min = 0.24 * math.sqrt(cfg.fck) / cfg.fy_long * b * d
-        # --- Total at supports (with IS 13920 minimums); used to compute cap (larger support steel)
-        te_req = max(t_end, ast_min)
-        te = pick(te_req)
-        be_req = max(b_end, 0.5 * (te[1] if te else te_req), ast_min)           # IS 13920: bot at joint face >= 50 % of top
-        be = pick(be_req)
-        cap = max(te[1] if te else te_req, be[1] if be else be_req)
-        # --- Through (continuous) + Extra (at supports only) for top and bottom
-        top_te = pick_through_extra(t_mid, te_req, ast_min, cap)
-        bot_te = pick_through_extra(b_mid, be_req, ast_min, cap)
-        # --- NBC 105:2025 cl. 4.1.2(a) + project preference: at least --beam-min-bars (default 3) bars, each >= 12 mm
-        for face, te in (("top", top_te), ("bot", bot_te)):
-            th = te.get("through")
-            if th:
-                n_bars_through = sum(n for n, _ in th)
-                min_dia_through = min(dd for _, dd in th)
-                if n_bars_through < min_bars or min_dia_through < 12:
-                    warn.append(f"{lab}/{st}: {face} through bars {beam_bar_text(th)} = {n_bars_through}x{min_dia_through}mm; "
-                                f"need >= {min_bars} bars of >= 12 mm (cl. 4.1.2a + --beam-min-bars)")
-        sel = {
-            "top_through": top_te["through"], "top_through_area": top_te["through_area"],
-            "top_extra": top_te["extra"], "top_extra_area": top_te["extra_area"],
-            "bot_through": bot_te["through"], "bot_through_area": bot_te["through_area"],
-            "bot_extra": bot_te["extra"], "bot_extra_area": bot_te["extra_area"],
-        }
-        reqs = {"top_through_req": max(t_mid, ast_min), "top_total_req": te_req,
-                "bot_through_req": max(b_mid, ast_min), "bot_total_req": be_req}
-        top_total = (top_te["through_area"] or 0) + (top_te["extra_area"] or 0 if top_te["extra"] else 0)
-        bot_total = (bot_te["through_area"] or 0) + (bot_te["extra_area"] or 0 if bot_te["extra"] else 0)
-        ok = (top_te["ok"] and bot_te["ok"]
-              and top_total / (b * d) * 100 <= cfg.beam_max_steel
-              and bot_total / (b * d) * 100 <= cfg.beam_max_steel)
-        # --- Smallest longitudinal bar diameter (for the stirrup spacing limits)
-        all_dias = []
-        for v in (top_te["through"], bot_te["through"]):
-            if v: all_dias.extend([dd for _, dd in v])
-        for v in (top_te["extra"], bot_te["extra"]):
-            if v: all_dias.extend([dd for _, dd in v])
-        dm = min(all_dias, default=16)
-        # --- NBC 105:2025 Annex A cl. 4.4.2: anchorage of beam bars at EXTERIOR joints.
-        # ldh = fy*db/(4.85*sqrt(fck)) (4.4.2a), db = largest longitudinal bar in the beam (top AND bottom, cl. 4.1.2d);
-        # it must fit within Dc - cover (4.4.2b), else provide an exterior stub (Fig. 4-12). Hook: 12 db inside the confined core.
-        db_max = max(all_dias, default=0)
-        ldh_req = cfg.fy_long * db_max / (4.85 * math.sqrt(cfg.fck)) if db_max else 0.0
-        ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
         n_ext = ext_map.get((sid(st), sid(lab))) if ext_map is not None else None
-        anchor_ok = True if not n_ext or ldh_avail is None else ldh_req <= ldh_avail + 1e-9
+        ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
+
+        def select_bars(lad, thr):
+            """Bar selection with the ladders `lad` / `thr`; also returns the cl. 4.4.2 anchorage result for those bars."""
+            cur["lad"], cur["thr"] = lad, thr
+            bw: list[str] = []
+            # --- Total at supports (with IS 13920 minimums); used to compute cap (larger support steel)
+            te_req = max(t_end, ast_min)
+            te = pick(te_req)
+            be_req = max(b_end, 0.5 * (te[1] if te else te_req), ast_min)           # IS 13920: bot at joint face >= 50 % of top
+            be = pick(be_req)
+            cap = max(te[1] if te else te_req, be[1] if be else be_req)
+            # --- Through (continuous) + Extra (at supports only) for top and bottom
+            top_te = pick_through_extra(t_mid, te_req, ast_min, cap)
+            bot_te = pick_through_extra(b_mid, be_req, ast_min, cap)
+            # --- NBC 105:2025 cl. 4.1.2(a) + project preference: at least --beam-min-bars (default 3) bars, each >= 12 mm
+            for face, tt in (("top", top_te), ("bot", bot_te)):
+                th = tt.get("through")
+                if th:
+                    n_bars_through = sum(n for n, _ in th)
+                    min_dia_through = min(dd for _, dd in th)
+                    if n_bars_through < min_bars or min_dia_through < 12:
+                        bw.append(f"{lab}/{st}: {face} through bars {beam_bar_text(th)} = {n_bars_through}x{min_dia_through}mm; "
+                                  f"need >= {min_bars} bars of >= 12 mm (cl. 4.1.2a + --beam-min-bars)")
+            sel_ = {
+                "top_through": top_te["through"], "top_through_area": top_te["through_area"],
+                "top_extra": top_te["extra"], "top_extra_area": top_te["extra_area"],
+                "bot_through": bot_te["through"], "bot_through_area": bot_te["through_area"],
+                "bot_extra": bot_te["extra"], "bot_extra_area": bot_te["extra_area"],
+            }
+            reqs_ = {"top_through_req": max(t_mid, ast_min), "top_total_req": te_req,
+                     "bot_through_req": max(b_mid, ast_min), "bot_total_req": be_req}
+            top_total = (top_te["through_area"] or 0) + (top_te["extra_area"] or 0 if top_te["extra"] else 0)
+            bot_total = (bot_te["through_area"] or 0) + (bot_te["extra_area"] or 0 if bot_te["extra"] else 0)
+            ok_ = (top_te["ok"] and bot_te["ok"]
+                   and top_total / (b * d) * 100 <= cfg.beam_max_steel
+                   and bot_total / (b * d) * 100 <= cfg.beam_max_steel)
+            # --- Smallest longitudinal bar diameter (for the stirrup spacing limits)
+            ad = []
+            for v in (top_te["through"], bot_te["through"]):
+                if v: ad.extend([dd for _, dd in v])
+            for v in (top_te["extra"], bot_te["extra"]):
+                if v: ad.extend([dd for _, dd in v])
+            # --- NBC 105:2025 Annex A cl. 4.4.2: anchorage of beam bars at EXTERIOR joints.
+            # ldh = fy*db/(4.85*sqrt(fck)) (4.4.2a), db = largest longitudinal bar in the beam (top AND bottom, cl. 4.1.2d);
+            # it must fit within Dc - cover (4.4.2b), else provide an exterior stub (Fig. 4-12). Hook: 12 db inside the confined core.
+            dbm = max(ad, default=0)
+            ldh = cfg.fy_long * dbm / (4.85 * math.sqrt(cfg.fck)) if dbm else 0.0
+            aok = True if not n_ext or ldh_avail is None else ldh <= ldh_avail + 1e-9
+            return {"sel": sel_, "reqs": reqs_, "ok": ok_, "all_dias": ad, "db_max": dbm, "ldh_req": ldh, "anchor_ok": aok, "warn": bw}
+
+        r = select_bars(ladder, through_ladder)
+        revised = False
+        fmt_sel = lambda x: " | ".join(f"{f} {bar_text_th_ex(x[f + '_through'], x[f + '_extra'])}".replace("\n", " ")
+                                       for f in ("top", "bot"))
+        if n_ext and not r["anchor_ok"] and ldh_avail is not None and not cfg.no_anchor_revise:
+            # Re-design this beam with smaller bars: db <= (Dc - cover) x 4.85 sqrt(fck) / fy  (cl. 4.4.2), more bars instead.
+            db_allow = ldh_avail * 4.85 * math.sqrt(cfg.fck) / cfg.fy_long
+            lad2 = restricted_ladder(ladder, b, db_allow)
+            if lad2 is None:
+                r["warn"].append(f"{lab}/{st}: no bar >= 12 mm satisfies ldh within Dc - cover = {ldh_avail:.0f} mm "
+                                 f"(db <= {db_allow:.1f} mm); use an exterior stub (Fig. 4-12) or a deeper column (cl. 4.4.2)")
+            else:
+                thr2 = [(pp, a) for pp, a in lad2 if sum(n for n, _ in pp) >= min_bars] or lad2
+                r2 = select_bars(lad2, thr2)
+                if r2["ok"] and r2["anchor_ok"]:
+                    info.append(f"{lab}/{st}: bars changed to satisfy exterior-joint ldh (cl. 4.4.2, db <= {db_allow:.1f} mm): "
+                                f"{fmt_sel(r['sel'])}  ->  {fmt_sel(r2['sel'])}")
+                    r, revised = r2, True
+                else:
+                    r["warn"].append(f"{lab}/{st}: could not meet ldh with bars <= {db_allow:.1f} mm in one layer "
+                                     f"(width {b:g} mm); use an exterior stub (Fig. 4-12), two layers or a larger column (cl. 4.4.2)")
+        cur["lad"], cur["thr"] = ladder, through_ladder
+        sel, reqs, ok, all_dias, db_max, ldh_req, anchor_ok = (r[k] for k in ("sel", "reqs", "ok", "all_dias", "db_max", "ldh_req", "anchor_ok"))
+        dm = min(all_dias, default=16)
+        warn.extend(r["warn"])
+        for face in ("top", "bot"):
+            nb = len(_expand_bars(sel[f"{face}_through"])) + len(_expand_bars(sel[f"{face}_extra"]))
+            dmx = max(_expand_bars(sel[f"{face}_through"]) + _expand_bars(sel[f"{face}_extra"]), default=0)
+            if dmx and min(b, D) >= getattr(cfg, "beam_min_size", 230) and nb > max_bars_per_layer(b, dmx, dias[0]):
+                warn.append(f"{lab}/{st}: {face} support bars ({nb} x up to {dmx} mm) need two layers in b = {b:g} mm; "
+                            f"d = D - {cfg.beam_cover:g} then over-estimates the lever arm - check the design")
         if n_ext and not anchor_ok:
             warn.append(f"{lab}/{st}: exterior-joint anchorage ldh = {ldh_req:.0f} mm > available Dc - cover = {ldh_avail:.0f} mm "
                         f"for db = {db_max} mm (NBC 105 cl. 4.4.2): provide an exterior stub (Fig. 4-12), smaller bars or a deeper column")
@@ -1745,7 +1802,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             chosen = (dias[-1], allowed[0], allowed[0])
         entries.append({"label": lab, "story": st, "sect": sect, "b": b, "D": D, "d": d, "sel": sel, "req": reqs,
                         "ok": ok and stir_ok and anchor_ok, "stir": chosen,
-                        "n_ext": n_ext, "db_max": db_max, "ldh_req": ldh_req, "ldh_avail": ldh_avail, "anchor_ok": anchor_ok, "stir_ok": stir_ok, "legs": legs,
+                        "revised": revised, "n_ext": n_ext, "db_max": db_max, "ldh_req": ldh_req, "ldh_avail": ldh_avail, "anchor_ok": anchor_ok, "stir_ok": stir_ok, "legs": legs,
                         "is_cantilever": is_cant,
                         "avs_end": s_end_d, "avs_mid": s_mid_d,
                         "lim_end_raw": lim_end_raw, "lim_mid_raw": lim_mid_raw,
@@ -1787,11 +1844,13 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
              stir_text(e))
         grp = groups.setdefault(k, {"size": size, "b": e["b"], "D": e["D"], "sel": e["sel"], "ties": stir_text(e),
                                     "labels": [], "story": st, "ok": True,
-                                    "ext_labels": [], "anchor_ok": True, "db": e["db_max"], "ldh": e["ldh_req"], "ldh_avail": e["ldh_avail"]})
+                                    "stir_dia": e["stir"][0], "legs": e["legs"],
+                                    "ext_labels": [], "anchor_ok": True, "revised": False, "db": e["db_max"], "ldh": e["ldh_req"], "ldh_avail": e["ldh_avail"]})
         grp["labels"].append(rename.get(e["label"], e["label"]))
         if e["n_ext"]:
             grp["ext_labels"].append(rename.get(e["label"], e["label"]))
             grp["anchor_ok"] = grp["anchor_ok"] and e["anchor_ok"]
+            grp["revised"] = grp["revised"] or e["revised"]
         grp["ok"] = grp["ok"] and e["ok"]
     for grp in groups.values():
         grp["labels"] = sorted(set(grp["labels"]), key=nat_key)
@@ -1835,6 +1894,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                     "ldh_req_mm": round(e["ldh_req"]) if e["n_ext"] else "",
                     "ldh_avail_mm": round(e["ldh_avail"]) if (e["n_ext"] and e["ldh_avail"] is not None) else "",
                     "hook_12db_mm": 12 * e["db_max"] if e["n_ext"] else "",
+                    "bars_revised_for_ldh": bool(e["revised"]),
                     "anchorage_4_4_2": ("" if not e["n_ext"] else ("OK" if e["anchor_ok"] else "NOT OK - stub/revise"))})
         csv_rows.append(row)
     # --- Cantilever note: if cantilever beams need a different (bigger bar / tighter spacing) stirrup
@@ -1860,8 +1920,70 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             # Same stirrup but cantilever uses end-zone spacing throughout (no mid-span relaxation)
             cant_note = f"All cantilever portions: {cant_legs}L-{cant_dia}mm\u03c6 @{cant_s_end}mm c/c (same as end zone)"
     return {"source": src_name, "shear_source": None if sh is None else "08c_Beam_Shear_Env", "floors": floors,
-            "groups": ordered, "ok": all(e["ok"] for e in entries), "warnings": warn, "csv": csv_rows,
+            "groups": ordered, "ok": all(e["ok"] for e in entries), "warnings": warn, "info": info, "csv": csv_rows,
             "cantilever_note": cant_note}, ""
+
+
+def max_bars_per_layer(b: float, dia: float, stir_dia: float, clear_cover: float = 25.0) -> int:
+    """Most bars of diameter `dia` that fit in ONE layer of a beam of width b: 25 mm clear cover + stirrup on each side,
+    clear spacing between bars >= max(dia, 25 mm)."""
+    off = clear_cover + stir_dia + dia / 2
+    return max(2, int((b - 2 * off) // (dia + max(dia, 25))) + 1)
+
+
+def _expand_bars(parts) -> list[int]:
+    return [dd for n, dd in (parts or []) for _ in range(n)]
+
+
+def layout_face(through, extra, b: float, D: float, stir_dia: float, top: bool, clear_cover: float = 25.0) -> list[tuple]:
+    """Bar centres (x, y, dia, kind) in mm for one face; origin = top-left of the section, y downward.
+    Through bars take the corner positions first, extra bars fill in between; bars that do not fit in one layer
+    (clear spacing >= max(dia, 25 mm)) go into a second layer."""
+    bars = [(dd, "th") for dd in sorted(_expand_bars(through), reverse=True)] + \
+           [(dd, "ex") for dd in sorted(_expand_bars(extra), reverse=True)]
+    if not bars:
+        return []
+    nmax = max_bars_per_layer(b, max(dd for dd, _ in bars), stir_dia, clear_cover)
+    out, off_prev, d_prev = [], None, None
+    for k in range(0, len(bars), nmax):
+        layer = bars[k:k + nmax]
+        dl = max(dd for dd, _ in layer)
+        off = clear_cover + stir_dia + dl / 2 if off_prev is None else off_prev + d_prev / 2 + max(25.0, dl) + dl / 2
+        xl = clear_cover + stir_dia + dl / 2
+        n = len(layer)
+        xs = [b / 2] if n == 1 else [xl + (b - 2 * xl) * i / (n - 1) for i in range(n)]
+        order, lo, hi = [], 0, n - 1
+        while lo <= hi:                                   # corners first, then inwards
+            order.append(lo)
+            if hi != lo:
+                order.append(hi)
+            lo, hi = lo + 1, hi - 1
+        for pos, (dd, kind) in zip(order, layer):
+            out.append((xs[pos], off if top else D - off, dd, kind))
+        off_prev, d_prev = off, dl
+    return out
+
+
+def draw_beam_section(ax, ox: float, oy: float, sc: float, b: float, D: float, top_bars: list, bot_bars: list,
+                      stir_dia: float, legs: int, clear_cover: float = 25.0) -> None:
+    """Beam cross-section to scale (sc = inch per mm): concrete outline, closed stirrup with 135 deg hooks
+    (plus vertical cross-ties when legs > 2) and the longitudinal bars (bar dots are drawn larger than scale)."""
+    from matplotlib.patches import Rectangle, Circle
+    X = lambda x: ox + x * sc
+    Y = lambda y: oy - y * sc
+    ax.add_patch(Rectangle((X(0), Y(D)), b * sc, D * sc, facecolor="#E9EDF2", edgecolor="#4A5568", lw=1.0, zorder=3))
+    c = clear_cover + stir_dia / 2                          # stirrup centre-line inset
+    sx0, sx1, sy0, sy1 = X(c), X(b - c), Y(D - c), Y(c)
+    st = "#B03A2E"
+    ax.add_patch(Rectangle((sx0, sy0), sx1 - sx0, sy1 - sy0, facecolor="none", edgecolor=st, lw=1.5, zorder=4))
+    for ux, uy in ((0.90, -0.43), (0.43, -0.90)):           # 135 deg hook tails at the top-left corner, 70 mm long
+        ax.plot([sx0, sx0 + ux * 70 * sc], [sy1, sy1 + uy * 70 * sc], color=st, lw=1.2, zorder=4, solid_capstyle="round")
+    for k in range(1, max(0, legs - 2) + 1):                # intermediate vertical legs (cross-ties)
+        xx = sx0 + (sx1 - sx0) * k / (legs - 1)
+        ax.plot([xx, xx], [sy0, sy1], color=st, lw=1.2, zorder=4)
+    for x, y, dd, kind in top_bars + bot_bars:
+        r = 0.024 + 0.0012 * (dd - 12)
+        ax.add_patch(Circle((X(x), Y(y)), r, facecolor=D_INK if kind == "th" else "#E39B2D", edgecolor="black", lw=0.6, zorder=6))
 
 
 def render_beams(path: Path, cfg, content: dict) -> None:
@@ -1870,7 +1992,7 @@ def render_beams(path: Path, cfg, content: dict) -> None:
     NC, HB, HH = 9, 0.60, 0.55
     heads = ["Beam\nType", "Size\n(b x D)", "Floor",
              "Top Reinf.\nAt Support", "Top Reinf.\nAt Mid",
-             "Bot. Reinf.\nAt Support", "Bot. Reinf.\nAt Mid", "Stirrups", "Ext. joint\nanchorage"]
+             "Bot. Reinf.\nAt Support", "Bot. Reinf.\nAt Mid", "Stirrups", "Section\n(Support  |  Mid-span)"]
     rows = [banner("BEAM REINFORCEMENT DETAILS", "", NC, None, h=HB),
             {"h": HH, "cells": [hcell(h) for h in heads]}]
     wrap = lambda t, n: textwrap.wrap(t, n) or [""]
@@ -1902,6 +2024,7 @@ def render_beams(path: Path, cfg, content: dict) -> None:
         return cell(text, bg=PILL["bad"][0] if bad else bg,
                     color=PILL["bad"][1] if bad else D_TEXT, bold=bad, size=10), 2
 
+    sec_rows: list[tuple[int, dict]] = []
     for i, gr in enumerate(groups):
         bg = D_ZEBRA if i % 2 == 0 else "white"
         ties = wrap(gr["ties"], 28)
@@ -1916,15 +2039,9 @@ def render_beams(path: Path, cfg, content: dict) -> None:
             cells.append(mc)
             max_lines = max(max_lines, sc_lines, mc_lines)
         cells.append(cell("\n".join(ties), bg=bg, size=10))
-        if gr["ext_labels"] and gr["ldh_avail"] is not None:
-            okk = gr["anchor_ok"]
-            atxt = (f"ldh {gr['ldh']:.0f} {chr(0x2264) if okk else '>'} {gr['ldh_avail']:.0f} mm\n"
-                    f"{12 * gr['db']} mm hook (12db)" + ("" if okk else "\nSTUB / REVISE"))
-            cells.append(cell(atxt, bg=bg if okk else PILL["bad"][0], color=D_TEXT if okk else PILL["bad"][1], bold=not okk, size=9.5))
-            max_lines = max(max_lines, atxt.count("\n") + 1)
-        else:
-            cells.append(cell("\u2014" if not gr["ext_labels"] else "n/a", bg=bg, size=10))
-        rows.append({"h": max(0.80, 0.19 * max_lines + 0.30), "cells": cells})
+        cells.append(cell("", bg=bg))                       # cross-section is drawn into this cell by the overlay
+        sec_rows.append((len(rows), gr))
+        rows.append({"h": max(2.05, 0.19 * max_lines + 0.30), "cells": cells})
     # --- Cantilever note at the bottom (if cantilever beams need different stirrups)
     cant_note = content.get("cantilever_note")
     if cant_note:
@@ -1933,8 +2050,36 @@ def render_beams(path: Path, cfg, content: dict) -> None:
         "Links: vertical only, min 8 mm, 135\u00b0 hooks with 6d extension (>= 65 mm); closely spaced links over 2d at each end, first link <= 50 mm from the joint "
         "face (NBC 105:2025 cl. 4.1.3). Exterior joints: all top and bottom bars run beyond the inner face of the column a horizontal length "
         "ldh = fy db / (4.85 sqrt(fck)) (cl. 4.4.2a, db = largest beam bar, ldh within Dc - cover) and end in a 12 db standard hook bent into the joint "
-        "inside the confined core (cl. 4.4.2); otherwise provide an exterior stub (Fig. 4-12).", NC, wrap=150))
-    draw_table(rows, [0.85, 1.40, 1.30, 1.80, 1.45, 1.80, 1.45, 2.55, 1.75], path)
+        "inside the confined core (cl. 4.4.2); otherwise provide an exterior stub (Fig. 4-12). Sections: drawn to scale, bar dots enlarged; "
+        "black = through bars, orange = extra bars at supports (shown at the support section only); red = stirrup with 135\u00b0 hooks "
+        "(25 mm clear cover assumed).", NC, wrap=150))
+
+    def overlay(ax, widths, total):
+        x_col, w_col = sum(widths[:NC - 1]), widths[NC - 1]
+        for idx, gr in sec_rows:
+            y_top = total - sum(r["h"] for r in rows[:idx])
+            h = rows[idx]["h"]
+            b_, D_, sel = gr["b"], gr["D"], gr["sel"]
+            ds, legs = gr["stir_dia"], gr["legs"]
+            gap = 0.16
+            sc = min((h - 0.52) / D_, (w_col - 0.24 - gap) / (2 * b_))
+            tot_w = 2 * b_ * sc + gap
+            x0 = x_col + (w_col - tot_w) / 2
+            oy = y_top - 0.27
+            sup_top = layout_face(sel["top_through"], sel["top_extra"], b_, D_, ds, True)
+            sup_bot = layout_face(sel["bot_through"], sel["bot_extra"], b_, D_, ds, False)
+            mid_top = layout_face(sel["top_through"], None, b_, D_, ds, True)
+            mid_bot = layout_face(sel["bot_through"], None, b_, D_, ds, False)
+            draw_beam_section(ax, x0, oy, sc, b_, D_, sup_top, sup_bot, ds, legs)
+            draw_beam_section(ax, x0 + b_ * sc + gap, oy, sc, b_, D_, mid_top, mid_bot, ds, legs)
+            bad = bool(gr["ext_labels"]) and not gr["anchor_ok"]
+            head = f"{b_:g} x {D_:g}" + ("   |   ext. ldh NOT OK" if bad else "") + ("   |   bars reduced for ldh" if gr["revised"] else "")
+            ax.text(x_col + w_col / 2, y_top - 0.12, head, ha="center", va="center", fontsize=8.5,
+                    color=PILL["bad"][1] if bad else D_MUTED, fontweight="bold" if bad else "normal")
+            ax.text(x0 + b_ * sc / 2, y_top - h + 0.13, "Support", ha="center", va="center", fontsize=8.5, color=D_MUTED)
+            ax.text(x0 + b_ * sc * 1.5 + gap, y_top - h + 0.13, "Mid-span", ha="center", va="center", fontsize=8.5, color=D_MUTED)
+
+    draw_table(rows, [0.85, 1.20, 1.00, 1.80, 1.45, 1.80, 1.45, 2.30, 3.30], path, overlay=overlay)
 
 
 def beam_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Path, checks: list):
@@ -1943,6 +2088,9 @@ def beam_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Pat
         checks.append(("WARN", f"Beam reinforcement image skipped: {msg}."))
         print(f"[SKIP] Beam reinforcement details: {msg}")
         return None
+    for w in content.get("info", []):
+        checks.append(("INFO", f"Beam reinforcement: {w}."))
+        print(f"[INFO] Beams: {w}")
     for w in content["warnings"]:
         checks.append(("WARN", f"Beam reinforcement: {w}."))
         print(f"[WARN] Beams: {w}")
