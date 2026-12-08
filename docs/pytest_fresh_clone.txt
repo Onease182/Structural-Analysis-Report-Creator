@@ -1,10 +1,10 @@
-commit: 631f8b6f0dc539c92872b5d11eaf8e7caed945b4
+commit: 0db6a0ce843f63b429933c1d8c0977f90bb55e91
 branch: autonomous-run
-date_utc: 2026-12-08T15:17:37.330097+00:00
+date_utc: 2026-12-08T15:18:26.345530+00:00
 remote: https://github.com/Onease182/Structural-Analysis-Report-Creator.git
 
 ## clone
-Cloning into '/tmp/structural-report-fresh-mhg4iy7e/repo'...
+Cloning into '/tmp/structural-report-fresh-3t2stnze/repo'...
 
 ## install
 Defaulting to user installation because normal site-packages is not writeable
@@ -141,9 +141,9 @@ E           AssertionError: 15 != 0 : 15 non-T6 unexpected differences found. Se
 
 tests/test_roundtrip.py:203: AssertionError
 ----------------------------- Captured stdout call -----------------------------
-[OK] Rendered: /tmp/structural-report-fresh-mhg4iy7e/repo/build/roundtrip_rendered.docx
-[OK] Diff CSV: /tmp/structural-report-fresh-mhg4iy7e/repo/docs/roundtrip_diff.csv (32 rows)
-[OK] Report: /tmp/structural-report-fresh-mhg4iy7e/repo/docs/roundtrip_report.md
+[OK] Rendered: /tmp/structural-report-fresh-3t2stnze/repo/build/roundtrip_rendered.docx
+[OK] Diff CSV: /tmp/structural-report-fresh-3t2stnze/repo/docs/roundtrip_diff.csv (32 rows)
+[OK] Report: /tmp/structural-report-fresh-3t2stnze/repo/docs/roundtrip_report.md
      Owner-approved: 17
      Unexpected: 15
      Leaks: 0
@@ -156,4 +156,4 @@ tests/test_roundtrip.py:203: AssertionError
 FAILED tests/test_golden_sample.py::GoldenSampleTests::test_committed_fixture_matches_docx_golden_values
 FAILED tests/test_roundtrip.py::RoundTripTextComparisonTests::test_heading_count_matches
 FAILED tests/test_roundtrip.py::RoundTripEnforcementTest::test_roundtrip_no_unexpected_diffs
-3 failed, 134 passed in 28.36s
+3 failed, 134 passed in 27.99s
