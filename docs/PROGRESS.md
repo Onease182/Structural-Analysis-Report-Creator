@@ -4,7 +4,7 @@ Generated/maintained during the autonomous run.
 
 ## Current task
 
-T0 - Setup and baseline (IN PROGRESS)
+T1 - Template/context contract (IN PROGRESS)
 
 ## Baseline
 
@@ -26,9 +26,13 @@ Failing module: `tests/test_workbook_requirements.py`
 - Branch `autonomous-run` created.
 - `requirements.txt` installed successfully in the sandbox.
 - `.gitattributes` already contained `* text=auto`.
+- `tools/detect_environment.py` generated `docs/environment.md`.
+- `tools/record_fresh_clone_pytest.py` generated `docs/pytest_fresh_clone.txt` from pushed commit `b95d729ca00997db503454e589c9b9cd3cdb9468`.
+
+T0 setup acceptance is complete. The baseline is intentionally recorded as a collection failure; it is not being relabeled as a pass.
 
 ## Not yet complete
 
 - `CLAUDE.md` was not present in the cloned repository or supplied attachment.
-- T0 environment detector and fresh-clone evidence script remain to be implemented.
 - Windows-only Word/ETABS integration cannot run in this Linux sandbox.
+- T1 must address the pre-existing missing `registry_sheet_defs` import before the full suite can collect.
