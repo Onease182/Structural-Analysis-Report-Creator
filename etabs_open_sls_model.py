@@ -9,7 +9,7 @@ WARNING: File.OpenFile replaces the model currently open in ETABS (the ULS model
 Run it only after the ULS extraction, and save any ULS changes first.
 
 Usage:
-    python etabs_open_sls_model.py                       # newest *_SLS.e2k in sls_tables\\
+    python etabs_open_sls_model.py                       # newest *_SLS.e2k in e2k_models\\
     python etabs_open_sls_model.py --e2k path\\model_SLS.e2k [--edb path\\model_SLS.EDB]
 Exit codes: 0 ok, 1 could not attach / open / save, 2 SLS cases missing after opening.
 """
@@ -74,7 +74,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--e2k", help="SLS .e2k (default: newest *_SLS.e2k in --sls-dir)")
     p.add_argument("--edb", help="where to save the .EDB (default: next to the .e2k)")
-    p.add_argument("--sls-dir", default=str(HERE / "sls_tables"))
+    p.add_argument("--sls-dir", default=str(HERE / "e2k_models"))
     p.add_argument("--sls-x", default="EQX-SLS"); p.add_argument("--sls-y", default="EQY-SLS")
     a = p.parse_args()
 

@@ -22,6 +22,7 @@ Then open the SLS model and run etabs_extract_sls_drifts.py, then
 """
 
 import os
+import re
 import sys
 import json
 from datetime import datetime
@@ -32,6 +33,9 @@ import pandas as pd
 # CONFIG - edit these
 # ----------------------------------------------------------------------------
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tables")   # "tables" folder next to this script
+# Folder for the model .e2k text files (ULS model exported from ETABS, generated SLS model).
+# It is NEVER cleaned by these scripts: put your own .e2k here.
+E2K_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "e2k_models")
 UNITS_ENUM = 6                                  # 6 = kN-m-C (restored afterwards)
 
 SEISMIC_CASES = ["EQX-ULS", "EQY-ULS", "RSX-ULS", "RSY-ULS"]
@@ -54,7 +58,7 @@ REACTION_COMBO_KEYWORDS = [
 
 RUN_ANALYSIS_IF_NEEDED = True        # run analysis if the model is not locked
 RUN_DESIGN_IF_NEEDED = True          # run concrete design if design tables are empty
-EXPORT_E2K = True                    # also write the model as an .e2k text file into OUT_DIR
+EXPORT_E2K = True                    # also write the model as an .e2k text file into E2K_DIR
 # eFileTypeIO values to try, in order, until a valid .e2k comes out. The enum differs
 # between ETABS releases, so every result is checked by reading the file header.
 E2K_FILETYPE_CANDIDATES = [3, 2, 1]
@@ -225,8 +229,8 @@ def select_only_cases(model, wanted):
     Names are matched case-insensitively against the model; returns the exact names used."""
     db = model.DatabaseTables
     names = list(model.LoadCases.GetNameList()[1] or [])
-    lower = {n.lower(): n for n in names}
-    use = [lower[w.lower()] for w in wanted if w.lower() in lower]
+    lower = {nk(n): n for n in names}
+    use = [lower[nk(w)] for w in wanted if nk(w) in lower]
     db.SetLoadCasesSelectedForDisplay(use)
     for setter in (db.SetLoadPatternsSelectedForDisplay, db.SetLoadCombinationsSelectedForDisplay):
         try:
@@ -257,12 +261,17 @@ def fetch(db, table_key):
     return df
 
 
+def nk(name):
+    """Normalised case key: case-insensitive, spaces around dashes ignored ("EQY - ULS" == "EQY-ULS")."""
+    return re.sub(r"\s*-\s*", "-", re.sub(r"\s+", " ", str(name).strip().lower()))
+
+
 def filter_cases(df, mode, wanted):
     col = next((c for c in CASE_COLUMNS if c in df.columns), None)
     if col is None:
         return df, None
-    s = df[col].astype(str).str.lower()
-    w = [x.lower() for x in wanted]
+    s = df[col].astype(str).map(nk)
+    w = [nk(x) for x in wanted]
     if mode == "exact":
         mask = s.isin(w)
     else:
@@ -306,7 +315,10 @@ def _file_api_methods(model):
 
 
 def export_e2k(model, model_filename):
-    """Export the open model to <OUT_DIR>/<model>.e2k and verify it is really an .e2k.
+    """Export the open model to <E2K_DIR>/<model>.e2k and verify it is really an .e2k.
+
+    The API export is written to a temporary name and only replaces <model>.e2k once it has been
+    verified, so an .e2k that you placed in E2K_DIR yourself is never deleted by a failed export.
 
     Strategies, in order (each result is checked by reading the file header, because a wrong
     call can silently write another format under the .e2k name):
@@ -315,30 +327,37 @@ def export_e2k(model, model_filename):
       3. File.Save(path) - only if E2K_TRY_SAVE_AS is True (see its comment)
     Returns a manifest dict; on failure it lists the File methods ETABS exposes.
     """
+    os.makedirs(E2K_DIR, exist_ok=True)
     stem = os.path.splitext(os.path.basename(str(model_filename or "model")))[0] or "model"
-    path = os.path.join(OUT_DIR, f"{stem}.e2k")
+    final = os.path.join(E2K_DIR, f"{stem}.e2k")
+    path = os.path.join(E2K_DIR, f"{stem}__api_export.e2k")      # temporary name
     methods = _file_api_methods(model)
     attempts = []
 
+    def drop_tmp():
+        if os.path.exists(path):
+            os.remove(path)
+
     def done(strategy):
-        size = os.path.getsize(path)
-        print(f"[E2K]     {path} ({size / 1024:.0f} KB, {strategy})")
-        return {"status": "ok", "path": os.path.basename(path), "strategy": strategy,
+        os.replace(path, final)                  # atomic: the verified export becomes <model>.e2k
+        size = os.path.getsize(final)
+        print(f"[E2K]     {final} ({size / 1024:.0f} KB, {strategy})")
+        return {"status": "ok", "path": os.path.basename(final), "strategy": strategy,
                 "size_bytes": size, "attempts": attempts}
 
     def try_call(label, fn):
-        if os.path.exists(path):
-            os.remove(path)
+        drop_tmp()
         try:
             ret = fn()
             ret = ret[-1] if isinstance(ret, (tuple, list)) else ret
         except Exception as exc:
             attempts.append({"call": label, "result": f"exception: {exc}"})
+            drop_tmp()
             return False
         ok = ret in (0, None) and _looks_like_e2k(path)
         attempts.append({"call": label, "return_code": ret, "valid_e2k": ok})
-        if not ok and os.path.exists(path):
-            os.remove(path)               # do not leave a wrong-format file behind
+        if not ok:
+            drop_tmp()                    # do not leave a wrong-format file behind
         return ok
 
     # 1. documented call
@@ -368,8 +387,11 @@ def export_e2k(model, model_filename):
         if ok:
             return done("File.Save as .e2k")
 
+    if _looks_like_e2k(final):
+        print(f"[E2K]     API export not available; keeping your existing {final}")
+        return {"status": "kept_existing", "path": os.path.basename(final), "attempts": attempts}
     print("[E2K]     export failed - use File > Export > ETABS .e2k Text File manually "
-          f"and save it into {OUT_DIR}.")
+          f"and save it into {E2K_DIR}.")
     print(f"[E2K]     File methods exposed by this ETABS: {methods or 'not readable'}")
     return {"status": "failed", "file_methods": methods, "attempts": attempts}
 
@@ -769,8 +791,8 @@ def main():
     model = connect()
     model_filename = model.GetModelFilename()
     print("Model:", model_filename)
-    model_cases = {c.lower() for c in (model.LoadCases.GetNameList()[1] or [])}
-    missing_uls = [c for c in ULS_CHECK_CASES if c.lower() not in model_cases]
+    model_cases = {nk(c) for c in (model.LoadCases.GetNameList()[1] or [])}
+    missing_uls = [c for c in ULS_CHECK_CASES if nk(c) not in model_cases]
     if missing_uls:
         print(f"[WARN] ULS check case(s) not in this model: {missing_uls}. Tables 31-33 will be empty. "
               "Open the ULS model or edit ULS_CHECK_CASES.")

@@ -119,11 +119,12 @@ def resolve_cases(model, wanted: dict[str, str], required: bool = True) -> dict[
     """Map direction -> exact ETABS case name (case-insensitive match).
     Aborts if a case is absent and `required`; otherwise warns and returns only the cases found."""
     names = list(model.LoadCases.GetNameList()[1] or [])
-    lower = {n.lower(): n for n in names}
+    tidy = lambda s: re.sub(r"\s*-\s*", "-", re.sub(r"\s+", " ", str(s).strip().lower()))
+    lower = {tidy(n): n for n in names}          # "EQY - ULS" == "EQY-ULS"
     found, missing = {}, []
     for direction, name in wanted.items():
-        if name.lower() in lower:
-            found[direction] = lower[name.lower()]
+        if tidy(name) in lower:
+            found[direction] = lower[tidy(name)]
         else:
             missing.append(name)
     if missing:

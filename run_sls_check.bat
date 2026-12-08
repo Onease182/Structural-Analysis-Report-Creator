@@ -9,8 +9,16 @@ REM ======================================================================
 set "PY=python"
 set "ULS_DIR=tables"
 set "SLS_DIR=sls_tables"
+REM Folder for the .e2k model files. Put your ULS .e2k here; the generated SLS .e2k is saved here too.
+REM Nothing in this folder is ever deleted by the scripts.
+set "E2K_DIR=e2k_models"
+REM Optional: exact ULS .e2k file name in E2K_DIR (leave empty = newest non-SLS .e2k there)
+set "ULS_E2K="
 set "OUT_IMG=report\SLS_Drift_Check.jpg"
 set "RMU=4"
+REM ULS seismic case names exactly as in your ETABS model (spaces around dashes are ignored)
+set "ULS_X=EQX-ULS"
+set "ULS_Y=EQY-ULS"
 REM SLS e2k generation (NBC 105:2025): overstrength and stiffness modifiers
 set "OMEGA_U=1.5"
 set "OMEGA_S=1.25"
@@ -22,6 +30,18 @@ REM ======================================================================
 if errorlevel 1 (
     echo [ERROR] Python not found. Install Python or edit PY at the top of this file.
     goto :fail
+)
+
+REM ---- Python packages (matplotlib etc.) ----
+%PY% -c "import matplotlib, pandas, comtypes, PIL" >nul 2>&1
+if errorlevel 1 (
+    echo [SETUP] Installing missing Python packages from requirements.txt ...
+    %PY% -m pip install -r requirements.txt
+    %PY% -c "import matplotlib, pandas, comtypes, PIL" >nul 2>&1
+    if errorlevel 1 (
+        echo [ERROR] Could not install the packages. Run:  %PY% -m pip install matplotlib pandas pillow comtypes
+        goto :fail
+    )
 )
 
 for %%F in (etabs_extract_tables.py make_sls_e2k.py etabs_open_sls_model.py etabs_extract_sls_drifts.py generate_sls_drift_report.py) do (
@@ -55,20 +75,31 @@ echo ==========================================================
 echo  STEP 2 of 4 : Generate the SLS .e2k from the ULS .e2k
 echo ==========================================================
 if not exist "%SLS_DIR%" mkdir "%SLS_DIR%"
-dir /b "%ULS_DIR%\*.e2k" >nul 2>&1
+if not exist "%E2K_DIR%" mkdir "%E2K_DIR%"
+set "ULS_ARG="
+if defined ULS_E2K (
+    set "ULS_ARG=--uls "%E2K_DIR%\%ULS_E2K%""
+    if not exist "%E2K_DIR%\%ULS_E2K%" (
+        echo [ERROR] ULS_E2K is set to "%ULS_E2K%" but "%E2K_DIR%\%ULS_E2K%" does not exist.
+        goto :fail
+    )
+    goto :have_e2k
+)
+dir /b "%E2K_DIR%\*.e2k" 2>nul | findstr /v /i "_SLS.e2k" >nul
 if errorlevel 1 (
-    echo [WARN] No ULS .e2k found in "%ULS_DIR%". The ETABS API export did not write one.
+    echo [WARN] No ULS .e2k found in "%E2K_DIR%".
     echo  In ETABS, with the ULS model open: File ^> Export ^> ETABS .e2k Text File
-    echo  and save it into the "%ULS_DIR%" folder.
+    echo  and save it into the "%E2K_DIR%" folder.
     echo.
     pause
-    dir /b "%ULS_DIR%\*.e2k" >nul 2>&1
+    dir /b "%E2K_DIR%\*.e2k" 2>nul | findstr /v /i "_SLS.e2k" >nul
     if errorlevel 1 (
-        echo [ERROR] Still no .e2k in "%ULS_DIR%".
+        echo [ERROR] Still no ULS .e2k in "%E2K_DIR%".
         goto :fail
     )
 )
-%PY% make_sls_e2k.py --uls-dir "%ULS_DIR%" --sls-dir "%SLS_DIR%" --rmu %RMU% --omega-u %OMEGA_U% --omega-s %OMEGA_S%
+:have_e2k
+%PY% make_sls_e2k.py --uls-dir "%E2K_DIR%" %ULS_ARG% --sls-dir "%E2K_DIR%" --rmu %RMU% --omega-u %OMEGA_U% --omega-s %OMEGA_S%
 if errorlevel 1 (
     echo [ERROR] SLS .e2k generation failed. Read the messages above.
     goto :fail
@@ -82,16 +113,24 @@ echo  Opening the SLS .e2k in ETABS through the API. This replaces the
 echo  model now open in ETABS, so the ULS model must already be saved.
 echo.
 pause
-%PY% etabs_open_sls_model.py --sls-dir "%SLS_DIR%"
-if errorlevel 1 (
+%PY% etabs_open_sls_model.py --sls-dir "%E2K_DIR%"
+if errorlevel 2 (
+    echo.
+    echo [WARN] The SLS file OPENED, but EQX-SLS / EQY-SLS are missing from it.
+    echo  Open the *_SLS.e2k and search for the seismic case names. They probably
+    echo  differ from EQX-ULS / EQY-ULS ^(e.g. "EQY - ULS"^). Fix with make_sls_e2k.py
+    echo  --uls-x / --uls-y, then run this step again.
+    echo.
+    pause
+) else if errorlevel 1 (
     echo.
     echo [WARN] Automatic open failed. Do it by hand in ETABS:
-    echo  File ^> Import ^> ETABS .e2k Text File, open the new file in "%SLS_DIR%",
+    echo  File ^> Import ^> ETABS .e2k Text File, open the new file in "%E2K_DIR%",
     echo  SAVE it, and make sure EQX-SLS and EQY-SLS exist.
     echo.
     pause
 )
-%PY% etabs_extract_sls_drifts.py --out "%SLS_DIR%"
+%PY% etabs_extract_sls_drifts.py --out "%SLS_DIR%" --uls-x "%ULS_X%" --uls-y "%ULS_Y%"
 if errorlevel 1 (
     echo [WARN] SLS extraction reported problems. Read the messages above.
     choice /M "Continue to report generation anyway"
@@ -104,7 +143,7 @@ echo  STEP 4 of 4 : Generate the images
 echo ==========================================================
 if not exist report mkdir report
 
-set "ARGS=--tables "%SLS_DIR%" --uls-tables "%ULS_DIR%" --output "%OUT_IMG%" --uls-scale %RMU%"
+set "ARGS=--tables "%SLS_DIR%" --uls-tables "%ULS_DIR%" --output "%OUT_IMG%" --uls-scale %RMU% --uls-x "%ULS_X%" --uls-y "%ULS_Y%""
 if defined HEIGHT set "ARGS=%ARGS% --height %HEIGHT%"
 if exist report_context.json set "ARGS=%ARGS% --context report_context.json"
 

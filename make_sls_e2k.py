@@ -20,7 +20,7 @@ not the standard ULS value (e.g. 0.0001 on a hidden beam) is kept unchanged and
 reported; use --strict to stop on it instead. Line endings (CRLF) are preserved.
 
 Usage:
-    python make_sls_e2k.py                      # newest *.e2k in tables\\ -> sls_tables\\<name>_SLS.e2k
+    python make_sls_e2k.py                      # newest non-SLS *.e2k in e2k_models\\ -> e2k_models\\<name>_SLS.e2k
     python make_sls_e2k.py --uls model_ULS.e2k --out model_SLS.e2k
     python make_sls_e2k.py --compare Chatra_bdr_SLS.e2k   # diff against an existing SLS file
 """
@@ -32,6 +32,13 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def name_rx(name: str) -> re.Pattern:
+    """Quoted-name matcher tolerant of spaces around dashes and of letter case:
+    "EQY-ULS" also matches "EQY - ULS", "eqy -uls", ..."""
+    parts = [re.escape(p) for p in re.split(r"\s*-\s*", name.strip())]
+    return re.compile(r'"' + r"\s*-\s*".join(parts) + r'"', re.I)
 
 
 def find_latest_e2k(folder: Path) -> Path | None:
@@ -68,6 +75,7 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
     cases = [(args.uls_x, args.sls_x), (args.uls_y, args.sls_y)]
     section = ""
     seen_pat = {c[0]: False for c in cases}
+    rx = [(name_rx(u), u, s) for u, s in cases]
     out: list[str] = []
 
     for ln in lines:
@@ -105,11 +113,11 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
                     log.append(f"modifier  {name} ({kind}): {exp:g} -> {tgt:g}")
 
         # 2. seismic patterns, load cases, combos
-        for uls, sls in cases:
-            if f'"{uls}"' in new:
+        for pat, uls, sls in rx:
+            if pat.search(new):
                 if section.startswith("$ LOAD PATTERNS") and s.startswith("LOADPATTERN"):
                     seen_pat[uls] = True
-                new = new.replace(f'"{uls}"', f'"{sls}"')
+                new = pat.sub(f'"{sls}"', new)
 
         # 3. base-shear coefficient
         if s.startswith("SEISMIC") and "SHEARCOEFF" in s:
@@ -125,15 +133,25 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
     for uls, ok in seen_pat.items():
         if not ok:
             problems.append(f"load pattern '{uls}' not found in the ULS model")
-    return "\n".join(out), log, problems
+    # every seismic name must now be an SLS name (catches e.g. a load case spelled differently)
+    body = "\n".join(out)
+    leftover = sorted({m.group(0) for m in re.finditer(r'"[^"\n]*ULS[^"\n]*"', body, re.I)
+                       if re.search(r"EQ|SEISMIC|SPEC", m.group(0), re.I)})
+    if leftover:
+        problems.append(f"ULS-named seismic items left in the SLS model: {leftover}")
+    for _, uls, sls in rx:
+        if not re.search(r'LOADCASE\s+"' + re.escape(sls) + '"', body):
+            problems.append(f"load case '{sls}' is not defined in the SLS model")
+    return body, log, problems
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--uls", help="ULS .e2k (default: newest non-SLS .e2k in --uls-dir)")
-    p.add_argument("--uls-dir", default=str(HERE / "tables"))
+    p.add_argument("--uls-dir", default=str(HERE / "e2k_models"))
     p.add_argument("--out", help="output SLS .e2k (default: <sls-dir>/<stem>_SLS.e2k)")
-    p.add_argument("--sls-dir", default=str(HERE / "sls_tables"))
+    p.add_argument("--sls-dir", default=str(HERE / "e2k_models"),
+                   help="where the generated *_SLS.e2k is written (default: e2k_models, same folder as the ULS .e2k)")
     p.add_argument("--uls-x", default="EQX-ULS"); p.add_argument("--uls-y", default="EQY-ULS")
     p.add_argument("--sls-x", default="EQX-SLS"); p.add_argument("--sls-y", default="EQY-SLS")
     p.add_argument("--beam-uls", type=float, default=0.35); p.add_argument("--col-uls", type=float, default=0.70)

@@ -305,6 +305,11 @@ def step_label(df: pd.DataFrame) -> pd.Series:
     return (a + " " + b).str.strip().replace("", "-")
 
 
+def nk(name) -> str:
+    """Normalised case key: case-insensitive, spaces around dashes ignored ("EQY - ULS" == "EQY-ULS")."""
+    return re.sub(r"\s*-\s*", "-", re.sub(r"\s+", " ", str(name).strip().lower()))
+
+
 def tidy_joint_drifts(jd: pd.DataFrame | None, coords: pd.DataFrame | None, cases: dict[str, str]) -> pd.DataFrame:
     cols = ["Story", "Joint", "Label", "Case", "Dir", "Step", "Drift", "X", "Y", "Z"]
     if jd is None:
@@ -315,7 +320,7 @@ def tidy_joint_drifts(jd: pd.DataFrame | None, coords: pd.DataFrame | None, case
         dc = col(jd, f"Drift{d}")
         if None in (cc, sc, dc):
             continue
-        sub = jd[jd[cc].astype(str).str.lower() == case.lower()]
+        sub = jd[jd[cc].astype(str).map(nk) == nk(case)]
         if sub.empty:
             continue
         label = sub[lc].map(sid) if lc else sub[uc].map(sid)
@@ -346,7 +351,7 @@ def tidy_story_drifts(sd: pd.DataFrame | None, cases: dict[str, str]) -> pd.Data
         return pd.DataFrame(columns=cols)
     frames = []
     for d, case in cases.items():
-        sub = sd[sd[cc].astype(str).str.lower() == case.lower()]
+        sub = sd[sd[cc].astype(str).map(nk) == nk(case)]
         if dc:
             sub = sub[sub[dc].astype(str).str.upper().str.startswith(d)]
         if sub.empty:
@@ -700,7 +705,7 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
     mc, ac, rc = (col(s14, "Maximum", "Max"), col(s14, "Average", "Avg"), col(s14, "Ratio")) if s14 is not None else (None,) * 3
     if s14 is not None and None not in (cc, sc, mc) and (ac or rc):
         for d, case in cases.items():
-            sub = s14[s14[cc].astype(str).str.lower() == case.lower()]
+            sub = s14[s14[cc].astype(str).map(nk) == nk(case)]
             if dc:
                 sub = sub[sub[dc].astype(str).str.upper().str.startswith(d)]
             if sub.empty:
@@ -723,7 +728,7 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
             uc_d = col(jdisp, f"U{d}")
             if None in (cc, uc_d) or (uc is None and sc is None):
                 continue
-            sub = jdisp[jdisp[cc].astype(str).str.lower() == case.lower()]
+            sub = jdisp[jdisp[cc].astype(str).map(nk) == nk(case)]
             if sub.empty:
                 continue
             story = sub[sc].map(sid) if sc else sub[uc].map(sid).map(lambda j: joint_story.get(j, ""))
@@ -2155,7 +2160,7 @@ def main() -> int:
     br = read_csv(cfg.tables, "S06_Base_Reactions")
     if br is not None and col(br, "OutputCase"):
         for key, c, case in (("VX", "FX", cfg.case_x), ("VY", "FY", cfg.case_y)):
-            sub = br[br[col(br, "OutputCase")].astype(str).str.lower() == case.lower()]
+            sub = br[br[col(br, "OutputCase")].astype(str).map(nk) == nk(case)]
             if col(sub, c) and not sub.empty:
                 extras[key] = float(pd.to_numeric(sub[col(sub, c)], errors="coerce").abs().max())
     names = {c.lower() for c in cases.values()}
