@@ -4,7 +4,7 @@ Generated/maintained during the autonomous run.
 
 ## Current task
 
-T2 - Workbook cleanup (IN PROGRESS)
+T4 - Engineering rules in the builder (NEXT)
 
 ## Baseline
 
@@ -34,6 +34,7 @@ Failing module: `tests/test_workbook_requirements.py`
 - After restoring the parser and loop shapes, the regenerated contract report is 181 references/loop contracts, 116 satisfied, 65 unresolved.
 - Focused T1 tests: 13 passed. Full suite after restorations: 134 passed, 3 failed.
 - Regenerated `inputs/Project_Input.xlsx` from the registry-driven workbook implementation and added foundation, irregularity, beam/slab, reinforcement, cover, and exposure inputs. T2-focused tests: 10 passed.
+- T3 builder consistency work completed: `tests/test_consistency.py` now builds the real context, independently recomputes base shear, story-force distribution, ULS displacement/drift, Rayleigh periods, and reinforcement limits, and includes displacement/mass mutation tests. T3-focused tests: 9 passed.
 
 T0 setup acceptance is complete. The baseline is intentionally recorded as a collection failure; it is not being relabeled as a pass.
 
@@ -42,4 +43,4 @@ T0 setup acceptance is complete. The baseline is intentionally recorded as a col
 - `CLAUDE.md` was not present in the cloned repository or supplied attachment.
 - Windows-only Word/ETABS integration cannot run in this Linux sandbox.
 - T1 remains open because the real context still contains owner-decision and user-supplied figure items; see `docs/contract_report.md`.
-- Remaining full-suite failures are `tests/test_golden_sample.py` (three committed SLS fixture rounding/value mismatches) and two `tests/test_roundtrip.py` formatting-difference checks. These are not relabeled as passes.
+- Full suite after T3: 136 passed, 3 failed. Remaining failures are `tests/test_golden_sample.py` (three committed SLS fixture rounding/value mismatches) and two `tests/test_roundtrip.py` formatting-difference checks. These are not relabeled as passes.
