@@ -1,38 +1,27 @@
 # Contract Report (generated)
 
 References: 181
-Satisfied: 89
-Unresolved: 92
+Satisfied: 116
+Unresolved: 65
 
 ## Issues by section
 
 | Section | Issues |
 |---|---:|
 | analysis | 2 |
-| building | 10 |
+| building | 2 |
 | design | 2 |
 | figure | 41 |
 | foundation | 3 |
-| materials | 2 |
-| modal | 3 |
-| seismic | 7 |
-| table | 20 |
-| totals | 2 |
+| seismic | 1 |
+| table | 14 |
 
 ## Missing, empty, unresolved, or empty-loop references
 
 - `analysis.in_plane_discontinuity_result` (unresolved): value is 'UNRESOLVED: Select the result variant from computed project checks.'
 - `analysis.reentrant_corner_result` (unresolved): value is 'UNRESOLVED: Select the result variant from computed project checks.'
-- `building.height_ground_floor_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
-- `building.height_period_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
-- `building.height_typical_floor_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
 - `building.infill_wall_material` (missing): value is None
-- `building.primary_frame_material` (unresolved): value is 'UNRESOLVED: no resolved etabs_api source value was found in the available ETABS exports'
-- `building.span_x_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
-- `building.span_y_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
 - `building.storeys_count_numeric` (missing): value is None
-- `building.story_height_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
-- `building.total_height_m` (unresolved): value is 'UNRESOLVED: no resolved e2k source value was found in the available ETABS exports'
 - `design.beam.max_status` (missing): value is None
 - `design.beam.min_status` (missing): value is None
 - `figure.building.finish_first` (missing): value is None
@@ -79,17 +68,6 @@ Unresolved: 92
 - `foundation.modeling_software` (unresolved): value is 'UNRESOLVED: The software/version narrative is project-specific and may be omitted.'
 - `foundation.support_condition` (owner-decision): value is 'UNRESOLVED: Computed from foundation.type and foundation.soil_class per owner decision. .e2k $POINTRESTRAINTS provides a cross-check input.'
 - `foundation.type` (owner-decision): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `materials.concrete_grade_used` (unresolved): value is 'UNRESOLVED: no resolved etabs_api source value was found in the available ETABS exports'
-- `materials.rebar_grade_used` (unresolved): value is 'UNRESOLVED: no resolved etabs_api source value was found in the available ETABS exports'
-- `modal.empirical_period_s` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `modal.empirical_period_unamplified_s` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `modal.selected_period_method` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.design_period_used_s` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.distribution_exponent_k` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.elastic_site_spectra_c` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.elastic_site_spectra_cs` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.hsc_sls` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `seismic.hsc_uls` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
 - `seismic.importance_factor_i_table` (missing): value is None
 - `table.design.beam_ast_prov` (missing): value is None
 - `table.design.beam_ast_req` (unresolved): value is 'UNRESOLVED: no resolved etabs_api source value was found in the available ETABS exports'
@@ -104,15 +82,7 @@ Unresolved: 92
 - `table.design.beam_permissible_ld` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
 - `table.design.beam_provided_ld` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
 - `table.design.beam_pt` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `table.elements.foundation_desc` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `table.elements.slab_desc` (unresolved): value is 'UNRESOLVED: no resolved etabs_api source value was found in the available ETABS exports'
 - `table.elements.stair_desc` (missing): value is None
-- `totals.wi_hik` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `totals.wi_kg` (unresolved): value is 'UNRESOLVED: no resolved computed source value was found in the available ETABS exports'
-- `table.seismic.vertical_force_dist.rows` (empty-loop): loop path is missing or has zero data rows
-- `table.modal.rayleigh_x.rows` (empty-loop): loop path is missing or has zero data rows
-- `table.modal.rayleigh_y.rows` (empty-loop): loop path is missing or has zero data rows
-- `table.modal.periods_mass_part.rows` (empty-loop): loop path is missing or has zero data rows
 
 ## Context-builder unresolved reasons
 
@@ -187,14 +157,7 @@ Unresolved: 92
 - UNRESOLVED: missing Excel input: Figures row 24 key figure.summary.panel_b
 - UNRESOLVED: missing Excel input: Sign-off row 3 key signoff.engineer_signature
 - UNRESOLVED: foundation.support_condition requires foundation.type and foundation.soil_class
-- UNRESOLVED: building.primary_frame_material: no resolved etabs_api source value was found in the available ETABS exports
-- UNRESOLVED: building.span_y_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: building.span_x_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: building.story_height_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: table.elements.sizes_and_materials: no resolved etabs_api source value was found in the available ETABS exports
-- UNRESOLVED: materials.as_building_is_less_than_12_m: no resolved computed source value was found in the available ETABS exports
 - UNRESOLVED: figure.materials.concrete: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
-- UNRESOLVED: materials.rebar_grade_used: no resolved etabs_api source value was found in the available ETABS exports
 - UNRESOLVED: figure.irregularity.eqx_eccentricity: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
 - UNRESOLVED: figure.irregularity.eqx_eccentricity_b: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
 - UNRESOLVED: figure.irregularity.acc_eccentricity: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
@@ -203,15 +166,8 @@ Unresolved: 92
 - UNRESOLVED: figure.loads.cases: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
 - UNRESOLVED: figure.project.mass_sources_considered: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
 - UNRESOLVED: figure.project.mass_sources_b: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
-- UNRESOLVED: table.seismic.empirical_period: Column schema needs owner review; sample table has blank/unlabelled headers.
 - UNRESOLVED: figure.modal.uls_force_distribution: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
-- UNRESOLVED: table.seismic.vertical_force_dist: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: seismic.distribution_exponent_k: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: seismic.design_period_used_s: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: modal.empirical_period_s: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: modal.selected_period_method: no resolved computed source value was found in the available ETABS exports
 - UNRESOLVED: table.seismic.design_parameters: Column schema needs owner review; sample table has blank/unlabelled headers.
-- UNRESOLVED: building.total_height_m: no resolved e2k source value was found in the available ETABS exports
 - UNRESOLVED: figure.elements.design_for_frames: Generated from ETABS or supplied by the user; the figure manager must resolve its source.
 - UNRESOLVED: table.design.slab_design_output: Column schema needs owner review; sample table has blank/unlabelled headers.
 - UNRESOLVED: table.design.beam_deflection_check: no resolved computed source value was found in the available ETABS exports
@@ -243,19 +199,6 @@ Unresolved: 92
 - UNRESOLVED: analysis.foundation_reaction_combination: Caption text is variable; retain the existing foundation reaction image.
 - UNRESOLVED: analysis.in_plane_discontinuity_result: Select the result variant from computed project checks.
 - UNRESOLVED: analysis.reentrant_corner_result: Select the result variant from computed project checks.
-- UNRESOLVED: materials.concrete_grade_used: no resolved etabs_api source value was found in the available ETABS exports
-- UNRESOLVED: table.elements.slab_desc: no resolved etabs_api source value was found in the available ETABS exports
-- UNRESOLVED: seismic.elastic_site_spectra_c: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: seismic.elastic_site_spectra_cs: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: totals.wi_kg: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: totals.wi_hik: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: building.height_ground_floor_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: building.height_typical_floor_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: building.height_period_m: no resolved e2k source value was found in the available ETABS exports
-- UNRESOLVED: table.elements.foundation_desc: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: modal.empirical_period_unamplified_s: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: seismic.hsc_uls: no resolved computed source value was found in the available ETABS exports
-- UNRESOLVED: seismic.hsc_sls: no resolved computed source value was found in the available ETABS exports
 - UNRESOLVED: table.design.beam_effective_span: no resolved computed source value was found in the available ETABS exports
 - UNRESOLVED: table.design.beam_overall_depth: no resolved computed source value was found in the available ETABS exports
 - UNRESOLVED: table.design.beam_effective_depth: no resolved computed source value was found in the available ETABS exports

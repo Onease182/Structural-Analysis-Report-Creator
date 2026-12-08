@@ -4,7 +4,7 @@ Generated/maintained during the autonomous run.
 
 ## Current task
 
-T1 - Template/context contract (IN PROGRESS)
+T2 - Workbook cleanup (IN PROGRESS)
 
 ## Baseline
 
@@ -31,7 +31,9 @@ Failing module: `tests/test_workbook_requirements.py`
 - Restored the registry-driven `src/input_workbook.py`, context-builder loop-table implementation, and E2K parser from the repository's later known-good revision after identifying regressions on `main`.
 - Added `tools/check_contract.py`, `tests/test_context_contract.py`, and generated `docs/contract_report.md`.
 - Current contract report: 181 references/loop contracts, 89 satisfied, 92 unresolved. The unresolved items are listed with source/decision reasons; T1 is not marked DONE.
+- After restoring the parser and loop shapes, the regenerated contract report is 181 references/loop contracts, 116 satisfied, 65 unresolved.
 - Focused T1 tests: 13 passed. Full suite after restorations: 134 passed, 3 failed.
+- Regenerated `inputs/Project_Input.xlsx` from the registry-driven workbook implementation and added foundation, irregularity, beam/slab, reinforcement, cover, and exposure inputs. T2-focused tests: 10 passed.
 
 T0 setup acceptance is complete. The baseline is intentionally recorded as a collection failure; it is not being relabeled as a pass.
 
@@ -39,5 +41,5 @@ T0 setup acceptance is complete. The baseline is intentionally recorded as a col
 
 - `CLAUDE.md` was not present in the cloned repository or supplied attachment.
 - Windows-only Word/ETABS integration cannot run in this Linux sandbox.
-- T1 must address the pre-existing missing `registry_sheet_defs` import before the full suite can collect.
+- T1 remains open because the real context still contains owner-decision and user-supplied figure items; see `docs/contract_report.md`.
 - Remaining full-suite failures are `tests/test_golden_sample.py` (three committed SLS fixture rounding/value mismatches) and two `tests/test_roundtrip.py` formatting-difference checks. These are not relabeled as passes.

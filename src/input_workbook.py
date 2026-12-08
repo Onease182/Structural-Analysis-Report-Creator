@@ -119,10 +119,17 @@ SAMPLE_VALUES: dict[str, Any] = {
     "loads.plaster_thickness_mm": 12, "loads.plaster_unit_weight": 20.4,
     "loads.slab_thickness_mm": 125, "loads.slab_unit_weight": 24.0, "loads.slab_dead_load": 3.0,
     "loads.live_load_residential": 2.0, "loads.live_load_corridor": 3.0, "loads.roof_live_load": 1.5,
-    "foundation.type": "Combined Footing", "structural.system_type_generic": "Moment Resisting Frames",
+    "foundation.type": "Combined Footing", "foundation.soil_class": "C", "foundation.soil_bearing": 120.0,
+    "foundation.support_override": "", "structural.system_type_generic": "Moment Resisting Frames",
     "structural.system_type_period_category": "Moment Resisting Concrete Frame",
     "structural.system_type_table_5_2": "Reinforced Concrete Moment Resisting Frame",
     "slab.type": "Conventional", "building.has_staircase": True, "signoff.date": "2026/11/24",
+    "analysis.in_plane_discontinuity_declaration": "Not declared - engineer confirmation required",
+    "analysis.reentrant_corner_declaration": "Not declared - engineer confirmation required",
+    "analysis.out_of_plane_offset_declaration": "Not declared - engineer confirmation required",
+    "design.beam.support_type": "continuous", "design.slab.edge_conditions": "interior",
+    "design.allowed_bar_diameters": "10,12,16,20,25", "design.concrete_cover_mm": 25,
+    "design.exposure": "moderate",
 }
 
 SHEET_TOPICS = {
@@ -149,6 +156,22 @@ def registry_sheet_defs() -> dict[str, list[dict[str, Any]]]:
     for field in result.get("Codes", []):
         if any(token in field["key"] for token in ("irregularity", "torsional", "soft_storey", "mass_", "reentrant", "diaphragm", "out_of_plane")):
             result["Irregularity Declarations"].append(dict(field))
+    result["Foundation"].extend([
+        {"key": "foundation.soil_class", "label": "Foundation soil class", "example": "C", "validation": "A,B,C,D,E"},
+        {"key": "foundation.support_override", "label": "Support wording override (optional)", "example": ""},
+    ])
+    result["Irregularity Declarations"].extend([
+        {"key": "analysis.in_plane_discontinuity_declaration", "label": "In-plane discontinuity", "example": "Not declared - engineer confirmation required", "validation": "Yes,No,Not declared - engineer confirmation required"},
+        {"key": "analysis.reentrant_corner_declaration", "label": "Re-entrant corner", "example": "Not declared - engineer confirmation required", "validation": "Yes,No,Not declared - engineer confirmation required"},
+        {"key": "analysis.out_of_plane_offset_declaration", "label": "Out-of-plane offset", "example": "Not declared - engineer confirmation required", "validation": "Yes,No,Not declared - engineer confirmation required"},
+    ])
+    result["Foundation"].extend([
+        {"key": "design.beam.support_type", "label": "Beam support type", "example": "continuous", "validation": "simple,continuous,cantilever"},
+        {"key": "design.slab.edge_conditions", "label": "Slab edge conditions", "example": "interior"},
+        {"key": "design.allowed_bar_diameters", "label": "Allowed bar diameters (mm)", "example": "10,12,16,20,25"},
+        {"key": "design.concrete_cover_mm", "label": "Concrete cover (mm)", "example": 25},
+        {"key": "design.exposure", "label": "Exposure", "example": "moderate"},
+    ])
     seen = {field["key"] for fields in result.values() for field in fields}
     entries = yaml.safe_load(REGISTRY.read_text(encoding="utf-8")).get("items", [])
     for entry in entries:
