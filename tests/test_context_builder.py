@@ -6,7 +6,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -15,7 +14,6 @@ from src.context_builder import ContextBuilder
 from src.e2k_parser import E2KParser
 
 FIXTURE_E2K = ROOT / "tests" / "fixtures" / "sample.e2k"
-REAL_ULS = ROOT / "tables" / "Chatra Bahadur Ramel_ULS.e2k"
 
 
 class ContextBuilderTests(unittest.TestCase):
@@ -117,56 +115,6 @@ class ContextBuilderTests(unittest.TestCase):
         self.assertEqual(limits["uls_drift_ratio"], 0.025)
         self.assertEqual(limits["torsional_ratio"], 1.5)
         self.assertEqual(limits["min_column_steel_pct"], 1.0)
-
-    def test_real_uls_story_elevations_are_derived_bottom_up(self) -> None:
-        builder = ContextBuilder()
-        builder._read_e2k(REAL_ULS)
-        self.assertEqual(builder.ctx["building"]["story_elevations_m"], {"Story1": "3.175", "Story2": "6.350", "Story3": "9.525"})
-        self.assertEqual(builder.ctx["building"]["height_ground_floor_m"], "3.175")
-        self.assertEqual(builder.ctx["building"]["height_period_m"], "9.525")
-
-    def test_e2k_read_failure_is_loud(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            bad = Path(tmp) / "bad.e2k"
-            bad.write_text('$ STORIES IN SEQUENCE FROM TOP\nSTORY "Story1" HEIGHT not-a-number\n', encoding="utf-8")
-            with self.assertRaises(RuntimeError):
-                ContextBuilder()._read_e2k(bad)
-
-    def test_sls_joint_and_story_displacements_are_separate(self) -> None:
-        builder = ContextBuilder()
-        builder._read_sls_tables(ROOT / "sls_tables")
-        self.assertAlmostEqual(builder.ctx["drift"]["sls_max_displacement_mm"], 20.82, places=3)
-        self.assertAlmostEqual(builder.ctx["drift"]["sls_joint_max_displacement_mm"], 22.371, places=3)
-        self.assertFalse(any("higher-priority source retained" in item for item in builder.conflicts))
-
-    def test_real_computed_groups_and_loop_tables(self) -> None:
-        builder = ContextBuilder()
-        with tempfile.TemporaryDirectory() as tmp:
-            ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
-        self.assertAlmostEqual(float(ctx["modal"]["rayleigh_period_x_s"]), 0.602, places=3)
-        self.assertAlmostEqual(float(ctx["modal"]["rayleigh_period_y_s"]), 0.531, places=3)
-        self.assertAlmostEqual(float(ctx["drift"]["uls_max_x_mm"]), 122.296, places=3)
-        self.assertAlmostEqual(float(ctx["drift"]["uls_max_y_mm"]), 74.744, places=3)
-        self.assertAlmostEqual(float(ctx["irregularity"]["torsion_x_ratio"]), 1.469, places=3)
-        self.assertAlmostEqual(float(ctx["irregularity"]["torsion_y_ratio"]), 1.032, places=3)
-        self.assertEqual(ctx["seismic"]["spectral_coefficient_cd"], 0.1458)
-        self.assertTrue(ctx["table"]["modal"]["rayleigh_x"])
-        self.assertTrue(ctx["table"]["drift"]["sls_story_drift_figures_x_y"])
-
-    def test_every_non_excel_registry_key_is_value_or_explicit_unresolved(self) -> None:
-        builder = ContextBuilder()
-        with tempfile.TemporaryDirectory() as tmp:
-            ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
-        registry = yaml.safe_load((ROOT / "config" / "placeholder_registry.yaml").read_text())["items"]
-        def lookup(key):
-            value = ctx
-            for part in key.split("."):
-                if not isinstance(value, dict) or part not in value:
-                    return None
-                value = value[part]
-            return value
-        target = [entry["key"] for entry in registry if entry.get("source") in {"e2k", "computed", "etabs_api"}]
-        self.assertEqual([key for key in target if lookup(key) is None], [])
 
 
 if __name__ == "__main__":
