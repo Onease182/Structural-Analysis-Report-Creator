@@ -1130,8 +1130,58 @@ def grid_designations(uls_dir: Path, design: pd.DataFrame, tol: float) -> tuple[
     return out, ""
 
 
+def column_capacity_shear_map(cfg, uls_dir: Path, beamres: dict | None) -> dict[tuple[str, str], float]:
+    """Return column capacity-design shear (kN) by (story, column label)."""
+    if not beamres:
+        return {}
+    mem = read_csv(uls_dir, "29_Frame_Members")
+    cb = read_csv(uls_dir, "15_Frame_Connectivity")
+    cc = read_csv(uls_dir, "15b_Column_Connectivity")
+    if any(x is None for x in (mem, cb, cc)):
+        return {}
+    if not {"Frame", "Type", "JointI", "JointJ", "Story"}.issubset(mem.columns):
+        return {}
+    if not {"UniqueName", "Story", "BeamBay", "Length"}.issubset(cb.columns) or \
+            not {"UniqueName", "Story", "ColumnBay", "Length"}.issubset(cc.columns):
+        return {}
+    beam_info = {(sid(e["story"]), sid(e["label"])): e for e in beamres.get("entries", [])}
+    beam_label = {(sid(r.Story), sid(r.UniqueName)): sid(r.BeamBay) for r in cb.itertuples()}
+    col_label = {(sid(r.Story), sid(r.UniqueName)): sid(r.ColumnBay) for r in cc.itertuples()}
+    col_len = {(sid(r.Story), sid(r.UniqueName)): abs(float(r.Length))
+               for r in cc.itertuples() if pd.notna(r.Length)}
+    beams_at: dict[int, list] = {}
+    for r in mem[mem["Type"].astype(str).str.lower() == "beam"].itertuples():
+        beams_at.setdefault(int(r.JointI), []).append(r)
+        beams_at.setdefault(int(r.JointJ), []).append(r)
+    out = {}
+    for c in mem[mem["Type"].astype(str).str.lower() == "column"].itertuples():
+        st = sid(c.Story)
+        clab = col_label.get((st, sid(c.Frame)))
+        hst = col_len.get((st, sid(c.Frame)))
+        if not clab or not hst or hst <= 0:
+            continue
+        # Column shear from beam hinge capacities on the two opposite sway
+        # senses. Summing the larger beam end capacity is conservative when
+        # beam directions cannot be separated from the exported axes.
+        total = 0.0
+        for b in beams_at.get(int(c.JointJ), []):
+            blab = beam_label.get((sid(b.Story), sid(b.Frame)))
+            e = beam_info.get((sid(b.Story), blab))
+            if e is None:
+                continue
+            sel, bw, bd = e["sel"], e["b"], e["D"]
+            top = (sel["top_through_area"] or 0) + (sel["top_extra_area"] or 0)
+            bot = (sel["bot_through_area"] or 0) + (sel["bot_extra_area"] or 0)
+            mh = beam_moment_capacity(bw, bd, cfg.beam_cover, top, bot, cfg.fck, cfg.fy_long)
+            ms = beam_moment_capacity(bw, bd, cfg.beam_cover, bot, top, cfg.fck, cfg.fy_long)
+            total += max(mh, ms)
+        if total > 0:
+            out[(st, clab)] = max(out.get((st, clab), 0.0), 1.4 * total / hst)
+    return out
+
+
 def select_ties(cfg, uls_dir: Path, sect_dims: dict, warn: list, long_dias: list, story_h: float | None,
-                labels: set | None = None, tag: str = "") -> dict:
+                labels: set | None = None, tag: str = "", beamres: dict | None = None) -> dict:
     """Tie diameter and spacings per IS 13920 ductile detailing. Spacing is restricted to --tie-spacings (75/100/125/150).
     Called once per column type: sect_dims / long_dias / labels (ETABS column labels) describe that type only."""
     allowed = sorted({int(float(x)) for x in cfg.tie_spacings.split(",") if x.strip()})
@@ -1195,6 +1245,14 @@ def select_ties(cfg, uls_dir: Path, sect_dims: dict, warn: list, long_dias: list
                 shear_why = f"Av in {sh_path.name} is zero for every column (ETABS reports no shear steel required)"
                 shear_src = None
 
+    cap_shear = column_capacity_shear_map(cfg, uls_dir, beamres)
+    cap_values = [v for (st, lab), v in cap_shear.items() if labels is None or lab in labels]
+    if cap_values:
+        d_eff = max(least - 2 * cfg.col_cover, 1.0)
+        avs_cd = max(cap_values) * 1000 / (0.87 * cfg.fy_tie * d_eff)
+        avs = max(avs, avs_cd)
+        shear_src = (shear_src + "; " if shear_src else "") + "beam hinge capacity-design shear"
+
     trials, chosen = [], None
     for dia in usable:
         prov = legs * 3.14 * dia * dia / 4
@@ -1232,7 +1290,7 @@ def select_ties(cfg, uls_dir: Path, sect_dims: dict, warn: list, long_dias: list
             "trials": trials}
 
 
-def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict | None, str]:
+def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame, beamres: dict | None = None) -> tuple[dict | None, str]:
     df, src_name = None, ""
     for stem in ("07b_Column_PMM_Env", "07_Column_Design"):
         t = read_csv(uls_dir, stem)
@@ -1354,7 +1412,7 @@ def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict 
         lab_set = set(grp["etabs"])
         dias = sorted({dd for lab in lab_set for c in per_label[lab]["cells"].values() if c and c.get("sel") for _, dd in c["sel"]})
         grp["ties"] = select_ties(cfg, uls_dir, grp["dims"], warn, dias, story_h, labels=lab_set,
-                                  tag=f" {grp['type'].split(' ')[0]}")
+                                  tag=f" {grp['type'].split(' ')[0]}", beamres=beamres)
         ties_all.append({"type": grp["type"], "labels": grp["labels"], **{k: v for k, v in grp["ties"].items() if k != "trials"}})
     return {"source": src_name, "ties": ties_all, "floors": floors, "groups": list(groups.values()), "ladder": ladder, "ok": ok,
             "rename": rename,
@@ -1388,8 +1446,9 @@ def render_columns(path: Path, cfg, content: dict) -> None:
     draw_table(rows, widths, path)
 
 
-def column_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Path, checks: list):
-    content, msg = select_column_bars(cfg, uls_dir, stories)
+def column_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Path, checks: list,
+                               beamres: dict | None = None):
+    content, msg = select_column_bars(cfg, uls_dir, stories, beamres)
     if content is None:
         checks.append(("WARN", f"Column reinforcement image skipped: {msg}."))
         print(f"[SKIP] Column reinforcement details: {msg}")
@@ -1480,7 +1539,7 @@ def read_beam_flexure(uls_dir: Path) -> tuple[pd.DataFrame | None, str, str]:
 
 
 def read_beam_shear(uls_dir: Path) -> tuple[pd.DataFrame | None, str]:
-    """Required stirrup steel per unit length (mm2/mm) per beam, story, station."""
+    """Required stirrup steel and analysis shear per beam, story, station."""
     df = read_csv(uls_dir, "08c_Beam_Shear_Env")
     if df is None:
         return None, "08c_Beam_Shear_Env.csv not found (ETABS table 'Concrete Beam Shear Envelope' missing or empty)"
@@ -1489,14 +1548,19 @@ def read_beam_shear(uls_dir: Path) -> tuple[pd.DataFrame | None, str]:
         return None, f"08c_Beam_Shear_Env: no Story / Beam column; columns found: {list(df.columns)}"
     cols = [c for c in df.columns if norm(c) in ("vrebar", "avrebar", "avs", "av", "avmajor", "avminor")
             or (("rebar" in norm(c)) and norm(c).startswith(("v", "av")) and "combo" not in norm(c))]
-    if not cols:
-        return None, f"08c_Beam_Shear_Env: no stirrup-steel column (VRebar); columns found: {list(df.columns)}"
-    v = pd.concat([pd.to_numeric(df[c], errors="coerce").abs() for c in cols], axis=1).max(axis=1)
-    mx = v.max()
-    avs = (v * 1e6 if pd.notna(mx) and mx <= 0.1 else v) / 1000          # m2/m or mm2/m  ->  mm2 per mm
+    if cols:
+        v = pd.concat([pd.to_numeric(df[c], errors="coerce").abs() for c in cols], axis=1).max(axis=1)
+        mx = v.max()
+        avs = (v * 1e6 if pd.notna(mx) and mx <= 0.1 else v) / 1000      # m2/m or mm2/m  ->  mm2 per mm
+    else:
+        avs = pd.Series(0.0, index=df.index)
     sta = _station_col(df)
+    vu_col = next((c for c in df.columns if norm(c) in ("shear", "vu", "vudemand", "sheardemand")), None)
+    vu = pd.to_numeric(df[vu_col], errors="coerce").abs() if vu_col else float("nan")
+    msg = "" if cols else "08c_Beam_Shear_Env has no VRebar; using analysis shear only for capacity-design shear"
     return pd.DataFrame({"Story": df[st].map(sid), "Label": df[lab].map(sid),
-                         "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"), "AvS": avs}), ""
+                         "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
+                         "AvS": avs, "Vu": vu}), msg
 
 
 def _mark_ends(df: pd.DataFrame, frac_end: float) -> pd.DataFrame:
@@ -1576,10 +1640,17 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
     info: list[str] = []
     if sh is None:
         warn.append(f"stirrups sized from ductile-detailing and minimum-steel limits only; shear demand unavailable: {sh_msg}")
+    elif sh_msg:
+        warn.append(sh_msg)
     fl = _mark_ends(fl, cfg.beam_end_frac)
     if sh is not None:
         sh = _mark_ends(sh, cfg.beam_end_frac)
     rect = read_csv(uls_dir, "22b_Frame_Sect_Rect")
+    conn = read_csv(uls_dir, "15_Frame_Connectivity")
+    beam_lengths = {}
+    if conn is not None and {"Story", "BeamBay", "Length"}.issubset(conn.columns):
+        beam_lengths = {(sid(r.Story), sid(r.BeamBay)): abs(float(r.Length)) * 1000
+                        for r in conn.itertuples() if pd.notna(r.Length)}
     ext_map, anchor_dc, ext_msg = beam_exterior_info(uls_dir, cfg)
     if ext_map is None:
         warn.append(f"cl. 4.4.2 anchorage check skipped: {ext_msg}")
@@ -1786,6 +1857,29 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                 s_end_d = float(q.loc[q["End"], "AvS"].max()) if q["End"].any() else 0.0
                 s_mid_d = float(q.loc[q["Mid"], "AvS"].max()) if q["Mid"].any() else 0.0
         s_end_d, s_mid_d = max(s_end_d if pd.notna(s_end_d) else 0.0, avs_min), max(s_mid_d if pd.notna(s_mid_d) else 0.0, avs_min)
+        # NBC 105:2025 cl. 4.1.3(e): shear from the larger of linear analysis
+        # and equilibrium after beam plastic hinges form. ETABS does not export
+        # separate D+L end shear, so the available analysis shear and the hinge
+        # equilibrium shear are enveloped conservatively.
+        top_a = (sel["top_through_area"] or 0) + (sel["top_extra_area"] or 0)
+        bot_a = (sel["bot_through_area"] or 0) + (sel["bot_extra_area"] or 0)
+        mh = beam_moment_capacity(b, D, cfg.beam_cover, top_a, bot_a, cfg.fck, cfg.fy_long)
+        ms = beam_moment_capacity(b, D, cfg.beam_cover, bot_a, top_a, cfg.fck, cfg.fy_long)
+        length_mm = beam_lengths.get((sid(st), sid(lab)))
+        if length_mm is None and "Station" in g and g["Station"].notna().any():
+            span = float(g["Station"].max() - g["Station"].min())
+            length_mm = span * 1000 if span < 100 else span
+        v_eq = 1.4 * (mh + ms) / (length_mm / 1000) if length_mm and length_mm > 0 else None
+        v_analysis = 0.0
+        if sh is not None and "Vu" in sh.columns:
+            qv = sh[(sh["Label"] == lab) & (sh["Story"] == st)]
+            if not qv.empty and qv["Vu"].notna().any():
+                v_analysis = float(qv["Vu"].abs().max())
+        v_cd = max(v_analysis, v_eq or 0.0)
+        avs_cd = v_cd * 1000 / (0.87 * cfg.fy_tie * d) if v_cd > 0 and d > 0 else 0.0
+        s_end_d = max(s_end_d, avs_cd)
+        if v_eq is None:
+            warn.append(f"{lab}/{st}: capacity-design beam shear not calculated because clear span is unavailable")
         is_cant = lab in cant_labels
         chosen = None
         for dia in dias:
@@ -1825,6 +1919,8 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                         "revised": revised, "n_ext": n_ext, "db_max": db_max, "ldh_req": ldh_req, "ldh_avail": ldh_avail, "anchor_ok": anchor_ok, "stir_ok": stir_ok, "legs": legs,
                         "is_cantilever": is_cant,
                         "avs_end": s_end_d, "avs_mid": s_mid_d,
+                        "v_analysis_kN": v_analysis, "v_equilibrium_kN": v_eq,
+                        "v_capacity_design_kN": v_cd, "avs_capacity_design": avs_cd,
                         "lim_end_raw": lim_end_raw, "lim_mid_raw": lim_mid_raw,
                         "lim_end": snap_down(lim_end_raw) or allowed[0],
                         "lim_mid": snap_down(lim_mid_raw) or allowed[0]})
@@ -1909,6 +2005,9 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         row["bot_extra_mm2"] = s["bot_extra_area"] if s["bot_extra"] else 0
         row.update({"stirrup_dia_mm": e["stir"][0], "stirrup_legs": e["legs"], "s_end_mm": e["stir"][1], "s_mid_mm": e["stir"][2],
                     "Av_per_s_end_req_mm2_per_mm": e["avs_end"], "Av_per_s_mid_req_mm2_per_mm": e["avs_mid"],
+                    "Vu_analysis_kN": e.get("v_analysis_kN", 0.0),
+                    "Vu_equilibrium_kN": e.get("v_equilibrium_kN", ""),
+                    "Vu_capacity_design_kN": e.get("v_capacity_design_kN", 0.0),
                     "is_cantilever": e.get("is_cantilever", False)})
         row.update({"exterior_ends": e["n_ext"] if e["n_ext"] is not None else "", "db_max_mm": e["db_max"],
                     "ldh_req_mm": round(e["ldh_req"]) if e["n_ext"] else "",
@@ -3065,10 +3164,10 @@ def main() -> int:
     tors_path = (cfg.torsion_output or out.with_name("Torsional_Irregularity_Check.jpg")).with_suffix(".jpg")
     criteria = render_criteria(crit_path, cfg, H_mm, disp_vals, drift_vals)
     torsion = render_torsion(tors_path, cfg, tors, uls_cases) if tors else None
-    col_path = (cfg.columns_output or out.with_name("Column_Reinforcement_Details.jpg")).with_suffix(".jpg")
-    colres = None if cfg.no_columns else column_reinforcement_panel(cfg, uls_dir, stories, col_path, checks)
     beam_path = (cfg.beams_output or out.with_name("Beam_Reinforcement_Details.jpg")).with_suffix(".jpg")
     beamres = None if cfg.no_beams else beam_reinforcement_panel(cfg, uls_dir, stories, beam_path, checks)
+    col_path = (cfg.columns_output or out.with_name("Column_Reinforcement_Details.jpg")).with_suffix(".jpg")
+    colres = None if cfg.no_columns else column_reinforcement_panel(cfg, uls_dir, stories, col_path, checks, beamres)
     joint_path = out.with_name("Beam_Column_Joint_Shear_Check.jpg")
     jointres = joint_shear_panel(cfg, uls_dir, colres, beamres, joint_path, checks)
     scwb_path = (cfg.scwb_output or out.with_name("Beam_Column_Capacity_Check.jpg")).with_suffix(".jpg")
