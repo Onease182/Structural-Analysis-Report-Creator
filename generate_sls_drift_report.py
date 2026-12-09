@@ -2453,6 +2453,9 @@ def scwb_panel(cfg, uls_dir: Path, colres: dict | None, beamres: dict | None, ou
         elif r["ratio_p0"] < content["required"] - 1e-9:
             checks.append(("INFO", f"Column-beam capacity: {r['col']} / {r['story']} / {r['dir']}: ratio {r['ratio']:.2f} passes with the ETABS "
                                    f"axial load but is {r['ratio_p0']:.2f} at P = 0; confirm the lowest seismic axial load."))
+        if not r["roof"] and 1.2 <= r["ratio"] < 1.35:
+            checks.append(("WARN", f"Column-beam capacity: {r['col']} / {r['story']} / {r['dir']}: ratio {r['ratio']:.2f} is close to the limit. "
+                                   "Manual biaxial interaction review recommended."))
     render_scwb(out, cfg, content)
     pd.DataFrame([{"Joint": r["joint"], "Level": r["story"], "Column": r["col"], "Beam_direction": r["dir"],
                    "Mct_kNm": round(r["mct"], 2), "Mcb_kNm": round(r["mcb"], 2), "P_above_kN": round(r["p_top"], 1), "P_below_kN": round(r["p_bot"], 1),
