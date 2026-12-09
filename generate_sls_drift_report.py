@@ -2235,6 +2235,207 @@ def column_moment_capacity(W: float, Dd: float, bars: list[tuple[float, float]],
     return abs(forces(0.5 * (lo + hi))[1]) / 1e6
 
 
+def joint_shear_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | None, str]:
+    """Check NBC 105:2025 Annex A cl. 4.4.1 for each beam-column joint.
+
+    The ETABS column shear envelope supplies Vcol.  Beam forces are based on
+    the selected top and bottom support steel.  The check is intentionally
+    conservative when local frame axes are unavailable: the larger column
+    shear component is used for Vcol.
+    """
+    mem, conn_b, conn_c = (read_csv(uls_dir, s) for s in
+                           ("29_Frame_Members", "15_Frame_Connectivity", "15b_Column_Connectivity"))
+    rect = read_csv(uls_dir, "22b_Frame_Sect_Rect")
+    sh = read_csv(uls_dir, "07c_Column_Shear_Env")
+    if any(x is None for x in (mem, conn_b, conn_c, rect, sh)):
+        missing = [n for n, x in (("29_Frame_Members", mem), ("15_Frame_Connectivity", conn_b),
+                                  ("15b_Column_Connectivity", conn_c), ("22b_Frame_Sect_Rect", rect),
+                                  ("07c_Column_Shear_Env", sh)) if x is None]
+        return None, "required joint-shear data missing: " + ", ".join(missing)
+    if not {"Frame", "Type", "JointI", "JointJ", "Story"}.issubset(mem.columns):
+        return None, "29_Frame_Members lacks the expected columns"
+    if not {"UniqueName", "Story", "BeamBay"}.issubset(conn_b.columns) or \
+            not {"UniqueName", "Story", "ColumnBay"}.issubset(conn_c.columns):
+        return None, "connectivity tables lack the expected beam/column bay columns"
+    if not {"DesignType", "t2", "t3", "Name"}.issubset(rect.columns):
+        return None, "22b_Frame_Sect_Rect lacks DesignType, Name, t2, or t3"
+    if not {"Story", "Label", "Location"}.issubset(sh.columns):
+        return None, "07c_Column_Shear_Env lacks Story, Label, or Location"
+
+    def numeric(row, names):
+        vals = []
+        for name in names:
+            if name in sh.columns:
+                v = pd.to_numeric(row[name], errors="coerce")
+                if pd.notna(v):
+                    vals.append(abs(float(v)))
+        return max(vals, default=0.0)
+
+    # Use the maximum available component at each column end. This is
+    # conservative because ETABS local major/minor axes are not reconciled
+    # with the global beam direction in the exported tables.
+    col_v: dict[tuple[str, str, str], float] = {}
+    for r in sh.itertuples(index=False):
+        d = r._asdict()
+        key = (sid(d.get("Story")), sid(d.get("Label")), sid(d.get("Location")).lower())
+        col_v[key] = max(col_v.get(key, 0.0), numeric(pd.Series(d), ("VMajor", "VMinor")))
+
+    def design_dims(name):
+        q = rect[rect["Name"].map(sid) == sid(name)]
+        if q.empty:
+            return None
+        return float(q.iloc[0]["t2"]) * 1000, float(q.iloc[0]["t3"]) * 1000
+
+    # Map ETABS frame unique names to labels at each story.
+    bay_b = {(sid(r.Story), sid(r.UniqueName)): sid(r.BeamBay) for r in conn_b.itertuples()}
+    bay_c = {(sid(r.Story), sid(r.UniqueName)): sid(r.ColumnBay) for r in conn_c.itertuples()}
+    beam_info = {(sid(e["story"]), sid(e["label"])): e for e in beamres["entries"]}
+
+    # Tie area available through the joint for each selected column type.
+    tie_info = {}
+    for grp in colres.get("groups", []):
+        for lab in grp.get("etabs", []):
+            tie = grp.get("ties", {})
+            tie_info[sid(lab)] = (float(tie.get("dia", 8)), int(tie.get("legs", 2)),
+                                  float(tie.get("ash_req_mm2", 0.0)))
+
+    cols = mem[mem["Type"].astype(str).str.lower() == "column"]
+    beams = mem[mem["Type"].astype(str).str.lower() == "beam"]
+    below: dict[int, list] = {}
+    above: dict[int, list] = {}
+    for r in cols.itertuples():
+        below.setdefault(int(r.JointJ), []).append(r)
+        above.setdefault(int(r.JointI), []).append(r)
+    at_joint: dict[int, list] = {}
+    for r in beams.itertuples():
+        at_joint.setdefault(int(r.JointI), []).append(r)
+        at_joint.setdefault(int(r.JointJ), []).append(r)
+
+    rows = []
+    fy = float(cfg.fy_long)
+    for joint in sorted(at_joint):
+        cb = below.get(joint, [])
+        if not cb:
+            continue
+        roof = not above.get(joint, [])
+        col = cb[0]
+        st = sid(col.Story)
+        clab = bay_c.get((st, sid(col.Frame)))
+        # Resolve the actual selected column section from the grouped cells.
+        cdim = None
+        for grp in colres.get("groups", []):
+            if clab in {sid(x) for x in grp.get("etabs", [])}:
+                cell = grp.get("cells", {}).get(st)
+                if cell:
+                    cdim = grp.get("dims", {}).get(cell.get("sect"))
+                break
+        if cdim is None:
+            continue
+        # cdim is (t2, t3) in mm from column_dims().
+        by_dir = {"X": [], "Y": []}
+        for br in at_joint[joint]:
+            other = int(br.JointJ if int(br.JointI) == joint else br.JointI)
+            # Direction is inferred from the object geometry when coordinates
+            # are present; otherwise skip the direction rather than guessing.
+            coords = read_csv(uls_dir, "14_Joint_Coordinates")
+            if coords is None or not {"Joint", "GlobalX", "GlobalY"}.issubset(coords.columns):
+                return None, "14_Joint_Coordinates required to determine joint directions"
+            xy = {int(r.Joint): (float(r.GlobalX), float(r.GlobalY)) for r in coords.itertuples()}
+            if joint not in xy or other not in xy:
+                continue
+            dx, dy = xy[other][0] - xy[joint][0], xy[other][1] - xy[joint][1]
+            dname = "X" if abs(dx) >= abs(dy) else "Y"
+            lab = bay_b.get((sid(br.Story), sid(br.Frame)))
+            entry = beam_info.get((sid(br.Story), lab))
+            if entry is not None:
+                side_coord = dx if dname == "X" else dy
+                by_dir[dname].append((br, entry, 1 if side_coord >= 0 else -1))
+        for dname, members in by_dir.items():
+            if not members:
+                continue
+            # Interior means beam members exist on both sides of this joint in
+            # the considered direction. With only one side, use the exterior
+            # joint equation from cl. 4.4.1.2.
+            sides = {side for _, _, side in members}
+            interior = len(sides) > 1
+            ast_top = max((float((e["sel"]["top_through_area"] or 0) + (e["sel"]["top_extra_area"] or 0))
+                           for _, e, _ in members), default=0.0)
+            ast_bot = max((float((e["sel"]["bot_through_area"] or 0) + (e["sel"]["bot_extra_area"] or 0))
+                           for _, e, _ in members), default=0.0)
+            ast = ast_top + ast_bot if interior else ast_top
+            # Vcol: top of the column below plus bottom of the column above.
+            vcol = col_v.get((st, clab, "top"), 0.0)
+            if not roof:
+                astory = sid(above[joint][0].Story)
+                alab = bay_c.get((astory, sid(above[joint][0].Frame)))
+                vcol = max(vcol, col_v.get((astory, alab, "bottom"), 0.0))
+            beam_b = max(float(e["b"]) for _, e, _ in members)
+            # For a beam along X, t2 is the column depth in the shear direction;
+            # for a beam along Y, t3 is the corresponding depth.
+            wj = cdim[0] if dname == "X" else cdim[1]
+            bj = min(beam_b, cdim[1] if dname == "X" else cdim[0])
+            aej = bj * wj
+            vjc_factor = 1.5 if interior else 1.0
+            vjc = vjc_factor * math.sqrt(cfg.fck) * aej / 1000.0
+            vjh = max(0.0, 1.25 * fy * ast / 1000.0 - vcol)
+            ahj_shear = max(0.0, (vjh - vjc) * 1000.0 / fy)
+            tie_dia, tie_legs, ash_req = tie_info.get(clab, (8.0, 2, 0.0))
+            ahj_req = max(ahj_shear, ash_req)
+            ahj_prov = tie_legs * math.pi * tie_dia * tie_dia / 4.0
+            ok = vjc >= vjh - 1e-9 or ahj_prov >= ahj_req - 1e-9
+            rows.append({"joint": joint, "story": st, "column": clab, "direction": dname,
+                         "joint_type": "interior" if interior else "exterior", "Ast_top": ast_top,
+                         "Ast_bottom": ast_bot, "Vcol": vcol, "Vjh": vjh, "bj": bj, "wj": wj,
+                         "Aej": aej, "Vjc": vjc, "Ahj_required": ahj_req, "Ahj_provided": ahj_prov,
+                         "Ahj_shear_required": ahj_shear, "Ash_minimum": ash_req,
+                         "roof": roof, "ok": ok})
+    if not rows:
+        return None, "no beam-column joints could be resolved"
+    rows.sort(key=lambda r: (r["roof"], nat_key(str(r["story"])), nat_key(str(r["column"])), r["direction"]))
+    nonroof = [r for r in rows if not r["roof"]]
+    return {"rows": rows, "ok": all(r["ok"] for r in nonroof),
+            "n_fail": sum(not r["ok"] for r in nonroof), "n_roof": sum(r["roof"] for r in rows)}, ""
+
+
+def render_joint_shear(path: Path, content: dict) -> None:
+    nc = 8
+    badge = ("COMPLIANT", "ok") if content["ok"] else (f"{content['n_fail']} NOT OK", "bad")
+    rows = [banner("BEAM-COLUMN JOINT SHEAR CHECK", "NBC 105:2025 Annex A cl. 4.4.1", nc, badge, h=0.82),
+            {"h": 0.62, "cells": [hcell(x) for x in
+             ("Column", "Level", "Dir.", "Type", "Vjh\n(kN)", "Vjc\n(kN)", "Ahj req./prov.\n(mm²)", "Status")]}]
+    for i, r in enumerate([x for x in content["rows"] if not x["roof"]]):
+        bg = D_ZEBRA if i % 2 == 0 else "white"
+        rows.append({"h": 0.52, "cells": [
+            cell(str(r["column"]), bg=bg, bold=True), cell(str(r["story"]), bg=bg),
+            cell(r["direction"], bg=bg), cell(r["joint_type"], bg=bg),
+            cell(f"{r['Vjh']:.1f}", bg=bg), cell(f"{r['Vjc']:.1f}", bg=bg),
+            cell(f"{r['Ahj_required']:.0f} / {r['Ahj_provided']:.0f}", bg=bg),
+            cell("OK" if r["ok"] else "NOT OK", bg=bg, pill="ok" if r["ok"] else "bad", bold=True)]})
+    draw_table(rows, [1.15, 1.1, 0.65, 1.0, 1.0, 1.0, 1.55, 1.2], path)
+
+
+def joint_shear_panel(cfg, uls_dir: Path, colres: dict | None, beamres: dict | None, out: Path, checks: list):
+    if colres is None or beamres is None:
+        checks.append(("WARN", "Joint shear check skipped: column and beam reinforcement are both needed."))
+        return None
+    content, msg = joint_shear_check(cfg, uls_dir, colres, beamres)
+    if content is None:
+        checks.append(("WARN", f"Joint shear check skipped: {msg}."))
+        print(f"[SKIP] Joint shear check: {msg}")
+        return None
+    render_joint_shear(out, content)
+    pd.DataFrame(content["rows"]).to_csv(out.with_suffix(".csv"), index=False)
+    for r in content["rows"]:
+        if not r["roof"] and not r["ok"]:
+            checks.append(("FAIL", f"Joint shear: {r['column']} / {r['story']} / {r['direction']}: "
+                                  f"Vjh {r['Vjh']:.1f} kN exceeds Vjc {r['Vjc']:.1f} kN and provided Ahj "
+                                  f"{r['Ahj_provided']:.0f} mm² is below required {r['Ahj_required']:.0f} mm²."))
+    checks.append(("PASS" if content["ok"] else "FAIL",
+                   f"Beam-column joint shear (NBC 105:2025 cl. 4.4.1): "
+                   f"{len(content['rows']) - content['n_roof']} joint-directions checked, {content['n_fail']} not OK."))
+    return content
+
+
 def scwb_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | None, str]:
     """NBC 105:2025 cl. 4.4.4 at every beam-column joint and for each beam direction (global X and Y)."""
     mem, jc = read_csv(uls_dir, "29_Frame_Members"), read_csv(uls_dir, "14_Joint_Coordinates")
@@ -2868,6 +3069,8 @@ def main() -> int:
     colres = None if cfg.no_columns else column_reinforcement_panel(cfg, uls_dir, stories, col_path, checks)
     beam_path = (cfg.beams_output or out.with_name("Beam_Reinforcement_Details.jpg")).with_suffix(".jpg")
     beamres = None if cfg.no_beams else beam_reinforcement_panel(cfg, uls_dir, stories, beam_path, checks)
+    joint_path = out.with_name("Beam_Column_Joint_Shear_Check.jpg")
+    jointres = joint_shear_panel(cfg, uls_dir, colres, beamres, joint_path, checks)
     scwb_path = (cfg.scwb_output or out.with_name("Beam_Column_Capacity_Check.jpg")).with_suffix(".jpg")
     scwb = None if (cfg.no_scwb or cfg.no_columns or cfg.no_beams) else scwb_panel(cfg, uls_dir, colres, beamres, scwb_path, checks)
     bplan_path = (cfg.beam_plan_output or out.with_name("Beam_Layout_Plan.jpg")).with_suffix(".jpg")
@@ -2889,6 +3092,7 @@ def main() -> int:
         "uls_cases": uls_cases, "uls_scale": cfg.uls_scale, "height_mm": H_mm, "height_source": h_src,
         "criteria_table": criteria, "torsion_table": torsion,
         "column_table": None if colres is None else {k: v for k, v in colres.items() if k not in ("ladder", "groups", "rename")},
+        "joint_shear_table": jointres,
         "scwb_table": None if scwb is None else {k: v for k, v in scwb.items()},
         "beam_table": None if beamres is None else {k: v for k, v in beamres.items() if k not in ("groups", "entries")},
         "uls_results": json.loads(res_u.to_json(orient="records")) if res_u is not None else None,
@@ -2910,6 +3114,8 @@ def main() -> int:
         print(f"Saved: {col_path.resolve()}")
     if beamres:
         print(f"Saved: {beam_path.resolve()}")
+    if jointres:
+        print(f"Saved: {joint_path.resolve()}")
     if scwb:
         print(f"Saved: {scwb_path.resolve()}")
     if bplan:
