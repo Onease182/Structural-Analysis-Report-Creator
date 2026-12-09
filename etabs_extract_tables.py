@@ -26,6 +26,7 @@ import re
 import sys
 import json
 from datetime import datetime
+from pathlib import Path
 import comtypes.client
 import pandas as pd
 
@@ -780,6 +781,57 @@ def uls_summary(results):
         print(f"{key}: {'ok, ' + str(len(results[key])) + ' rows' if key in results else 'NOT extracted'}")
 
 
+def extract_column_pmm_combinations(e_model, output_dir: Path):
+    """Extract simultaneous P, M2 and M3 values for seismic column combinations.
+
+    The concrete-design API is release-dependent, so failed member/case/location
+    calls are ignored rather than aborting the broader ETABS table extraction.
+    """
+    print("[INFO] Extracting Column PMM Combinations for Biaxial Check...")
+    try:
+        cols = e_model.FrameObj.GetAllLabels()
+        col_labels = cols[1] if len(cols) > 1 and cols[1] else []
+        stories = e_model.StoryObj.GetAllNames()[1]
+        all_cases = e_model.Analyze.CaseDef.GetNameList()[1]
+    except Exception as exc:
+        print(f"[WARN] PMM extraction unavailable: {exc}")
+        return
+
+    seismic_cases = [c for c in (all_cases or [])
+                     if "EQ" in str(c).upper() or "SEISMIC" in str(c).upper()]
+    if not seismic_cases:
+        print("[WARN] No seismic cases found for PMM extraction.")
+        return
+
+    rows = []
+    for story in stories or []:
+        for label in col_labels:
+            for case in seismic_cases:
+                for loc in ("Top", "Bottom"):
+                    try:
+                        ret = e_model.Design.Concrete.GetSummaryResultsColumn(label, story, case, loc)
+                        if ret[0] == 0:
+                            rows.append({
+                                "Story": story,
+                                "Label": label,
+                                "Location": loc,
+                                "OutputCase": case,
+                                "P_kN": ret[1],
+                                "M2_kNm": ret[2],
+                                "M3_kNm": ret[3],
+                            })
+                    except Exception:
+                        continue
+
+    if rows:
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(rows).to_csv(output_dir / "07c_Column_PMM_Combinations.csv", index=False)
+        print(f"[OK] Saved 07c_Column_PMM_Combinations.csv with {len(rows)} rows.")
+    else:
+        print("[WARN] No PMM data extracted.")
+
+
 # ----------------------------------------------------------------------------
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -931,6 +983,10 @@ def main():
             traceback.print_exc()
             print(f"[GEOMETRY] failed: {exc}")
             geometry_manifest = {"status": "failed", "reason": str(exc)}
+
+        # The database PMM envelope is governing-only; retain all seismic
+        # combinations for the downstream biaxial capacity check.
+        extract_column_pmm_combinations(model, Path(OUT_DIR))
     finally:
         model.SetPresentUnits(original_units)
 

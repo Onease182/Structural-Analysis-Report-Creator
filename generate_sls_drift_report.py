@@ -1591,11 +1591,9 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
     rename = dict(kv.split("=", 1) for kv in cfg.beam_names.split(",") if "=" in kv)
     cant_labels = {s.strip() for s in cfg.beam_cantilevers.split(",") if s.strip()} if getattr(cfg, "beam_cantilevers", "") else set()
     allowed = sorted({int(float(x)) for x in cfg.beam_tie_spacings.split(",") if x.strip()})
-    # snap_down: largest allowed value <= x (code-strict, used for the code limit itself)
+    # NBC 105:2025 Cl. 4.1.3g: selected spacing shall not exceed the limit.
     snap_down = lambda x: next((s for s in reversed(allowed) if s <= x + 1e-9), None)
-    # snap_near: NEAREST allowed value to x (practical, what engineers do manually; e.g. snap_near(96)=100, not 75)
-    snap_near = lambda x: min(allowed, key=lambda s: abs(s - x)) if allowed and x is not None else None
-    snap = snap_near   # beam stirrups use nearest (practical rounding, not round-down)
+    snap = snap_down
     dias = [int(float(x)) for x in cfg.beam_tie_dias.split(",") if x.strip()]
     dias = [d for d in dias if d >= 6] or dias[-1:]
     legs = cfg.beam_legs
@@ -1677,6 +1675,8 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         ast_min = 0.24 * math.sqrt(cfg.fck) / cfg.fy_long * b * d
         n_ext = ext_map.get((sid(st), sid(lab))) if ext_map is not None else None
         ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
+        tie_dia_est = getattr(cfg, "anchor_tie_dia", 8.0)
+        core_width_avail = (anchor_dc - 2 * (anchor_cover + tie_dia_est)) if anchor_dc else None
 
         def select_bars(lad, thr):
             """Bar selection with the ladders `lad` / `thr`; also returns the cl. 4.4.2 anchorage result for those bars."""
@@ -1724,16 +1724,26 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             # it must fit within Dc - cover (4.4.2b), else provide an exterior stub (Fig. 4-12). Hook: 12 db inside the confined core.
             dbm = max(ad, default=0)
             ldh = cfg.fy_long * dbm / (4.85 * math.sqrt(cfg.fck)) if dbm else 0.0
-            aok = True if not n_ext or ldh_avail is None else ldh <= ldh_avail + 1e-9
-            return {"sel": sel_, "reqs": reqs_, "ok": ok_, "all_dias": ad, "db_max": dbm, "ldh_req": ldh, "anchor_ok": aok, "warn": bw}
+            hook_len = 12 * dbm
+            hook_fit_ok = True if core_width_avail is None else hook_len <= core_width_avail + 1e-9
+            ldh_ok = True if not n_ext or ldh_avail is None else ldh <= ldh_avail + 1e-9
+            aok = ldh_ok and hook_fit_ok
+            if n_ext and not hook_fit_ok:
+                bw.append(f"{lab}/{st}: 12db hook ({hook_len:.0f} mm) does not fit in confined core "
+                          f"(available: {core_width_avail:.0f} mm); provide exterior stub (Fig. 4-12)")
+            return {"sel": sel_, "reqs": reqs_, "ok": ok_, "all_dias": ad, "db_max": dbm,
+                    "ldh_req": ldh, "anchor_ok": aok, "ldh_ok": ldh_ok,
+                    "hook_fit_ok": hook_fit_ok, "hook_len": hook_len, "warn": bw}
 
         r = select_bars(ladder, through_ladder)
         revised = False
         fmt_sel = lambda x: " | ".join(f"{f} {bar_text_th_ex(x[f + '_through'], x[f + '_extra'])}".replace("\n", " ")
                                        for f in ("top", "bot"))
-        if n_ext and not r["anchor_ok"] and ldh_avail is not None and not cfg.no_anchor_revise:
+        if n_ext and not r["anchor_ok"] and not cfg.no_anchor_revise:
             # Re-design this beam with smaller bars: db <= (Dc - cover) x 4.85 sqrt(fck) / fy  (cl. 4.4.2), more bars instead.
-            db_allow = ldh_avail * 4.85 * math.sqrt(cfg.fck) / cfg.fy_long
+            db_allow_ldh = (ldh_avail * 4.85 * math.sqrt(cfg.fck) / cfg.fy_long) if ldh_avail is not None else float("inf")
+            db_allow_hook = (core_width_avail / 12.0) if core_width_avail is not None else float("inf")
+            db_allow = min(db_allow_ldh, db_allow_hook)
             lad2 = restricted_ladder(ladder, b, db_allow)
             if lad2 is None:
                 r["warn"].append(f"{lab}/{st}: no bar >= 12 mm satisfies ldh within Dc - cover = {ldh_avail:.0f} mm "
@@ -1759,8 +1769,12 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                 warn.append(f"{lab}/{st}: {face} support bars ({nb} x up to {dmx} mm) need two layers in b = {b:g} mm; "
                             f"d = D - {cfg.beam_cover:g} then over-estimates the lever arm - check the design")
         if n_ext and not anchor_ok:
-            warn.append(f"{lab}/{st}: exterior-joint anchorage ldh = {ldh_req:.0f} mm > available Dc - cover = {ldh_avail:.0f} mm "
-                        f"for db = {db_max} mm (NBC 105 cl. 4.4.2): provide an exterior stub (Fig. 4-12), smaller bars or a deeper column")
+            if ldh_avail is not None and ldh_req > ldh_avail + 1e-9:
+                warn.append(f"{lab}/{st}: exterior-joint anchorage ldh = {ldh_req:.0f} mm > available Dc - cover = {ldh_avail:.0f} mm "
+                            f"for db = {db_max} mm (NBC 105 cl. 4.4.2): provide an exterior stub (Fig. 4-12), smaller bars or a deeper column")
+            if core_width_avail is not None and 12 * db_max > core_width_avail + 1e-9:
+                warn.append(f"{lab}/{st}: 12db hook = {12 * db_max:.0f} mm > confined-core width = {core_width_avail:.0f} mm "
+                            f"(tie diameter assumed {tie_dia_est:.0f} mm): provide an exterior stub (Fig. 4-12)")
         # Raw code limits (NOT pre-snapped): end <= min(d/4, 8*db, 100), mid <= min(d/2, 300)
         lim_end_raw = min(d / 4, cfg.beam_hoop_mult * dm, 100.0)
         lim_mid_raw = min(d / 2, 300.0)
@@ -1776,7 +1790,6 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         chosen = None
         for dia in dias:
             prov = legs * 3.14 * dia * dia / 4
-            # Code limit: snap_near (practical rounding, e.g. 96 -> 100)
             # NBC 105:2025 Annex A cl. 4.1.3(f,g): spacing SHALL NOT EXCEED the limit -> round DOWN, never to nearest.
             # Floor at the smallest allowed spacing (cl. 4.1.3g: "need not be less than 75 mm").
             se_code = snap_down(lim_end_raw) or allowed[0]
@@ -2226,7 +2239,9 @@ def scwb_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | 
     """NBC 105:2025 cl. 4.4.4 at every beam-column joint and for each beam direction (global X and Y)."""
     mem, jc = read_csv(uls_dir, "29_Frame_Members"), read_csv(uls_dir, "14_Joint_Coordinates")
     conn_b, conn_c = read_csv(uls_dir, "15_Frame_Connectivity"), read_csv(uls_dir, "15b_Column_Connectivity")
-    pmm = read_csv(uls_dir, "07b_Column_PMM_Env")
+    # Prefer all seismic PMM combinations when available; older projects may
+    # only contain the governing PMM envelope, which remains a valid fallback.
+    pmm = read_first(uls_dir, "07c_Column_PMM_Combinations", "07b_Column_PMM_Env")
     if mem is None or jc is None or conn_b is None or conn_c is None:
         return None, "29_Frame_Members / 14_Joint_Coordinates / 15_Frame_Connectivity / 15b_Column_Connectivity not found"
     if not {"Frame", "Type", "JointI", "JointJ", "Story"}.issubset(mem.columns):
@@ -2244,10 +2259,13 @@ def scwb_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | 
     bay_b = {(sid(r.Story), str(r.UniqueName)): sid(r.BeamBay) for r in conn_b.itertuples()}
     bay_c = {(sid(r.Story), str(r.UniqueName)): sid(r.ColumnBay) for r in conn_c.itertuples()}
     p_etabs: dict[tuple[str, str, str], float] = {}
-    if pmm is not None and {"Story", "Label", "Location", "P"}.issubset(pmm.columns):
-        psign = -1.0 if pmm["P"].astype(float).mean() < 0 else 1.0           # make compression positive
+    p_col = next((c for c in ("P", "P_kN") if pmm is not None and c in pmm.columns), None)
+    if pmm is not None and p_col and {"Story", "Label", "Location"}.issubset(pmm.columns):
+        psign = -1.0 if pmm[p_col].astype(float).mean() < 0 else 1.0       # make compression positive
         for r in pmm.itertuples():
-            p_etabs[(sid(r.Story), sid(r.Label), str(r.Location).strip().lower())] = psign * float(r.P)
+            key = (sid(r.Story), sid(r.Label), str(r.Location).strip().lower())
+            value = psign * float(getattr(r, p_col))
+            p_etabs[key] = max(p_etabs.get(key, float("-inf")), value)
     cols = mem[mem["Type"].astype(str).str.lower() == "column"]
     beams = mem[mem["Type"].astype(str).str.lower() == "beam"]
     below: dict[int, list] = {}
@@ -2368,6 +2386,51 @@ def render_scwb(path: Path, cfg, content: dict) -> None:
     draw_table(rows, [1.3, 1.2, 1.4, 2.0, 2.6, 1.4, 1.4, 1.5], path)
 
 
+def scwb_check_biaxial(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | None, str]:
+    """Require the uniaxial SCWB ratio to pass in both global directions."""
+    content_uni, msg = scwb_check(cfg, uls_dir, colres, beamres)
+    if content_uni is None:
+        return None, msg
+    joints: dict[tuple, dict] = {}
+    for row in content_uni["rows"]:
+        joints.setdefault((row["joint"], row["story"]), {})[row["dir"]] = row
+
+    rows = []
+    for (joint, story), dirs in joints.items():
+        fallback = dirs.get("X") or dirs.get("Y")
+        rx = dirs.get("X", {}).get("ratio", 0.0)
+        ry = dirs.get("Y", {}).get("ratio", 0.0)
+        roof = bool(fallback.get("roof", False))
+        ok = roof or (rx >= cfg.scwb_ratio - 1e-9 and ry >= cfg.scwb_ratio - 1e-9)
+        rows.append({"joint": joint, "story": story, "col": fallback["col"],
+                     "ratio_x": rx, "ratio_y": ry, "ok": ok, "roof": roof})
+    rows.sort(key=lambda r: (r["roof"], nat_key(str(r["story"])), nat_key(str(r["col"]))))
+    nonroof = [r for r in rows if not r["roof"]]
+    return {"rows": rows, "ok": all(r["ok"] for r in rows),
+            "n_fail": sum(not r["ok"] for r in nonroof), "required": cfg.scwb_ratio}, ""
+
+
+def render_scwb_biaxial(path: Path, cfg, content: dict) -> None:
+    rows_all = [r for r in content["rows"] if not r["roof"]]
+    nc = 6
+    badge = ("COMPLIANT", "ok") if content["ok"] else (f"{content['n_fail']} JOINT(S) NOT OK", "bad")
+    rows = [banner("BIAXIAL COLUMN-BEAM MOMENT CAPACITY CHECK",
+                   "NBC 105:2025 cl. 4.4.4: both global directions must satisfy the SCWB ratio",
+                   nc, badge, h=0.82),
+            {"h": 0.55, "cells": [hcell(h) for h in
+             ("Column", "Level", "Ratio X\nΣMc/ΣMb", "Ratio Y\nΣMc/ΣMb",
+              f"Required\n≥ {content['required']:g}", "Status")]}]
+    for i, row in enumerate(rows_all):
+        bg = D_ZEBRA if i % 2 == 0 else "white"
+        rows.append({"h": 0.50, "cells": [
+            cell(str(row["col"]), bg=bg, bold=True), cell(str(row["story"]), bg=bg),
+            cell(f"{row['ratio_x']:.2f}", bg=bg, bold=True),
+            cell(f"{row['ratio_y']:.2f}", bg=bg, bold=True),
+            cell(f"{content['required']:.2f}", bg=bg),
+            cell("OK" if row["ok"] else "NOT OK", bg=bg, pill="ok" if row["ok"] else "bad", bold=True)]})
+    draw_table(rows, [1.3, 1.2, 1.4, 1.4, 1.4, 1.4], path)
+
+
 def scwb_panel(cfg, uls_dir: Path, colres: dict | None, beamres: dict | None, out: Path, checks: list):
     if colres is None or beamres is None:
         checks.append(("WARN", "Column-beam moment capacity check skipped: column and beam reinforcement are both needed."))
@@ -2398,8 +2461,23 @@ def scwb_panel(cfg, uls_dir: Path, colres: dict | None, beamres: dict | None, ou
                    "Status": "WAIVED (roof)" if r["roof"] else ("OK" if r["ok"] else "NOT OK")} for r in content["rows"]]
                  ).to_csv(out.with_suffix(".csv"), index=False)
     checks.append(("PASS" if content["ok"] else "FAIL",
-                   f"Column-beam moment capacity ratio (NBC 105 cl. 4.4.4): {len(content['rows']) - content['n_roof']} joint-directions checked, "
+                   f"Column-beam moment capacity ratio (NBC 105:2025 cl. 4.4.4): {len(content['rows']) - content['n_roof']} joint-directions checked, "
                    f"{content['n_fail']} not OK, {content['n_roof']} roof joint-directions waived."))
+    biaxial = None
+    biaxial, bi_msg = scwb_check_biaxial(cfg, uls_dir, colres, beamres)
+    if biaxial is not None:
+        biaxial_path = out.with_name("Beam_Column_Capacity_Biaxial.jpg")
+        render_scwb_biaxial(biaxial_path, cfg, biaxial)
+        pd.DataFrame([{"Joint": r["joint"], "Level": r["story"], "Column": r["col"],
+                       "Ratio_X": round(r["ratio_x"], 3), "Ratio_Y": round(r["ratio_y"], 3),
+                       "Required": biaxial["required"],
+                       "Status": "WAIVED (roof)" if r["roof"] else ("OK" if r["ok"] else "NOT OK")}
+                      for r in biaxial["rows"]]).to_csv(biaxial_path.with_suffix(".csv"), index=False)
+        checks.append(("PASS" if biaxial["ok"] else "FAIL",
+                       f"Biaxial column-beam capacity: {len(biaxial['rows']) - sum(r['roof'] for r in biaxial['rows'])} joints checked, "
+                       f"{biaxial['n_fail']} not OK."))
+    elif bi_msg:
+        checks.append(("WARN", f"Biaxial column-beam capacity check skipped: {bi_msg}."))
     return content
 
 
