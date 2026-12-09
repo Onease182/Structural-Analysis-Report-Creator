@@ -160,6 +160,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--fck", type=float, default=20, help="concrete cylinder strength (MPa) for the confinement check")
     p.add_argument("--fy-tie", type=float, default=500, help="tie steel yield strength (MPa)")
     p.add_argument("--no-beams", action="store_true", help="skip the beam reinforcement details image")
+    p.add_argument("--no-scwb", action="store_true", help="skip the column-beam moment capacity check (NBC 105:2025 cl. 4.4.4)")
+    p.add_argument("--scwb-output", type=Path, default=None, help="default: Beam_Column_Capacity_Check.jpg beside --output")
+    p.add_argument("--scwb-ratio", type=float, default=1.2, help="required sum(Mc) / sum(Mb) at each joint (NBC 105:2025 cl. 4.4.4: 1.2)")
+    p.add_argument("--scwb-axial", choices=("etabs", "zero"), default="etabs",
+                   help="column axial load for Mc: 'etabs' = P of the controlling PMM combination in 07b_Column_PMM_Env, "
+                        "'zero' = P = 0 (lower bound of the capacity, most conservative)")
     p.add_argument("--no-plans", action="store_true", help="skip the beam and column layout plan images")
     p.add_argument("--beam-plan-output", type=Path, default=None, help="default: Beam_Layout_Plan.jpg beside --output")
     p.add_argument("--column-plan-output", type=Path, default=None, help="default: Column_Layout_Plan.jpg beside --output")
@@ -1351,6 +1357,7 @@ def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict 
                                   tag=f" {grp['type'].split(' ')[0]}")
         ties_all.append({"type": grp["type"], "labels": grp["labels"], **{k: v for k, v in grp["ties"].items() if k != "trials"}})
     return {"source": src_name, "ties": ties_all, "floors": floors, "groups": list(groups.values()), "ladder": ladder, "ok": ok,
+            "rename": rename,
             "warnings": warn + ([f"grid IDs not used: {grid_msg}"] if grid_msg else []), "csv": csv_rows}, ""
 
 
@@ -1920,7 +1927,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             # Same stirrup but cantilever uses end-zone spacing throughout (no mid-span relaxation)
             cant_note = f"All cantilever portions: {cant_legs}L-{cant_dia}mm\u03c6 @{cant_s_end}mm c/c (same as end zone)"
     return {"source": src_name, "shear_source": None if sh is None else "08c_Beam_Shear_Env", "floors": floors,
-            "groups": ordered, "ok": all(e["ok"] for e in entries), "warnings": warn, "info": info, "csv": csv_rows,
+            "groups": ordered, "entries": entries, "ok": all(e["ok"] for e in entries), "warnings": warn, "info": info, "csv": csv_rows,
             "cantilever_note": cant_note}, ""
 
 
@@ -2099,6 +2106,300 @@ def beam_reinforcement_panel(cfg, uls_dir: Path, stories: pd.DataFrame, out: Pat
     checks.append(("PASS" if content["ok"] else "FAIL",
                    f"Beam bars and stirrups selected from {content['source']} for {len(content['csv'])} beam-story entries "
                    f"in {len(content['groups'])} beam types."))
+    return content
+
+
+# ----------------------------------------------------------------------------
+# Column-beam moment capacity ratio, NBC 105:2025 Annex A cl. 4.4.4: sum(Mc) > 1.2 x sum(Mb) at every joint (waived at roof)
+# ----------------------------------------------------------------------------
+ES_STEEL = 2.0e5                                         # MPa
+
+
+def beam_moment_capacity(b: float, D: float, cover: float, ast: float, asc: float, fck: float, fy: float) -> float:
+    """Design moment of resistance (kN.m) of a rectangular beam section for the PROVIDED steel: tension steel ast at d = D - cover,
+    compression steel asc at d' = cover. Strain compatibility with the IS 456 rectangular stress block (0.36 fck xu, lever 0.416 xu),
+    steel stress limited to 0.87 fy, concrete strain 0.0035. The slab flange is neglected."""
+    d, dc = D - cover, cover
+    if ast <= 0:
+        return 0.0
+    fcd = 0.446 * fck
+
+    def steel(eps: float) -> float:                      # elastic - perfectly plastic design curve, tension +/compression +
+        return max(-0.87 * fy, min(0.87 * fy, ES_STEEL * eps))
+
+    def balance(xu: float) -> float:
+        ft = steel(0.0035 * (d - xu) / xu)
+        fsc = steel(0.0035 * (xu - dc) / xu) if asc > 0 else 0.0
+        return 0.36 * fck * b * xu + asc * (fsc - fcd) - ast * ft
+
+    lo, hi = 1e-3 * d, D * 3.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if balance(mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    xu = 0.5 * (lo + hi)
+    fsc = steel(0.0035 * (xu - dc) / xu) if asc > 0 else 0.0
+    m = 0.36 * fck * b * xu * (d - 0.416 * xu) + asc * (fsc - fcd) * (d - dc)
+    return max(m, 0.0) / 1e6
+
+
+def column_bar_rows(W: float, Dd: float, parts, cover: float, tie_dia: float) -> list[tuple[float, float]]:
+    """Longitudinal bars of a rectangular column as (y, area): y = distance (mm) from one face in the bending direction
+    (depth Dd), W = width. Layout: the largest bars at the 4 corners, the rest spread equally on the four faces
+    (2 faces of width W get nb bars each, 2 faces of depth Dd get nd bars each)."""
+    dias = sorted(_expand_bars(parts), reverse=True)
+    n = len(dias)
+    if n < 4:
+        return [(Dd / 2, 3.14 * d * d / 4) for d in dias]
+    rest = n - 4
+    nb = max(0, round(rest / 2 * W / (W + Dd)))
+    nd_total = rest - 2 * nb
+    nd_a, nd_b = (nd_total + 1) // 2, nd_total // 2     # odd remainder goes on one depth face
+    out, it = [], iter(dias)
+    off = lambda d: cover + tie_dia + d / 2
+    d0 = dias[0]
+    # corners (largest bars first), then width-face bars, then depth-face bars
+    order = []
+    for k in range(4):
+        order.append(("corner", k))
+    order += [("w", k) for k in range(2 * nb)] + [("d", k) for k in range(nd_total)]
+    for (kind, k), dia in zip(order, dias):
+        o = off(dia)
+        if kind == "corner":
+            y = o if k < 2 else Dd - o
+        elif kind == "w":
+            y = o if k < nb else Dd - o
+        else:
+            na, nbb = nd_a, nd_b
+            face_n = na if k < na else nbb
+            idx = k if k < na else k - na
+            lo_, hi_ = off(d0), Dd - off(d0)
+            y = (lo_ + hi_) / 2 if face_n == 1 else lo_ + (hi_ - lo_) * (idx + 1) / (face_n + 1)
+        out.append((y, 3.14 * dia * dia / 4))
+    return out
+
+
+def column_moment_capacity(W: float, Dd: float, bars: list[tuple[float, float]], fck: float, fy: float, p_kn: float) -> float:
+    """Design moment of resistance (kN.m) of a rectangular column at factored axial compression p_kn, bending in the depth Dd
+    direction: strain compatibility (IS 456 Annex G: eps_cu = 0.0035, 0.002 at 3D/7 when the section is fully in compression),
+    parabola-rectangle concrete 0.446 fck, steel 0.87 fy elastic - perfectly plastic. Moment about the section centre."""
+    p_n = p_kn * 1e3
+    n_strip = 160
+    dy = Dd / n_strip
+    ys = [(i + 0.5) * dy for i in range(n_strip)]
+    fcd = 0.446 * fck
+
+    def sig_c(e: float) -> float:
+        if e <= 0:
+            return 0.0
+        return fcd * (2 * e / 0.002 - (e / 0.002) ** 2) if e < 0.002 else fcd
+
+    def strain(y: float, c: float) -> float:
+        if c <= Dd:
+            return 0.0035 * (c - y) / c
+        return 0.002 * (c - y) / (c - 3 * Dd / 7)
+
+    def forces(c: float) -> tuple[float, float]:
+        n = m = 0.0
+        for y in ys:
+            f = sig_c(strain(y, c)) * W * dy
+            n += f; m += f * (Dd / 2 - y)
+        for y, a in bars:
+            e = strain(y, c)
+            f = a * (max(-0.87 * fy, min(0.87 * fy, ES_STEEL * e)) - sig_c(e))
+            n += f; m += f * (Dd / 2 - y)
+        return n, m
+
+    lo, hi = 0.02 * Dd, 40.0 * Dd
+    for _ in range(70):
+        mid = 0.5 * (lo + hi)
+        if forces(mid)[0] > p_n:
+            hi = mid
+        else:
+            lo = mid
+    return abs(forces(0.5 * (lo + hi))[1]) / 1e6
+
+
+def scwb_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | None, str]:
+    """NBC 105:2025 cl. 4.4.4 at every beam-column joint and for each beam direction (global X and Y)."""
+    mem, jc = read_csv(uls_dir, "29_Frame_Members"), read_csv(uls_dir, "14_Joint_Coordinates")
+    conn_b, conn_c = read_csv(uls_dir, "15_Frame_Connectivity"), read_csv(uls_dir, "15b_Column_Connectivity")
+    pmm = read_csv(uls_dir, "07b_Column_PMM_Env")
+    if mem is None or jc is None or conn_b is None or conn_c is None:
+        return None, "29_Frame_Members / 14_Joint_Coordinates / 15_Frame_Connectivity / 15b_Column_Connectivity not found"
+    if not {"Frame", "Type", "JointI", "JointJ", "Story"}.issubset(mem.columns):
+        return None, "29_Frame_Members lacks the expected columns"
+    xy = {int(r.Joint): (float(r.GlobalX), float(r.GlobalY)) for r in jc.itertuples()}
+    rename = colres.get("rename", {})
+    # column bars / section per (story, ETABS label)
+    col_info: dict[tuple[str, str], dict] = {}
+    for grp in colres["groups"]:
+        for lab in grp["etabs"]:
+            for st, c in grp["cells"].items():
+                if c and c.get("sel") and c.get("sect") in grp["dims"]:
+                    col_info[(sid(st), sid(lab))] = {"sel": c["sel"], "dims": grp["dims"][c["sect"]], "tie": grp["ties"].get("dia", 8)}
+    beam_info = {(sid(e["story"]), sid(e["label"])): e for e in beamres["entries"]}
+    bay_b = {(sid(r.Story), str(r.UniqueName)): sid(r.BeamBay) for r in conn_b.itertuples()}
+    bay_c = {(sid(r.Story), str(r.UniqueName)): sid(r.ColumnBay) for r in conn_c.itertuples()}
+    p_etabs: dict[tuple[str, str, str], float] = {}
+    if pmm is not None and {"Story", "Label", "Location", "P"}.issubset(pmm.columns):
+        psign = -1.0 if pmm["P"].astype(float).mean() < 0 else 1.0           # make compression positive
+        for r in pmm.itertuples():
+            p_etabs[(sid(r.Story), sid(r.Label), str(r.Location).strip().lower())] = psign * float(r.P)
+    cols = mem[mem["Type"].astype(str).str.lower() == "column"]
+    beams = mem[mem["Type"].astype(str).str.lower() == "beam"]
+    below: dict[int, list] = {}
+    above: dict[int, list] = {}
+    for r in cols.itertuples():
+        below.setdefault(int(r.JointJ), []).append(r)
+        above.setdefault(int(r.JointI), []).append(r)
+    at_joint: dict[int, list] = {}
+    for r in beams.itertuples():
+        at_joint.setdefault(int(r.JointI), []).append(r)
+        at_joint.setdefault(int(r.JointJ), []).append(r)
+    notes: list[str] = []
+
+    def col_mc(r, end: str, d_axis: str):
+        """(Mc kN.m, P kN, Mc at P=0, label, story) for column member r at its 'top'/'bottom' end, bending along global d_axis."""
+        st = sid(r.Story)
+        lab = bay_c.get((st, str(r.Frame)))
+        info = col_info.get((st, lab)) if lab else None
+        if info is None:
+            return None
+        w, dd = info["dims"]                              # (t2 = width along global X, t3 = depth along global Y), local-2 // X assumed
+        depth, width = (w, dd) if d_axis == "X" else (dd, w)
+        bars = column_bar_rows(width, depth, info["sel"], cfg.col_cover, info["tie"])
+        p = 0.0 if cfg.scwb_axial == "zero" else max(p_etabs.get((st, lab, end), 0.0), 0.0)
+        mc = column_moment_capacity(width, depth, bars, cfg.fck, cfg.fy_long, p)
+        mc0 = mc if p == 0 else column_moment_capacity(width, depth, bars, cfg.fck, cfg.fy_long, 0.0)
+        return mc, p, mc0, lab, st
+
+    rows: list[dict] = []
+    for j in sorted(at_joint):
+        if j not in xy:
+            continue
+        cb, ca = below.get(j, []), above.get(j, [])
+        if not cb:                                       # no column below: not a frame joint of this check
+            continue
+        roof = not ca
+        by_dir: dict[str, list] = {"X": [], "Y": []}
+        for r in at_joint[j]:
+            other = r.JointJ if int(r.JointI) == j else r.JointI
+            if int(other) not in xy:
+                continue
+            dx, dy = xy[int(other)][0] - xy[j][0], xy[int(other)][1] - xy[j][1]
+            e = beam_info.get((sid(r.Story), bay_b.get((sid(r.Story), str(r.Frame)), "")))
+            by_dir["X" if abs(dx) >= abs(dy) else "Y"].append((r, e))
+        for dname, lst in by_dir.items():
+            if not lst:
+                continue
+            caps, missing = [], 0
+            for r, e in lst:
+                if e is None:
+                    missing += 1
+                    continue
+                sel, b_, D_ = e["sel"], e["b"], e["D"]
+                top = (sel["top_through_area"] or 0) + (sel["top_extra_area"] or 0)
+                bot = (sel["bot_through_area"] or 0) + (sel["bot_extra_area"] or 0)
+                mh = beam_moment_capacity(b_, D_, cfg.beam_cover, top, bot, cfg.fck, cfg.fy_long)   # hogging: top steel in tension
+                ms = beam_moment_capacity(b_, D_, cfg.beam_cover, bot, top, cfg.fck, cfg.fy_long)   # sagging: bottom steel in tension
+                caps.append((mh, ms, e["label"]))
+            if not caps:
+                continue
+            if len(caps) == 1:
+                sum_mb, mb_txt = max(caps[0][0], caps[0][1]), f"max(Mh {caps[0][0]:.1f}, Ms {caps[0][1]:.1f})"
+            elif len(caps) == 2:
+                (h1, s1, _), (h2, s2, _) = caps
+                a, b2 = h1 + s2, s1 + h2                 # sway one way / the other way (cl. 4.4.4: both senses, larger governs)
+                sum_mb = max(a, b2)
+                mb_txt = f"Mh {h1:.1f} + Ms {s2:.1f}" if a >= b2 else f"Ms {s1:.1f} + Mh {h2:.1f}"
+            else:
+                sum_mb, mb_txt = sum(max(h, s) for h, s, _ in caps), f"sum of max(Mh, Ms) of {len(caps)} beams"
+            if missing:
+                notes.append(f"joint {j}/{dname}: {missing} beam(s) without selected bars (below --beam-min-size) not included in sum(Mb)")
+            below_m = [col_mc(r, "top", dname) for r in cb]
+            above_m = [] if roof else [col_mc(r, "bottom", dname) for r in ca]
+            below_m, above_m = [x for x in below_m if x], [x for x in above_m if x]
+            if not below_m or (not roof and not above_m):
+                continue
+            mct = sum(x[0] for x in above_m)
+            mcb = sum(x[0] for x in below_m)
+            mc0 = sum(x[2] for x in above_m) + sum(x[2] for x in below_m)
+            ref = below_m[0]
+            ratio = (mct + mcb) / sum_mb if sum_mb > 0 else float("inf")
+            ratio0 = mc0 / sum_mb if sum_mb > 0 else float("inf")
+            rows.append({"joint": j, "story": ref[4], "col": rename.get(ref[3], ref[3]), "dir": dname,
+                         "mct": mct, "mcb": mcb, "p_top": sum(x[1] for x in above_m), "p_bot": sum(x[1] for x in below_m),
+                         "sum_mc": mct + mcb, "sum_mb": sum_mb, "mb_txt": mb_txt, "ratio": ratio, "ratio_p0": ratio0,
+                         "roof": roof, "ok": True if roof else ratio >= cfg.scwb_ratio - 1e-9})
+    if not rows:
+        return None, "no joint with both beam and column data"
+    rows.sort(key=lambda r: (r["roof"], nat_key(str(r["story"])), nat_key(str(r["col"])), r["dir"]))
+    return {"rows": rows, "notes": notes[:10], "required": cfg.scwb_ratio,
+            "ok": all(r["ok"] for r in rows), "n_roof": sum(r["roof"] for r in rows),
+            "n_fail": sum((not r["ok"]) for r in rows)}, ""
+
+
+def render_scwb(path: Path, cfg, content: dict) -> None:
+    rows_all = [r for r in content["rows"] if not r["roof"]]
+    NC = 8
+    badge = ("COMPLIANT", "ok") if content["ok"] else (f"{content['n_fail']} JOINT(S) NOT OK", "bad")
+    rows = [banner("COLUMN-BEAM MOMENT CAPACITY RATIO", "NBC 105:2025 Annex A cl. 4.4.4:  \u03a3Mc \u2265 "
+                   f"{content['required']:g} \u03a3Mb at every joint (waived at roof)", NC, badge, h=0.82),
+            {"h": 0.55, "cells": [hcell(h) for h in ("Column\\n(below joint)".replace("\\n", "\n"), "Level", "Beam\ndirection",
+                                                      "\u03a3Mc  (kN\u00b7m)\nMct + Mcb", "\u03a3Mb  (kN\u00b7m)\nbeam capacities",
+                                                      "Ratio\n\u03a3Mc / \u03a3Mb", f"Required\n\u2265 {content['required']:g}", "Status")]}]
+    for i, r in enumerate(rows_all):
+        bg = D_ZEBRA if i % 2 == 0 else "white"
+        rows.append({"h": 0.50, "cells": [
+            cell(str(r["col"]), bg=bg, bold=True), cell(str(r["story"]), bg=bg), cell(f"{r['dir']}-direction", bg=bg),
+            cell(f"{r['sum_mc']:.1f}\n{r['mct']:.1f} + {r['mcb']:.1f}", bg=bg, size=10),
+            cell(f"{r['sum_mb']:.1f}\n{r['mb_txt']}", bg=bg, size=10),
+            cell(f"{r['ratio']:.2f}", bg=bg, bold=True), cell(f"{content['required']:.2f}", bg=bg), status_cell(r["ok"], bg=bg)]})
+    note = (f"Mb: design moment of resistance of the PROVIDED beam bars at the support (limit state, 0.87 fy, strain compatibility, "
+            f"d = D - {cfg.beam_cover:g} mm, slab flange neglected); both sway senses checked (sagging + hogging on opposite sides), larger governs. "
+            f"Mc: design moment of resistance of the PROVIDED column bars (strain compatibility, IS 456 stress-strain, uniaxial, bars spread equally on "
+            f"the four faces) at the factored axial load of the controlling ETABS PMM combination"
+            + (" (P = 0 used)" if cfg.scwb_axial == "zero" else "") +
+            f". Roof joints ({content['n_roof']}) are waived (cl. 4.4.4). Fy = {cfg.fy_long:g} MPa, fck = {cfg.fck:g} MPa.")
+    rows.append(note_row(note, NC, wrap=150))
+    draw_table(rows, [1.3, 1.2, 1.4, 2.0, 2.6, 1.4, 1.4, 1.5], path)
+
+
+def scwb_panel(cfg, uls_dir: Path, colres: dict | None, beamres: dict | None, out: Path, checks: list):
+    if colres is None or beamres is None:
+        checks.append(("WARN", "Column-beam moment capacity check skipped: column and beam reinforcement are both needed."))
+        print("[SKIP] Column-beam moment capacity check: needs both column and beam reinforcement")
+        return None
+    content, msg = scwb_check(cfg, uls_dir, colres, beamres)
+    if content is None:
+        checks.append(("WARN", f"Column-beam moment capacity check skipped: {msg}."))
+        print(f"[SKIP] Column-beam moment capacity check: {msg}")
+        return None
+    for n in content["notes"]:
+        checks.append(("INFO", f"Column-beam capacity: {n}."))
+    for r in content["rows"]:
+        if not r["ok"]:
+            msg_ = (f"Column-beam capacity: {r['col']} / {r['story']} / {r['dir']}-beams: sum(Mc) = {r['sum_mc']:.1f} kN.m < "
+                    f"{content['required']:g} x sum(Mb) = {content['required'] * r['sum_mb']:.1f} kN.m (ratio {r['ratio']:.2f}; "
+                    f"NBC 105 cl. 4.4.4): increase column steel / size or reduce beam steel")
+            checks.append(("FAIL", msg_ + "."))
+            print(f"[FAIL] {msg_}")
+        elif r["ratio_p0"] < content["required"] - 1e-9:
+            checks.append(("INFO", f"Column-beam capacity: {r['col']} / {r['story']} / {r['dir']}: ratio {r['ratio']:.2f} passes with the ETABS "
+                                   f"axial load but is {r['ratio_p0']:.2f} at P = 0; confirm the lowest seismic axial load."))
+    render_scwb(out, cfg, content)
+    pd.DataFrame([{"Joint": r["joint"], "Level": r["story"], "Column": r["col"], "Beam_direction": r["dir"],
+                   "Mct_kNm": round(r["mct"], 2), "Mcb_kNm": round(r["mcb"], 2), "P_above_kN": round(r["p_top"], 1), "P_below_kN": round(r["p_bot"], 1),
+                   "Sum_Mc_kNm": round(r["sum_mc"], 2), "Sum_Mb_kNm": round(r["sum_mb"], 2), "Mb_basis": r["mb_txt"],
+                   "Ratio": round(r["ratio"], 3), "Ratio_at_P0": round(r["ratio_p0"], 3), "Required": content["required"],
+                   "Status": "WAIVED (roof)" if r["roof"] else ("OK" if r["ok"] else "NOT OK")} for r in content["rows"]]
+                 ).to_csv(out.with_suffix(".csv"), index=False)
+    checks.append(("PASS" if content["ok"] else "FAIL",
+                   f"Column-beam moment capacity ratio (NBC 105 cl. 4.4.4): {len(content['rows']) - content['n_roof']} joint-directions checked, "
+                   f"{content['n_fail']} not OK, {content['n_roof']} roof joint-directions waived."))
     return content
 
 
@@ -2486,6 +2787,8 @@ def main() -> int:
     colres = None if cfg.no_columns else column_reinforcement_panel(cfg, uls_dir, stories, col_path, checks)
     beam_path = (cfg.beams_output or out.with_name("Beam_Reinforcement_Details.jpg")).with_suffix(".jpg")
     beamres = None if cfg.no_beams else beam_reinforcement_panel(cfg, uls_dir, stories, beam_path, checks)
+    scwb_path = (cfg.scwb_output or out.with_name("Beam_Column_Capacity_Check.jpg")).with_suffix(".jpg")
+    scwb = None if (cfg.no_scwb or cfg.no_columns or cfg.no_beams) else scwb_panel(cfg, uls_dir, colres, beamres, scwb_path, checks)
     bplan_path = (cfg.beam_plan_output or out.with_name("Beam_Layout_Plan.jpg")).with_suffix(".jpg")
     cplan_path = (cfg.column_plan_output or out.with_name("Column_Layout_Plan.jpg")).with_suffix(".jpg")
     bplan = beam_layout_plan(cfg, uls_dir, beamres, stories, bplan_path, checks) if beamres and not cfg.no_plans else None
@@ -2504,8 +2807,9 @@ def main() -> int:
         "results": json.loads(res.to_json(orient="records")),
         "uls_cases": uls_cases, "uls_scale": cfg.uls_scale, "height_mm": H_mm, "height_source": h_src,
         "criteria_table": criteria, "torsion_table": torsion,
-        "column_table": None if colres is None else {k: v for k, v in colres.items() if k not in ("ladder", "groups")},
-        "beam_table": None if beamres is None else {k: v for k, v in beamres.items() if k not in ("groups",)},
+        "column_table": None if colres is None else {k: v for k, v in colres.items() if k not in ("ladder", "groups", "rename")},
+        "scwb_table": None if scwb is None else {k: v for k, v in scwb.items()},
+        "beam_table": None if beamres is None else {k: v for k, v in beamres.items() if k not in ("groups", "entries")},
         "uls_results": json.loads(res_u.to_json(orient="records")) if res_u is not None else None,
     }, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
@@ -2525,6 +2829,8 @@ def main() -> int:
         print(f"Saved: {col_path.resolve()}")
     if beamres:
         print(f"Saved: {beam_path.resolve()}")
+    if scwb:
+        print(f"Saved: {scwb_path.resolve()}")
     if bplan:
         print(f"Saved: {bplan_path.resolve()}")
     if cplan:
