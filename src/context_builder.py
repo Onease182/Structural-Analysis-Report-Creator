@@ -611,11 +611,20 @@ class ContextBuilder:
                 self._set(f"irregularity.torsion_{direction.lower()}_ratio", ratios[direction], "etabs_csv:" + file, "Ratio", f"OutputCase=EQ{direction}-ULS, Direction={direction}")
 
     def _process_torsion(self, rows: list[dict[str, Any]], file: str) -> None:
-        col = next((c for c in ("Ratio", "delta_max/delta_avg", "Max/Avg") if rows and c in rows[0]), None)
-        if not col:
-            self._unresolved(f"{file}: missing torsion ratio column"); return
-        vals = [self._number(r, col) for r in rows]; vals = [v for v in vals if v is not None]
-        if vals: self._set("irregularity.torsion_ratio", max(vals), "etabs_csv:" + file, col, "maximum over supplied rows")
+        vals = []
+        for row in rows:
+            mx, av = self._number(row, "Maximum", "Max"), self._number(row, "Average", "Avg")
+            if mx is not None and av is not None:
+                mn = 2 * av - mx
+                vals.append(mx / mn if mn > 0 else float("inf"))
+                continue
+            ratio = self._number(row, "Ratio", "delta_max/delta_avg", "Max/Avg")
+            if ratio is not None:
+                vals.append(ratio / (2 - ratio) if ratio < 2 else float("inf"))
+        if vals:
+            self._set("irregularity.torsion_ratio", max(vals), "etabs_csv:" + file, "Maximum/Average", "max/min derived")
+        else:
+            self._unresolved(f"{file}: missing numeric Maximum/Average torsion columns")
 
     def _compute(self) -> None:
         limits = self.config.get("limits", {})
@@ -636,17 +645,18 @@ class ContextBuilder:
             t = min(float(t_emp), float(t_ray)); self._set("seismic.design_period_used_s", self._fmt("seismic.design_period_used_s", t), "computed")
         elif t_emp:
             self._set("seismic.design_period_used_s", self._fmt("seismic.design_period_used_s", float(t_emp)), "computed: empirical period; Rayleigh unresolved")
+            self.conflicts.append("Rayleigh period unavailable; empirical T used for Cd (NBC 105:2025 cl. 5.1)")
         design_t = self._get("seismic.design_period_used_s")
         if design_t is not None:
             t = float(design_t)
             k = 1.0 if t <= 0.5 else 2.0 if t >= 2.5 else 1.0 + (t - 0.5) / 2.0
             self._set("seismic.distribution_exponent_k", self._fmt("seismic.distribution_exponent_k", k), "computed: config/seismic_formulas.yaml", "design_period_used_s", "NBC 105 linear interpolation between 0.5 s and 2.5 s")
         z, imp, rmu, soil = (self._get(k) for k in ("seismic.zone_factor_z", "seismic.importance_factor_i", "seismic.response_modification_factor_rmu", "seismic.soil_class"))
-        if z is not None and imp is not None and rmu is not None and t_emp and soil:
+        if z is not None and imp is not None and rmu is not None and design_t is not None and soil:
             if not self.spectrum:
                 self._unresolved("Cd requires config/nbc105_spectrum.yaml; supply soil-class spectrum parameters")
             else:
-                c = self._spectrum_coefficient(str(soil), float(t_emp))
+                c = self._spectrum_coefficient(str(soil), float(design_t))
                 omega = float(self.formulas.get("spectral_coefficient_cd", {}).get("Omega_s", 1.0))
                 if c is not None: self._set("seismic.spectral_coefficient_cd", self._fmt("seismic.spectral_coefficient_cd", c * float(z) * float(imp) / (float(rmu) * omega)), "computed: NBC spectrum")
         system = str(self._get("structural.system_type_generic", ""))
