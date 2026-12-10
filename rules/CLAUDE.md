@@ -128,7 +128,7 @@ When any command, test, contract check, round-trip, build or script fails:
 | D8 | Foundation support wording: computed from `foundation.type` and `foundation.soil_class` through `config/foundation_rules.yaml` (see TASKS T4); flagged for engineer review. |
 | D9 | Beam deflection check implemented per IS 456:2000 Cl. 23.2 (see TASKS T5); flagged for engineer review. |
 | D10 | Provided steel: keep the bar-selection ladder in `generate_sls_drift_report.py` and report what it gives. |
-| D11 | Torsion wording: irregular when ratio > 1.5 (NBC 105:2025 cl. 5.4.2.1), extreme when > 1.8 (cl. 5.4.2.2). Fix any script text that says otherwise. |
+| D11 | Torsion wording: irregular when ratio > 1.5 (NBC 105:2025 cl. 5.4.2.1), extreme when > 2.5 (cl. 5.4.2.2). Fix any script text that says otherwise. |
 | D12 | Results images (drift, displacement, torsion, reinforcement, reactions, modal, etc.) become data tables from the CSVs. Site map, architectural plans, cover and other non-ETABS images remain user-supplied image slots with a visible `[[MISSING: key]]` marker. When unsure, keep the image slot. |
 | D13 | T15 slab design sheet is computed per IS 456 (see TASKS T6). |
 | D14 | **The final deliverable is a PDF only**, produced through Word. DOCX files are intermediates in `build/` (not committed, not the product). |

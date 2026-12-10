@@ -136,7 +136,7 @@ def test_empirical_period_and_limits_are_configured():
     assert FORMATS["limits"]["sls_drift_ratio"] == 0.006
     assert FORMATS["limits"]["uls_drift_ratio"] == 0.025
     assert FORMATS["limits"]["torsional_ratio"] == 1.5
-    assert FORMATS["limits"]["torsional_extreme"] == 1.8
+    assert FORMATS["limits"]["torsional_extreme"] == 2.5
 
 def test_ladder_selected_reinforcement_covers_required_csv_steel():
     ladder = parse_ladder("4-16+4-12,8-16,4-20+4-16,8-20,4-25+4-20,8-25")

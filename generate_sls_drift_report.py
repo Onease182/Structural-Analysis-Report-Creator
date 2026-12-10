@@ -135,8 +135,12 @@ def parse_args() -> argparse.Namespace:
                         "columns 0.70). Default: ./tables if it exists, else the --tables folder "
                         "(ULS then uses the same stiffness as SLS)")
     p.add_argument("--height", type=float, default=None, help="total building height H in metres (default: from story data)")
-    p.add_argument("--torsion-limit", type=float, default=1.5, help="torsional irregularity if ratio exceeds this")
-    p.add_argument("--torsion-extreme", type=float, default=1.8, help="extreme torsional irregularity above this")
+    p.add_argument("--torsion-limit", type=float, default=1.5,
+                   help="irregular if delta_max/delta_min exceeds this (NBC 105:2025 cl. 5.4.2.1)")
+    p.add_argument("--torsion-extreme", type=float, default=2.5,
+                   help="extreme if delta_max/delta_min exceeds this (NBC 105:2025 cl. 5.4.2.2); not permitted")
+    p.add_argument("--torsion-basis", choices=("cm", "envelope"), default="cm",
+                   help="classify torsion on center-of-mass step 1, or envelope all eccentricity steps")
     p.add_argument("--criteria-output", type=Path, default=None, help="default: Displacement_Drift_Criteria.jpg beside --output")
     p.add_argument("--torsion-output", type=Path, default=None, help="default: Torsional_Irregularity_Check.jpg beside --output")
     p.add_argument("--summary-output", type=Path, default=None, help="default: SLS_ULS_Check_Summary beside --output (extension set by --summary-format)")
@@ -186,6 +190,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--beam-tie-dias", default="8,10,12", help="stirrup diameters tried in order (min 8 mm per NBC 105:2025 cl. 4.1.3d)")
     p.add_argument("--beam-tie-spacings", default="75,100,125,150", help="ONLY spacings (mm) allowed for stirrups; limits are applied first, then rounded to the NEAREST allowed value")
     p.add_argument("--beam-hoop-mult", type=float, default=8.0, help="end-zone spacing <= this x smallest longitudinal bar (NBC 105:2025 cl. 4.1.3g: 8 x db)")
+    p.add_argument("--grav-combo", default="GRAV-NBC",
+                   help="gravity combination for beam capacity-design shear (default GRAV-NBC)")
+    p.add_argument("--hinge-shear-factor", type=float, default=1.4,
+                   help="hinge-equilibrium shear factor; verify against the NBC 105:2025 cl. 4.1.3(e) equation")
     p.add_argument("--beam-end-frac", type=float, default=0.25, help="fraction of the span at each end treated as the end zone")
     p.add_argument("--beam-ties", default=None, help="override the stirrup text")
     p.add_argument("--beam-names", default="", help='rename ETABS beam labels, e.g. "B12=B1-A"')
@@ -709,9 +717,11 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
     Primary source  : ETABS "Story Max Over Avg Displacements" (Maximum, Average, Ratio).
     Fallback source : ETABS "Joint Displacements"; per story and step the maximum joint displacement
                       and the average of the two extreme-point displacements, (max + min) / 2.
+    The governing code metric is delta_max / delta_min (NBC 105:2025 cl. 5.4.2.1/2).
+    RatioAvg retains ETABS delta_max / delta_avg for information.
     ETABS results are in metres (extractor units kN-m) and are converted to mm. `scale` is 1.0 unless
     the engineer asks for a factor on the ULS results (--uls-scale)."""
-    cols = ["Story", "Case", "Dir", "Step", "Max", "Avg", "Ratio", "Source"]
+    cols = ["Story", "Case", "Dir", "Step", "Max", "Avg", "Min", "Ratio", "RatioAvg", "Source"]
     frames = []
     cc, sc, dc = (col(s14, "OutputCase", "Case"), col(s14, "Story"), col(s14, "Direction")) if s14 is not None else (None,) * 3
     mc, ac, rc = (col(s14, "Maximum", "Max"), col(s14, "Average", "Avg"), col(s14, "Ratio")) if s14 is not None else (None,) * 3
@@ -725,9 +735,12 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
             mx = pd.to_numeric(sub[mc], errors="coerce").abs() * 1000 * scale
             ratio = pd.to_numeric(sub[rc], errors="coerce") if rc else pd.Series(float("nan"), index=sub.index)
             av = pd.to_numeric(sub[ac], errors="coerce").abs() * 1000 * scale if ac else mx / ratio
-            calc = mx / av.where(av > 0)
+            mn = 2 * av - mx
+            rmm = (mx / mn.where(mn > 0)).fillna(float("inf"))
+            ratio_avg = mx / av.where(av > 0)
             frames.append(pd.DataFrame({"Story": sub[sc].map(sid), "Case": case, "Dir": d, "Step": step_label(sub),
-                                        "Max": mx, "Avg": av, "Ratio": calc.fillna(ratio),
+                                        "Max": mx, "Avg": av, "Min": mn, "Ratio": rmm,
+                                        "RatioAvg": ratio_avg.fillna(ratio),
                                         "Source": "ETABS Story Max Over Avg Displacements"}))
     if frames:
         out = pd.concat(frames, ignore_index=True)
@@ -755,8 +768,9 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
                     u = -u
                 mx, mn = float(u.max()), float(u.min())
                 avg = (mx + mn) / 2
-                rows.append({"Story": s, "Case": case, "Dir": d, "Step": step, "Max": mx, "Avg": abs(avg),
-                             "Ratio": mx / abs(avg) if abs(avg) > 0 else float("nan"),
+                rows.append({"Story": s, "Case": case, "Dir": d, "Step": step, "Max": mx, "Avg": abs(avg), "Min": mn,
+                             "Ratio": mx / mn if mn > 0 else float("inf"),
+                             "RatioAvg": mx / abs(avg) if abs(avg) > 0 else float("nan"),
                              "Source": "Joint Displacements (computed)"})
     return pd.DataFrame(rows, columns=cols)
 
@@ -779,16 +793,24 @@ def building_height(stories: pd.DataFrame, override_m: float | None) -> tuple[fl
     return None, "unavailable"
 
 
-def torsion_summary(dd: pd.DataFrame, cases: dict[str, str], limit: float, extreme: float) -> dict[str, dict]:
-    """Governing story = story with the largest max/avg displacement ratio (all steps enveloped)."""
+def torsion_summary(dd: pd.DataFrame, cases: dict[str, str], limit: float, extreme: float,
+                    basis: str = "cm") -> dict[str, dict]:
+    """Classify on delta_max/delta_min, using step 1 for CM or all steps for the envelope."""
     out: dict[str, dict] = {}
     for d, case in cases.items():
         sub = dd[dd["Dir"] == d].dropna(subset=["Ratio"]) if not dd.empty else dd
+        if basis == "cm" and not sub.empty:
+            step_no = sub["Step"].astype(str).str.extract(r"(\d+)\s*$")[0]
+            cm = sub[step_no == "1"]
+            if not cm.empty:
+                sub = cm
         if sub.empty:
             continue
         r = sub.loc[sub["Ratio"].idxmax()]
         ratio = float(r["Ratio"])
-        out[d] = {"case": case, "story": r["Story"], "dmax": float(r["Max"]), "davg": float(r["Avg"]), "ratio": ratio,
+        out[d] = {"case": case, "story": r["Story"], "dmax": float(r["Max"]), "davg": float(r["Avg"]),
+                  "dmin": float(r["Min"]) if "Min" in r and pd.notna(r["Min"]) else None,
+                  "ratio": ratio, "ratio_avg": float(r["RatioAvg"]) if "RatioAvg" in r and pd.notna(r["RatioAvg"]) else None,
                   "step": r["Step"], "source": r["Source"], "status": "OK" if ratio <= limit else "NOT OK",
                   "category": "none" if ratio <= limit else ("irregular" if ratio <= extreme else "extreme")}
     return out
@@ -957,25 +979,25 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     badge = {None: "INCOMPLETE", "none": "NOT IRREGULAR", "irregular": "IRREGULAR", "extreme": "EXTREME IRREGULARITY"}[worst]
     pbg, ptx = PILL[state]
     rows = [banner("3  \u00b7  TORSIONAL IRREGULARITY CHECK",
-                   "NBC 105:2025 cl. 5.4.2.2   \u00b7   ULS cases, ratio of maximum to average story displacement", 5, (badge, state)),
+                   "NBC 105:2025 cl. 5.4.2.1 / 5.4.2.2   \u00b7   ULS cases, $\\delta_{max}$ / $\\delta_{min}$ at the governing step", 5, (badge, state)),
             {"h": 0.40, "cells": [hcell("Description", ha="left"), hcell(cases.get("X", "EQX-ULS")), hcell(cases.get("Y", "EQY-ULS")),
                                   hcell("Limit"), hcell("Status")]},
             {"h": 0.44, "cells": [cell("Governing story", ha="left"), cell(sid(g("X", "story")) or "n/a"),
                                   cell(sid(g("Y", "story")) or "n/a"), cell("\u2014", color=D_MUTED), cell("\u2014", color=D_MUTED)]}]
     for i, (label, key) in enumerate((("Max. edge displacement \u2014 $\\delta_{max}$ (mm)", "dmax"),
-                                      ("Avg. displacement \u2014 $\\delta_{avg}$ (mm)", "davg"))):
+                                      ("Min. displacement \u2014 $\\delta_{min}$ (mm)", "dmin"))):
         bg = "white" if i == 0 else D_ZEBRA
         rows.append({"h": 0.44, "cells": [cell(label, ha="left", bg=bg), cell(_fmt(g("X", key), 3), bg=bg, bold=True),
                                           cell(_fmt(g("Y", key), 3), bg=bg, bold=True),
                                           cell("\u2014", bg=bg, color=D_MUTED), cell("\u2014", bg=bg, color=D_MUTED)]})
-    rows.append({"h": 0.50, "cells": [cell("Torsional ratio \u2014 $\\delta_{max}$ / $\\delta_{avg}$", ha="left", bold=True),
+    rows.append({"h": 0.50, "cells": [cell("Torsional ratio \u2014 $\\delta_{max}$ / $\\delta_{min}$", ha="left", bold=True),
                                       cell(_fmt(g("X", "ratio"), 3), bold=True, size=12), cell(_fmt(g("Y", "ratio"), 3), bold=True, size=12),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
     rows.append({"h": 0.52, "cells": [cell("Torsional irregularity", ha="left", bold=True),
                                       cell(verdict, span=2, bg=pbg, color=ptx, bold=True, size=10.5),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    rows.append(note_row(f"Torsional irregularity exists if \u03b4max / \u03b4avg > {lim:g}   \u00b7   extreme torsional irregularity if "
-                         f"\u03b4max / \u03b4avg > {ext:g}   (NBC 105:2025 cl. 5.4.2.2)", 5))
+    rows.append(note_row(f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1)   \u00b7   extreme torsional irregularity if "
+                         f"\u03b4max / \u03b4min > {ext:g} (cl. 5.4.2.2)", 5))
     draw_table(rows, [4.45, 1.68, 1.68, 1.67, 1.66], path)
     return {"limit": lim, "extreme_limit": ext, "directions": tors, "status": None if ok is None else ("OK" if ok else "NOT OK"),
             "verdict": verdict, "state": state}
@@ -1557,10 +1579,12 @@ def read_beam_shear(uls_dir: Path) -> tuple[pd.DataFrame | None, str]:
     sta = _station_col(df)
     vu_col = next((c for c in df.columns if norm(c) in ("shear", "vu", "vudemand", "sheardemand")), None)
     vu = pd.to_numeric(df[vu_col], errors="coerce").abs() if vu_col else float("nan")
+    combo_col = next((c for c in df.columns if norm(c) in ("combo", "vcombo", "outputcase", "loadcase")), None)
+    combo = df[combo_col].map(sid) if combo_col else pd.Series("", index=df.index)
     msg = "" if cols else "08c_Beam_Shear_Env has no VRebar; using analysis shear only for capacity-design shear"
     return pd.DataFrame({"Story": df[st].map(sid), "Label": df[lab].map(sid),
                          "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
-                         "AvS": avs, "Vu": vu}), msg
+                         "AvS": avs, "Vu": vu, "Combo": combo}), msg
 
 
 def _mark_ends(df: pd.DataFrame, frac_end: float) -> pd.DataFrame:
@@ -1869,13 +1893,22 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         if length_mm is None and "Station" in g and g["Station"].notna().any():
             span = float(g["Station"].max() - g["Station"].min())
             length_mm = span * 1000 if span < 100 else span
-        v_eq = 1.4 * (mh + ms) / (length_mm / 1000) if length_mm and length_mm > 0 else None
+        v_eq = cfg.hinge_shear_factor * (mh + ms) / (length_mm / 1000) if length_mm and length_mm > 0 else None
         v_analysis = 0.0
+        v_grav = None
         if sh is not None and "Vu" in sh.columns:
             qv = sh[(sh["Label"] == lab) & (sh["Story"] == st)]
             if not qv.empty and qv["Vu"].notna().any():
                 v_analysis = float(qv["Vu"].abs().max())
-        v_cd = max(v_analysis, v_eq or 0.0)
+            if "Combo" in sh.columns:
+                qg = qv[qv["Combo"].map(nk) == nk(cfg.grav_combo)]
+                if not qg.empty and qg["Vu"].notna().any():
+                    v_grav = float(qg["Vu"].abs().max())
+        if v_grav is None:
+            warn.append(f"{lab}/{st}: gravity shear combo '{cfg.grav_combo}' missing; capacity-design shear NOT calculated")
+            v_cd = v_analysis
+        else:
+            v_cd = max(v_analysis, v_grav + (v_eq or 0.0))
         avs_cd = v_cd * 1000 / (0.87 * cfg.fy_tie * d) if v_cd > 0 and d > 0 else 0.0
         s_end_d = max(s_end_d, avs_cd)
         if v_eq is None:
@@ -2334,6 +2367,11 @@ def column_moment_capacity(W: float, Dd: float, bars: list[tuple[float, float]],
     return abs(forces(0.5 * (lo + hi))[1]) / 1e6
 
 
+def joint_confinement_factor(face_count: int) -> float:
+    """NBC 105:2025 cl. 4.4.1.1 factor based on confined beam faces."""
+    return 1.5 if face_count >= 4 else 1.2 if face_count == 3 else 1.0
+
+
 def joint_shear_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[dict | None, str]:
     """Check NBC 105:2025 Annex A cl. 4.4.1 for each beam-column joint.
 
@@ -2474,7 +2512,8 @@ def joint_shear_check(cfg, uls_dir: Path, colres: dict, beamres: dict) -> tuple[
             wj = cdim[0] if dname == "X" else cdim[1]
             bj = min(beam_b, cdim[1] if dname == "X" else cdim[0])
             aej = bj * wj
-            vjc_factor = 1.5 if interior else 1.0
+            faces = sum(len({side for _, _, side in m}) for m in by_dir.values())
+            vjc_factor = joint_confinement_factor(faces)
             vjc = vjc_factor * math.sqrt(cfg.fck) * aej / 1000.0
             vjh = max(0.0, 1.25 * fy * ast / 1000.0 - vcol)
             ahj_shear = max(0.0, (vjh - vjc) * 1000.0 / fy)
@@ -3148,7 +3187,7 @@ def main() -> int:
                    f"ULS results read from {uls_dir} (model: {uls_manifest.get('model_filename', 'unknown')})." if separate else
                    "ULS results read from the same model/folder as SLS: SLS stiffness (0.7/0.9) is used instead of the "
                    "ULS stiffness of Table 3-1 (0.35/0.70). Use --uls-tables with the ULS-stiffness model."))
-    tors = torsion_summary(disp_u, uls_cases, cfg.torsion_limit, cfg.torsion_extreme)
+    tors = torsion_summary(disp_u, uls_cases, cfg.torsion_limit, cfg.torsion_extreme, cfg.torsion_basis)
     if len(tors) < 2:
         checks.append(("WARN", "Torsional ratio not available for both ULS directions."))
 
@@ -3164,6 +3203,8 @@ def main() -> int:
     tors_path = (cfg.torsion_output or out.with_name("Torsional_Irregularity_Check.jpg")).with_suffix(".jpg")
     criteria = render_criteria(crit_path, cfg, H_mm, disp_vals, drift_vals)
     torsion = render_torsion(tors_path, cfg, tors, uls_cases) if tors else None
+    if torsion is not None and any(t["category"] == "extreme" for t in tors.values()):
+        checks.append(("FAIL", "Extreme torsional irregularity (NBC 105:2025 cl. 5.4.2.2): configuration must be revised."))
     beam_path = (cfg.beams_output or out.with_name("Beam_Reinforcement_Details.jpg")).with_suffix(".jpg")
     beamres = None if cfg.no_beams else beam_reinforcement_panel(cfg, uls_dir, stories, beam_path, checks)
     col_path = (cfg.columns_output or out.with_name("Column_Reinforcement_Details.jpg")).with_suffix(".jpg")

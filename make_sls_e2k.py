@@ -64,6 +64,31 @@ def classify_sections(lines: list[str]) -> dict[str, str]:
     return out
 
 
+
+def add_gravity_combo(body: str, combo: str = "GRAV-NBC") -> tuple[str, bool]:
+    """Add 1.0 dead/super-dead + 0.5 live for beam capacity-design shear.
+
+    The load cases are discovered from the E2K so projects with optional
+    super-dead patterns are handled without silently inventing a case name.
+    """
+    if re.search(r'COMBO\s+"' + re.escape(combo) + r'"', body, re.I):
+        return body, False
+    patterns = dict(re.findall(r'LOADPATTERN\s+"([^"]+)"\s+TYPE\s+"([^"]+)"', body, re.I))
+    cases = set(re.findall(r'LOADCASE\s+"([^"]+)"', body, re.I))
+    dead = [name for name in cases if name.lower() == "dead"]
+    super_dead = [name for name in cases if patterns.get(name, "").lower() == "super dead"]
+    live = [name for name in cases if name.lower() == "live"]
+    members = dead + sorted(super_dead, key=str.lower) + [(live[0] if live else "Live")]
+    lines = [f'  COMBO "{combo}"  TYPE "Linear Add" ']
+    lines += [f'  COMBO "{combo}"  LOADCASE "{name}"  SF {1.0 if i < len(members)-1 else 0.5:g} '
+              for i, name in enumerate(members)]
+    block = "\n".join(lines) + "\n"
+    marker = re.search(r'^\$ STEEL DESIGN PREFERENCES', body, re.M | re.I)
+    if marker:
+        return body[:marker.start()] + block + body[marker.start():], True
+    return body.rstrip("\n") + "\n" + block, True
+
+
 def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[str]]:
     """Return (new_text, change_log, problems)."""
     lines = text.split("\n")  # keeps '\r' on each line, so CRLF survives
@@ -135,6 +160,9 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
             problems.append(f"load pattern '{uls}' not found in the ULS model")
     # every seismic name must now be an SLS name (catches e.g. a load case spelled differently)
     body = "\n".join(out)
+    body, added_grav = add_gravity_combo(body)
+    if added_grav:
+        log.append("combo    GRAV-NBC = 1.0(Dead + super-dead) + 0.5 Live")
     leftover = sorted({m.group(0) for m in re.finditer(r'"[^"\n]*ULS[^"\n]*"', body, re.I)
                        if re.search(r"EQ|SEISMIC|SPEC", m.group(0), re.I)})
     if leftover:

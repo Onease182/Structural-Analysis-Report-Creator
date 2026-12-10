@@ -215,10 +215,43 @@ def save_available_table_diagnostic(name_to_key):
             f.write(f"{row['table_name']}\t{row['table_key']}\n")
 
 
+def ensure_gravity_combo(model, name="GRAV-NBC"):
+    """Create the NBC gravity combo when it is absent; return the exact name or None."""
+    try:
+        combos = list(model.RespCombo.GetNameList()[1] or [])
+        existing = next((c for c in combos if nk(c) == nk(name)), None)
+        if existing:
+            return existing
+        rc = model.RespCombo.Add(name, 0)  # 0 = linear add
+        if rc not in (None, 0):
+            return None
+        cases = list(model.LoadCases.GetNameList()[1] or [])
+        by_name = {nk(c): c for c in cases}
+        dead = by_name.get("dead")
+        live = by_name.get("live")
+        if not dead or not live:
+            print("[WARN] GRAV-NBC not created: Dead and Live load cases are required")
+            return None
+        super_dead = [by_name[nk(name)] for name in
+                      ("Floor Finish", "Wall Load", "Water Tank", "Stair Dead")
+                      if nk(name) in by_name]
+        components = [(dead, 1.0)] + [(case, 1.0) for case in super_dead] + [(live, 0.5)]
+        for case, sf in components:
+            rc = model.RespCombo.SetCaseList(name, 0, case, sf)
+            if rc not in (None, 0):
+                print(f"[WARN] GRAV-NBC component {case} could not be added (ret={rc})")
+                return None
+        return name
+    except Exception as exc:
+        print(f"[WARN] GRAV-NBC creation unavailable: {exc}")
+        return None
+
+
 def select_all_outputs(model):
     db = model.DatabaseTables
     pats = model.LoadPatterns.GetNameList()[1]
     cases = model.LoadCases.GetNameList()[1]
+    ensure_gravity_combo(model)
     combos = model.RespCombo.GetNameList()[1]
     db.SetLoadPatternsSelectedForDisplay(list(pats))
     db.SetLoadCasesSelectedForDisplay(list(cases))
