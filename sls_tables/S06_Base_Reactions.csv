@@ -1,7 +1,7 @@
-OutputCase,CaseType,StepType,StepNumber,FX,FY,FZ,MX,MY,MZ,X,Y,Z
-EQX-SLS,LinStatic,Step By Step,1,-230.4722,0.0,0,1.661e-06,-1399.1266,1684.3207,0,0,0
-EQX-SLS,LinStatic,Step By Step,2,-230.4722,0.0,0,1.838e-06,-1399.1266,1807.82,0,0,0
-EQX-SLS,LinStatic,Step By Step,3,-230.4722,0.0,0,1.483e-06,-1399.1266,1560.8215,0,0,0
-EQY-SLS,LinStatic,Step By Step,1,0.0,-230.4722,0,1399.1266,0.0,-473.7486,0,0,0
-EQY-SLS,LinStatic,Step By Step,2,0.0,-230.4722,0,1399.1266,0.0,-522.3367,0,0,0
-EQY-SLS,LinStatic,Step By Step,3,0.0,-230.4722,0,1399.1266,0.0,-425.1604,0,0,0
+OutputCase,CaseType,StepType,StepNumber,StepLabel,FX,FY,FZ,MX,MY,MZ,X,Y,Z
+EQX-SLS,LinStatic,Step By Step,1,,-220.7787,0.0,0,0.0,-1048.2886,996.8169,0,0,0
+EQX-SLS,LinStatic,Step By Step,2,,-220.7787,0.0,0,0.0,-1048.2886,1038.2466,0,0,0
+EQX-SLS,LinStatic,Step By Step,3,,-220.7787,0.0,0,0.0,-1048.2886,955.3872,0,0,0
+EQY-SLS,LinStatic,Step By Step,1,,0.0,-220.7787,0,1048.2886,0.0,-1256.4809,0,0,0
+EQY-SLS,LinStatic,Step By Step,2,,0.0,-220.7787,0,1048.2886,0.0,-1305.369,0,0,0
+EQY-SLS,LinStatic,Step By Step,3,,0.0,-220.7787,0,1048.2886,0.0,-1207.5928,0,0,0

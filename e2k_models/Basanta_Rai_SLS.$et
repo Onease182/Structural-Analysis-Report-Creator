@@ -1,4 +1,4 @@
-$ File C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\e2k_models\Basanta_Rai_SLS.$et saved 12/8/2026 3:43:33 PM
+$ File D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.$et saved 12/11/2026 2:00:32 PM
  
 $ PROGRAM INFORMATION
   PROGRAM  "ETABS"  VERSION "19.0.0"  
@@ -272,16 +272,16 @@ $ LINE ASSIGNS
   LINEASSIGN  "B16"  "Story1"  SECTION "S. Beam 250X250"  RELEASE "TI M2I M2J M3I M3J"CARDINALPT 8  MAXSTASPC 500 AUTOMESH "YES"  MESHATINTERSECTIONS "YES"  
 
 $ AREA ASSIGNS
-  AREAASSIGN  "F1"  "Story2"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F2"  "Story2"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F5"  "Story2"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F6"  "Story2"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F1"  "Story1"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F2"  "Story1"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F5"  "Story1"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F3"  "Story1"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F3"  "Story2"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
-  AREAASSIGN  "F4"  "Story1"  SECTION "Slab 125"  OBJMESHTYPE "DEFAULT"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F1"  "Story2"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F2"  "Story2"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F5"  "Story2"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F6"  "Story2"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F1"  "Story1"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F2"  "Story1"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F5"  "Story1"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F3"  "Story1"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F3"  "Story2"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
+  AREAASSIGN  "F4"  "Story1"  SECTION "Slab 125"  CARDINALPOINT "TOP"  TRANSFORMSTIFFNESSFOROFFSETS "No"  
 
 $ LOAD PATTERNS
   LOADPATTERN "Dead"  TYPE  "Dead"  SELFWEIGHT  1
@@ -1077,9 +1077,12 @@ ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other
 ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\ULS\Basanta_Rai_ULS.EDB at 12/8/2026 3:23:31 PM
 ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\ULS\Basanta_Rai_ULS.EDB at 12/8/2026 3:23:35 PM
 ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\ULS\Basanta_Rai_ULS.EDB at 12/8/2026 3:23:51 PM
-ETABS Ultimate 19.0.0 File imported from  (Untitled) at  12/8/2026 3:43:27 PM
-ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\e2k_models\Basanta_Rai_SLS.EDB at 12/8/2026 3:43:29 PM
-ETABS Ultimate  19.0.0 File saved as C:\Users\engin\Google Drive Streaming\Other computers\My Laptop\Apps\structural report\e2k_models\Basanta_Rai_SLS.EDB at 12/8/2026 3:43:32 PM
+ETABS Ultimate 19.0.0 File imported from  (Untitled) at  12/11/2026 1:43:12 PM
+ETABS Ultimate  19.0.0 File saved as D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.EDB at 12/11/2026 1:43:14 PM
+ETABS Ultimate  19.0.0 File saved as D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.EDB at 12/11/2026 1:43:17 PM
+ETABS Ultimate  19.0.0 File saved as D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.EDB at 12/11/2026 1:43:20 PM
+ETABS Ultimate  19.0.0 File saved as D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.EDB at 12/11/2026 1:43:24 PM
+ETABS Ultimate  19.0.0 File saved as D:\Structural-Analysis-Report-Creator\e2k_models\Basanta_Rai_SLS.EDB at 12/11/2026 2:00:32 PM
   ENDCOMMENTS  
 
   END

@@ -1,6 +1,6 @@
 {
-  "extraction_timestamp": "2026-11-24T16:46:07.244071+05:45",
-  "model_filename": "E:\\Apps\\structural report\\sls_tables\\Chatra Bahadur Ramel_SLS.$et",
+  "extraction_timestamp": "2026-12-11T13:43:27.561001+05:45",
+  "model_filename": "D:\\Structural-Analysis-Report-Creator\\e2k_models\\Basanta_Rai_SLS.$et",
   "etabs_version": "19.0.0",
   "present_units_enum": 6,
   "analysis_ran": true,
@@ -23,15 +23,17 @@
     "S01_Story_Drifts": {
       "status": "ok",
       "etabs_table_name": "Story Drifts",
-      "rows": 18,
+      "rows": 12,
       "columns": [
         "Story",
         "OutputCase",
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "Direction",
         "Drift",
+        "Drift/",
         "Label",
         "X",
         "Y",
@@ -53,7 +55,7 @@
     "S02_Joint_Drifts": {
       "status": "ok",
       "etabs_table_name": "Joint Drifts",
-      "rows": 156,
+      "rows": 114,
       "columns": [
         "Story",
         "Label",
@@ -62,6 +64,7 @@
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "DispX",
         "DispY",
         "DriftX",
@@ -83,7 +86,7 @@
     "S03_Story_Definitions": {
       "status": "ok",
       "etabs_table_name": "Story Definitions",
-      "rows": 3,
+      "rows": 2,
       "columns": [
         "Tower",
         "Story",
@@ -91,6 +94,7 @@
         "IsMaster",
         "SimilarTo",
         "IsSpliced",
+        "SpliceHt",
         "Color",
         "GUID"
       ],
@@ -99,7 +103,7 @@
     "S04_Modal_Periods": {
       "status": "ok",
       "etabs_table_name": "Modal Periods and Frequencies",
-      "rows": 9,
+      "rows": 12,
       "columns": [
         "Case",
         "Mode",
@@ -113,7 +117,7 @@
     "S05_Modal_Mass_Ratios": {
       "status": "ok",
       "etabs_table_name": "Modal Participating Mass Ratios",
-      "rows": 9,
+      "rows": 12,
       "columns": [
         "Case",
         "Mode",
@@ -142,6 +146,7 @@
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "FX",
         "FY",
         "FZ",
@@ -168,13 +173,14 @@
     "S07_Story_Forces": {
       "status": "ok",
       "etabs_table_name": "Story Forces",
-      "rows": 36,
+      "rows": 24,
       "columns": [
         "Story",
         "OutputCase",
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "Location",
         "P",
         "VX",
@@ -202,19 +208,26 @@
     },
     "S09_Load_Cases": {
       "status": "ok",
-      "etabs_table_name": "Load Case Definitions - Linear Static",
-      "rows": 10,
+      "etabs_table_name": "Load Case Definitions - Damping - Modal",
+      "rows": 2,
       "columns": [
         "Name",
-        "Group",
-        "MassSource",
-        "StiffType",
-        "LoadType",
-        "LoadName",
-        "LoadSF",
-        "DesignType",
-        "GUID",
-        "Notes"
+        "MaxFreq",
+        "DampType",
+        "ConstDamp",
+        "IntBy",
+        "IntTimeVal",
+        "IntDamping",
+        "ProBy",
+        "MassCoeff",
+        "StiffCoeff",
+        "ProTimeVal1",
+        "ProDamping1",
+        "ProTimeVal2",
+        "ProDamping2",
+        "Mode4Ratio",
+        "OverMode",
+        "OverDamp"
       ],
       "filter": null
     },
@@ -232,6 +245,8 @@
         "SourceAdded",
         "SourceLoads",
         "MoveMass",
+        "RatioX",
+        "RatioY",
         "LoadPattern",
         "Multiplier",
         "GUID"
@@ -241,7 +256,7 @@
     "S11_Centers_Mass_Rigid": {
       "status": "ok",
       "etabs_table_name": "Centers of Mass and Rigidity",
-      "rows": 3,
+      "rows": 2,
       "columns": [
         "Story",
         "Diaphragm",
@@ -261,7 +276,7 @@
     "S13_Joint_Displacements": {
       "status": "ok",
       "etabs_table_name": "Joint Displacements",
-      "rows": 420,
+      "rows": 246,
       "columns": [
         "Story",
         "Label",
@@ -270,6 +285,7 @@
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "Ux",
         "Uy",
         "Uz",
@@ -293,13 +309,14 @@
     "S14_Story_Max_Avg_Displacements": {
       "status": "ok",
       "etabs_table_name": "Story Max Over Avg Displacements",
-      "rows": 18,
+      "rows": 12,
       "columns": [
         "Story",
         "OutputCase",
         "CaseType",
         "StepType",
         "StepNumber",
+        "StepLabel",
         "Direction",
         "Maximum",
         "Average",

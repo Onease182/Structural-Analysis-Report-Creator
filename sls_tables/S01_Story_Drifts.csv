@@ -1,19 +1,13 @@
-Story,OutputCase,CaseType,StepType,StepNumber,Direction,Drift,Label,X,Y,Z
-Story3,EQX-SLS,LinStatic,Step By Step,1,X,0.0015,10,4.2164,12.3952,9.525
-Story3,EQX-SLS,LinStatic,Step By Step,2,X,0.001612,10,4.2164,12.3952,9.525
-Story3,EQX-SLS,LinStatic,Step By Step,3,X,0.001387,10,4.2164,12.3952,9.525
-Story3,EQY-SLS,LinStatic,Step By Step,1,Y,0.001026,9,0.0,12.3952,9.525
-Story3,EQY-SLS,LinStatic,Step By Step,2,Y,0.001065,10,4.2164,12.3952,9.525
-Story3,EQY-SLS,LinStatic,Step By Step,3,Y,0.00107,9,0.0,12.3952,9.525
-Story2,EQX-SLS,LinStatic,Step By Step,1,X,0.002693,10,4.2164,12.3952,6.35
-Story2,EQX-SLS,LinStatic,Step By Step,2,X,0.002932,10,4.2164,12.3952,6.35
-Story2,EQX-SLS,LinStatic,Step By Step,3,X,0.002454,10,4.2164,12.3952,6.35
-Story2,EQY-SLS,LinStatic,Step By Step,1,Y,0.001392,12,0.0,0.0,6.35
-Story2,EQY-SLS,LinStatic,Step By Step,2,Y,0.001412,11,4.2164,0.0,6.35
-Story2,EQY-SLS,LinStatic,Step By Step,3,Y,0.001426,12,0.0,0.0,6.35
-Story1,EQX-SLS,LinStatic,Step By Step,1,X,0.002127,8,4.2164,11.176,3.175
-Story1,EQX-SLS,LinStatic,Step By Step,2,X,0.002328,8,4.2164,11.176,3.175
-Story1,EQX-SLS,LinStatic,Step By Step,3,X,0.001927,8,4.2164,11.176,3.175
-Story1,EQY-SLS,LinStatic,Step By Step,1,Y,0.001389,4,0.0,11.176,3.175
-Story1,EQY-SLS,LinStatic,Step By Step,2,Y,0.001407,8,4.2164,11.176,3.175
-Story1,EQY-SLS,LinStatic,Step By Step,3,Y,0.001422,4,0.0,11.176,3.175
+Story,OutputCase,CaseType,StepType,StepNumber,StepLabel,Direction,Drift,Drift/,Label,X,Y,Z
+Story2,EQX-SLS,LinStatic,Step By Step,1,,X,0.001123,,9,10.0838,8.7884,6.35
+Story2,EQX-SLS,LinStatic,Step By Step,2,,X,0.001143,,9,10.0838,8.7884,6.35
+Story2,EQX-SLS,LinStatic,Step By Step,3,,X,0.001102,,9,10.0838,8.7884,6.35
+Story2,EQY-SLS,LinStatic,Step By Step,1,,Y,0.001079,,11,0.0,8.128,6.35
+Story2,EQY-SLS,LinStatic,Step By Step,2,,Y,0.001043,,11,0.0,8.128,6.35
+Story2,EQY-SLS,LinStatic,Step By Step,3,,Y,0.001115,,11,0.0,8.128,6.35
+Story1,EQX-SLS,LinStatic,Step By Step,1,,X,0.001343,,9,10.0838,8.7884,3.175
+Story1,EQX-SLS,LinStatic,Step By Step,2,,X,0.001381,,9,10.0838,8.7884,3.175
+Story1,EQX-SLS,LinStatic,Step By Step,3,,X,0.001305,,9,10.0838,8.7884,3.175
+Story1,EQY-SLS,LinStatic,Step By Step,1,,Y,0.001251,,7,1.0668,8.128,3.175
+Story1,EQY-SLS,LinStatic,Step By Step,2,,Y,0.001242,,9,10.0838,8.7884,3.175
+Story1,EQY-SLS,LinStatic,Step By Step,3,,Y,0.001297,,7,1.0668,8.128,3.175

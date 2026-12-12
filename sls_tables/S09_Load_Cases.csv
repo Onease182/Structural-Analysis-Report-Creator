@@ -1,11 +1,3 @@
-Name,Group,MassSource,StiffType,LoadType,LoadName,LoadSF,DesignType,GUID,Notes
-Dead,None,MsSrc1,P-Delta,Load,Dead,1,Program Determined,d96219f3-0bd2-49b9-8f9e-6c201889abc1,
-Dead,,,,Load,Stair Dead,1,,,
-Dead,,,,Load,Wall Load,1,,,
-Dead,,,,Load,Floor Finish,1,,,
-Dead,,,,Load,Water Tank,1,,,
-EQX-SLS,None,MsSrc1,P-Delta,Load,EQX-SLS,1,Program Determined,448c8938-a8f8-47be-97c3-03508452d3df,
-EQY-SLS,None,MsSrc1,P-Delta,Load,EQY-SLS,1,Program Determined,4a759d8b-3830-4022-84e6-3ec1b5039583,
-Live,None,MsSrc1,P-Delta,Load,Live,1,Program Determined,f42c63f3-78dc-4ae1-9cbf-1dd2472a09a2,
-Live,,,,Load,Stair Live,1,,,
-Roof Live,None,MsSrc1,P-Delta,Load,Roof Live,1,Program Determined,8214f257-ba3b-49a5-8e53-73054370450e,
+Name,MaxFreq,DampType,ConstDamp,IntBy,IntTimeVal,IntDamping,ProBy,MassCoeff,StiffCoeff,ProTimeVal1,ProDamping1,ProTimeVal2,ProDamping2,Mode4Ratio,OverMode,OverDamp
+RSX-ULS,,Constant,0.05,,,,,,,,,,,,,
+RSY-ULS,,Constant,0.05,,,,,,,,,,,,,

@@ -833,6 +833,33 @@ def extract_column_pmm_combinations(e_model, output_dir: Path):
 
 
 # ----------------------------------------------------------------------------
+def ensure_centres_of_rigidity(model):
+    """XCR / YCR stay blank unless ETABS computed them during the analysis. No API switch for that option
+    was found, so ask the engineer to tick it, then read the table again before anything is extracted."""
+    db = model.DatabaseTables
+    while True:
+        key, _ = find_key(available_tables(db), TABLES["09_Centers_Mass_Rigid"])
+        df = fetch(db, key) if key else None
+        if df is not None and {"XCR", "YCR"}.issubset(df.columns) and \
+                df[["XCR", "YCR"]].apply(pd.to_numeric, errors="coerce").notna().all().all():
+            print("[OK]      centres of rigidity available")
+            return True
+        print("\n[ACTION]  Centre of rigidity (XCR / YCR) is missing. In ETABS:\n"
+              "          1. Unlock the model.\n"
+              "          2. Analyze > Set Load Cases to Run > tick 'Calculate Diaphragm Centers of Rigidity' > Run Now.\n"
+              "          3. Save. (CR is only reported for RIGID diaphragms.)")
+        try:
+            answer = input("          Press Enter when done, or type s to continue without CR: ")
+        except EOFError:
+            answer = "s"
+        if answer.strip().lower() == "s":
+            print("[WARN]    continuing without centres of rigidity")
+            return False
+        if not model.GetModelIsLocked():
+            print("Running analysis...")
+            model.Analyze.RunAnalysis()
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     for stale in ("14_Joint_Coordinates.csv", "29_Frame_Members.csv", "30_Slab_Panels.csv", "34_Column_Locations.csv",
@@ -854,6 +881,8 @@ def main():
         print("Model not analysed - running analysis...")
         model.Analyze.RunAnalysis()
         analysis_ran = True
+
+    ensure_centres_of_rigidity(model)
 
     original_units = model.GetPresentUnits()
     model.SetPresentUnits(UNITS_ENUM)

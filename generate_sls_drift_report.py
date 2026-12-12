@@ -5,7 +5,7 @@ Evaluate the NBC 105:2025 serviceability (SLS) inter-storey drift check from the
 package written by etabs_extract_sls_drifts.py and render a one-page JPG result sheet (plus results .csv/.json). It also renders two further
 tables from the same package (ULS + SLS cases, taken unscaled from ETABS):
   * Displacement_Drift_Criteria.jpg      max story displacement and max inter-story drift, ULS and SLS
-  * Torsional_Irregularity_Check.jpg     delta_max / delta_avg per direction on ULS cases, cl. 5.4.2.2
+  * Torsional_Irregularity_Check.jpg     delta_max / delta_min per storey on ULS cases, cl. 5.4.2
 
 Check basis (as supplied by the responsible engineer)
   * Drifts come directly from ETABS cases EQX-SLS (X) and EQY-SLS (Y).
@@ -18,7 +18,7 @@ Check basis (as supplied by the responsible engineer)
 
   * ULS: cases EQX-ULS / EQY-ULS, ETABS deflections multiplied by Rmu (cl. 5.5.1.1, --uls-scale, default 4),
     optionally read from a second model with ULS stiffness (--uls-tables); drift limit 0.025, displacement limit 0.025 x H; SLS displacement limit
-    0.006 x H. H = sum of the story heights. Torsional irregularity if delta_max/delta_avg > 1.5
+    0.006 x H. H = sum of the story heights. Torsional irregularity if delta_max/delta_min > 1.5
     (extreme > 1.8). All of these are command-line options (see --help). No ULS factor is applied
     unless --uls-scale is given.
 
@@ -136,7 +136,8 @@ def parse_args() -> argparse.Namespace:
                         "(ULS then uses the same stiffness as SLS)")
     p.add_argument("--height", type=float, default=None, help="total building height H in metres (default: from story data)")
     p.add_argument("--torsion-limit", type=float, default=1.5, help="torsional irregularity if ratio exceeds this")
-    p.add_argument("--torsion-extreme", type=float, default=1.8, help="extreme torsional irregularity above this")
+    p.add_argument("--torsion-extreme", type=float, default=2.5, help="extreme torsional irregularity above this")
+    p.add_argument("--ecc-limit", type=float, default=None, help="optional CM-CR eccentricity limit, %% of plan dimension")
     p.add_argument("--criteria-output", type=Path, default=None, help="default: Displacement_Drift_Criteria.jpg beside --output")
     p.add_argument("--torsion-output", type=Path, default=None, help="default: Torsional_Irregularity_Check.jpg beside --output")
     p.add_argument("--summary-output", type=Path, default=None, help="default: SLS_ULS_Check_Summary beside --output (extension set by --summary-format)")
@@ -711,7 +712,7 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
                       and the average of the two extreme-point displacements, (max + min) / 2.
     ETABS results are in metres (extractor units kN-m) and are converted to mm. `scale` is 1.0 unless
     the engineer asks for a factor on the ULS results (--uls-scale)."""
-    cols = ["Story", "Case", "Dir", "Step", "Max", "Avg", "Ratio", "Source"]
+    cols = ["Story", "Case", "Dir", "Step", "Max", "Avg", "Min", "Ratio", "Source"]
     frames = []
     cc, sc, dc = (col(s14, "OutputCase", "Case"), col(s14, "Story"), col(s14, "Direction")) if s14 is not None else (None,) * 3
     mc, ac, rc = (col(s14, "Maximum", "Max"), col(s14, "Average", "Avg"), col(s14, "Ratio")) if s14 is not None else (None,) * 3
@@ -731,6 +732,8 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
                                         "Source": "ETABS Story Max Over Avg Displacements"}))
     if frames:
         out = pd.concat(frames, ignore_index=True)
+        out["Min"] = 2 * out["Avg"] - out["Max"]                 # ETABS Average = (max + min) / 2
+        out["Ratio"] = (out["Max"] / out["Min"].where(out["Min"] > 0)).where(~(out["Min"] <= 0), float("inf"))
         return out.dropna(subset=["Max"]).reset_index(drop=True)
 
     rows = []
@@ -755,8 +758,8 @@ def tidy_displacements(s14: pd.DataFrame | None, jdisp: pd.DataFrame | None, joi
                     u = -u
                 mx, mn = float(u.max()), float(u.min())
                 avg = (mx + mn) / 2
-                rows.append({"Story": s, "Case": case, "Dir": d, "Step": step, "Max": mx, "Avg": abs(avg),
-                             "Ratio": mx / abs(avg) if abs(avg) > 0 else float("nan"),
+                rows.append({"Story": s, "Case": case, "Dir": d, "Step": step, "Max": mx, "Avg": abs(avg), "Min": mn,
+                             "Ratio": mx / mn if mn > 0 else float("inf"),
                              "Source": "Joint Displacements (computed)"})
     return pd.DataFrame(rows, columns=cols)
 
@@ -780,7 +783,7 @@ def building_height(stories: pd.DataFrame, override_m: float | None) -> tuple[fl
 
 
 def torsion_summary(dd: pd.DataFrame, cases: dict[str, str], limit: float, extreme: float) -> dict[str, dict]:
-    """Governing story = story with the largest max/avg displacement ratio (all steps enveloped)."""
+    """Governing story = story with the largest max/min displacement ratio (all steps enveloped)."""
     out: dict[str, dict] = {}
     for d, case in cases.items():
         sub = dd[dd["Dir"] == d].dropna(subset=["Ratio"]) if not dd.empty else dd
@@ -788,7 +791,9 @@ def torsion_summary(dd: pd.DataFrame, cases: dict[str, str], limit: float, extre
             continue
         r = sub.loc[sub["Ratio"].idxmax()]
         ratio = float(r["Ratio"])
-        out[d] = {"case": case, "story": r["Story"], "dmax": float(r["Max"]), "davg": float(r["Avg"]), "ratio": ratio,
+        stories = [{"story": sid(w["Story"]), "dmax": float(w["Max"]), "dmin": float(w["Min"]), "ratio": float(w["Ratio"])}
+                   for w in (grp.loc[grp["Ratio"].idxmax()] for _, grp in sub.groupby("Story", sort=False))]
+        out[d] = {"stories": stories, "dmin": float(r["Min"]), "case": case, "story": r["Story"], "dmax": float(r["Max"]), "davg": float(r["Avg"]), "ratio": ratio,
                   "step": r["Step"], "source": r["Source"], "status": "OK" if ratio <= limit else "NOT OK",
                   "category": "none" if ratio <= limit else ("irregular" if ratio <= extreme else "extreme")}
     return out
@@ -957,28 +962,87 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     badge = {None: "INCOMPLETE", "none": "NOT IRREGULAR", "irregular": "IRREGULAR", "extreme": "EXTREME IRREGULARITY"}[worst]
     pbg, ptx = PILL[state]
     rows = [banner("3  \u00b7  TORSIONAL IRREGULARITY CHECK",
-                   "NBC 105:2025 cl. 5.4.2.2   \u00b7   ULS cases, ratio of maximum to average story displacement", 5, (badge, state)),
+                   "NBC 105:2025 cl. 5.4.2   \u00b7   ULS cases, ratio of maximum to minimum story end displacement", 5, (badge, state)),
             {"h": 0.40, "cells": [hcell("Description", ha="left"), hcell(cases.get("X", "EQX-ULS")), hcell(cases.get("Y", "EQY-ULS")),
                                   hcell("Limit"), hcell("Status")]},
             {"h": 0.44, "cells": [cell("Governing story", ha="left"), cell(sid(g("X", "story")) or "n/a"),
                                   cell(sid(g("Y", "story")) or "n/a"), cell("\u2014", color=D_MUTED), cell("\u2014", color=D_MUTED)]}]
     for i, (label, key) in enumerate((("Max. edge displacement \u2014 $\\delta_{max}$ (mm)", "dmax"),
-                                      ("Avg. displacement \u2014 $\\delta_{avg}$ (mm)", "davg"))):
+                                      ("Min. edge displacement \u2014 $\\delta_{min}$ (mm)", "dmin"))):
         bg = "white" if i == 0 else D_ZEBRA
         rows.append({"h": 0.44, "cells": [cell(label, ha="left", bg=bg), cell(_fmt(g("X", key), 3), bg=bg, bold=True),
                                           cell(_fmt(g("Y", key), 3), bg=bg, bold=True),
                                           cell("\u2014", bg=bg, color=D_MUTED), cell("\u2014", bg=bg, color=D_MUTED)]})
-    rows.append({"h": 0.50, "cells": [cell("Torsional ratio \u2014 $\\delta_{max}$ / $\\delta_{avg}$", ha="left", bold=True),
+    rows.append({"h": 0.50, "cells": [cell("Torsional ratio \u2014 $\\delta_{max}$ / $\\delta_{min}$", ha="left", bold=True),
                                       cell(_fmt(g("X", "ratio"), 3), bold=True, size=12), cell(_fmt(g("Y", "ratio"), 3), bold=True, size=12),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
     rows.append({"h": 0.52, "cells": [cell("Torsional irregularity", ha="left", bold=True),
                                       cell(verdict, span=2, bg=pbg, color=ptx, bold=True, size=10.5),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    rows.append(note_row(f"Torsional irregularity exists if \u03b4max / \u03b4avg > {lim:g}   \u00b7   extreme torsional irregularity if "
-                         f"\u03b4max / \u03b4avg > {ext:g}   (NBC 105:2025 cl. 5.4.2.2)", 5))
+    rows.append({"h": 0.40, "cells": [hcell("Story  (ratio; max / min mm)", ha="left"), hcell(cases.get("X", "EQX-ULS")),
+                                      hcell(cases.get("Y", "EQY-ULS")), hcell("Limit"), hcell("Status")]})
+    by_story = {d: {r["story"]: r for r in t["stories"]} for d, t in tors.items()}
+    for st in sorted({s for v in by_story.values() for s in v}, key=nat_key):
+        vals = [by_story.get(d, {}).get(st) for d in ("X", "Y")]
+        txt = [f"{v['ratio']:.3f}  ({v['dmax']:.2f} / {v['dmin']:.2f})" if v else "n/a" for v in vals]
+        st_ok = None if None in vals else all(v["ratio"] <= lim for v in vals)
+        rows.append({"h": 0.44, "cells": [cell(st, ha="left"), cell(txt[0]), cell(txt[1]), cell(f"\u2264 {lim:g}"),
+                                          status_cell(st_ok)]})
+    rows.append(note_row(f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme "
+                         f"and not permitted (cl. 5.4.2.2). \u03b4min = 2 \u03b4avg \u2212 \u03b4max.", 5, wrap=125))
     draw_table(rows, [4.45, 1.68, 1.68, 1.67, 1.66], path)
     return {"limit": lim, "extreme_limit": ext, "directions": tors, "status": None if ok is None else ("OK" if ok else "NOT OK"),
             "verdict": verdict, "state": state}
+
+
+# ----------------------------------------------------------------------------
+# CM - CR eccentricity table
+def eccentricity_panel(cfg, uls_dir: Path, path: Path, checks: list):
+    cm = read_csv(uls_dir, "09_Centers_Mass_Rigid")
+    mem, jc = read_csv(uls_dir, "29_Frame_Members"), read_csv(uls_dir, "14_Joint_Coordinates")
+    if cm is None or mem is None or jc is None or not {"Story", "XCM", "YCM", "XCR", "YCR"}.issubset(cm.columns):
+        checks.append(("WARN", "CM-CR eccentricity table skipped: 09_Centers_Mass_Rigid / frame geometry not found."))
+        return None
+    xy = {int(r.Joint): (float(r.GlobalX), float(r.GlobalY)) for r in jc.itertuples()}
+    rows_out = []
+    for r in cm.itertuples():
+        st = sid(r.Story)
+        pts = [xy[int(j)] for m in mem.itertuples() if sid(m.Story) == st and str(m.Type).lower() == "beam"
+               for j in (m.JointI, m.JointJ) if int(j) in xy]
+        bx, by = (max(p[i] for p in pts) - min(p[i] for p in pts) for i in (0, 1)) if pts else (float("nan"),) * 2
+        v = {k: float(pd.to_numeric(getattr(r, k), errors="coerce")) for k in ("XCM", "YCM", "XCR", "YCR")}
+        ex, ey = abs(v["XCM"] - v["XCR"]), abs(v["YCM"] - v["YCR"])
+        rows_out.append({"Story": st, **v, "bx": bx, "by": by, "ex": ex, "ey": ey,
+                         "ex_pct": 100 * ex / bx if bx > 0 else float("nan"),
+                         "ey_pct": 100 * ey / by if by > 0 else float("nan")})
+    f = lambda v, n=3: "n/a" if pd.isna(v) else f"{v:.{n}f}"
+    missing = any(pd.isna(r["ex"]) or pd.isna(r["ey"]) for r in rows_out)
+    lim = cfg.ecc_limit
+    over = [r for r in rows_out if lim and max(r["ex_pct"], r["ey_pct"]) > lim]
+    badge = ("CR NOT EXPORTED", "warn") if missing else (
+        ("TABULATED", "ok") if not lim else (("EXCEEDS LIMIT", "bad") if over else ("WITHIN LIMIT", "ok")))
+    table = [banner("CENTRE OF MASS - CENTRE OF RIGIDITY ECCENTRICITY",
+                    "ex = |XCM - XCR|, ey = |YCM - YCR|; b = plan dimension in the same direction", 7, badge),
+             {"h": 0.55, "cells": [hcell(h) for h in ("Story", "CM  X, Y\n(m)", "CR  X, Y\n(m)", "ex (m)\n% of bx",
+                                                       "ey (m)\n% of by", "0.05 bx\n(m)", "0.05 by\n(m)")]}]
+    for r in rows_out:
+        table.append({"h": 0.52, "cells": [
+            cell(r["Story"], bold=True), cell(f"{f(r['XCM'])}, {f(r['YCM'])}"), cell(f"{f(r['XCR'])}, {f(r['YCR'])}"),
+            cell(f"{f(r['ex'])}\n{f(r['ex_pct'], 1)} %"), cell(f"{f(r['ey'])}\n{f(r['ey_pct'], 1)} %"),
+            cell(f(0.05 * r["bx"])), cell(f(0.05 * r["by"]))]})
+    note = ("Accidental eccentricity of 0.05 b (NBC 105:2025 cl. 5.6) is applied through the seismic load patterns. "
+            + (f"Limit on eccentricity used here: {lim:g} % of b (project / reviewer criterion)." if lim else
+               "No numerical limit on CM-CR eccentricity is applied here; torsion is judged by cl. 5.4.2."))
+    table.append(note_row(note, 7, wrap=120))
+    draw_table(table, [1.2, 1.8, 1.8, 1.5, 1.5, 1.1, 1.1], path)
+    pd.DataFrame(rows_out).to_csv(path.with_suffix(".csv"), index=False)
+    if missing:
+        checks.append(("WARN", "Centre of rigidity is blank: enable 'Calculate Diaphragm Centers of Rigidity' in ETABS, "
+                               "rerun the analysis and re-extract."))
+        print("[WARN] CM-CR table: XCR / YCR blank in 09_Centers_Mass_Rigid.csv")
+    elif over:
+        checks.append(("FAIL", f"CM-CR eccentricity exceeds {lim:g} % of b at {', '.join(r['Story'] for r in over)}."))
+    return rows_out
 
 
 # ----------------------------------------------------------------------------
@@ -3151,6 +3215,15 @@ def main() -> int:
     tors = torsion_summary(disp_u, uls_cases, cfg.torsion_limit, cfg.torsion_extreme)
     if len(tors) < 2:
         checks.append(("WARN", "Torsional ratio not available for both ULS directions."))
+    for t in tors.values():
+        if t["category"] != "none":
+            checks.append(("FAIL" if t["category"] == "extreme" else "WARN",
+                           f"{t['case']} {t['story']}: max/min = {t['ratio']:.2f}, "
+                           + ("extreme torsional irregularity, not permitted: revise the configuration." if t["category"] == "extreme"
+                              else "torsionally irregular.")))
+    ecc_path = cfg.output.with_name("CM_CR_Eccentricity.jpg")
+    ecc_path.parent.mkdir(parents=True, exist_ok=True)
+    ecc = eccentricity_panel(cfg, uls_dir, ecc_path, checks)
 
     out = cfg.output.with_suffix(".jpg")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -3179,7 +3252,7 @@ def main() -> int:
 
     # ---- merged multi-page file (one panel per page) ------------------------
     summary_base = (cfg.summary_output or out.with_name("SLS_ULS_Check_Summary")).with_suffix("")
-    merged = merge_pages([out, crit_path, tors_path if torsion else None], project_info(cfg, ctx, manifest),
+    merged = merge_pages([out, crit_path, tors_path if torsion else None, ecc_path if ecc else None], project_info(cfg, ctx, manifest),
                          summary_base, cfg.summary_format)
     if torsion is None:
         print("[SKIP] Torsional irregularity table: no ULS displacement data found.")
@@ -3189,7 +3262,7 @@ def main() -> int:
         "limit": cfg.limit, "kd_applied": cfg.kd, "cases": cases, "checks": checks,
         "results": json.loads(res.to_json(orient="records")),
         "uls_cases": uls_cases, "uls_scale": cfg.uls_scale, "height_mm": H_mm, "height_source": h_src,
-        "criteria_table": criteria, "torsion_table": torsion,
+        "criteria_table": criteria, "torsion_table": torsion, "eccentricity_table": ecc,
         "column_table": None if colres is None else {k: v for k, v in colres.items() if k not in ("ladder", "groups", "rename")},
         "joint_shear_table": jointres,
         "scwb_table": None if scwb is None else {k: v for k, v in scwb.items()},
@@ -3206,7 +3279,7 @@ def main() -> int:
         print(f"  {r['description']}: EQX={r['EQX']} EQY={r['EQY']} allowable={r['allowable']} -> {r['status']}")
     if torsion:
         for d, t in torsion["directions"].items():
-            print(f"  Torsion {t['case']}: {t['story']} max {t['dmax']:.3f} / avg {t['davg']:.3f} = {t['ratio']:.3f} -> {t['status']}")
+            print(f"  Torsion {t['case']}: {t['story']} max {t['dmax']:.3f} / min {t['dmin']:.3f} = {t['ratio']:.3f} -> {t['status']}")
     print(f"Saved: {out.resolve()}")
     print(f"Saved: {crit_path.resolve()}")
     if colres:
@@ -3225,6 +3298,8 @@ def main() -> int:
         print(f"Saved: {f.resolve()}")
     if torsion:
         print(f"Saved: {tors_path.resolve()}")
+    if ecc:
+        print(f"Saved: {ecc_path.resolve()}")
     return 0
 
 

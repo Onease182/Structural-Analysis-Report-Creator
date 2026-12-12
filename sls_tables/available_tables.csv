@@ -8,7 +8,6 @@ Analysis Options - Cracking Analysis Options
 Analysis Options - Design and Response Recovery Options
 Analysis Options - SAPFire Options
 Area Assignments - Auto Edge Constraints
-Area Assignments - Diaphragms
 Area Assignments - Floor Auto Mesh Options
 Area Assignments - Insertion Point
 Area Assignments - Section Properties
@@ -29,6 +28,8 @@ Concrete Frame Design Preferences - IS 456-2000
 Concrete Slab Design Overwrites - Finite Element Based
 Concrete Slab Design Overwrites - Punching Shear - General
 Concrete Slab Design Preferences - IS 456-2000
+Deck Property Definitions
+Diaphragm Accelerations
 Diaphragm Center Of Mass Displacements
 Diaphragm Definitions
 Diaphragm Max Over Avg Drifts
@@ -55,22 +56,31 @@ Frame Loads Assignments - Open Structure Wind Parameters
 Frame Section Property Definitions - Concrete Beam Reinforcing
 Frame Section Property Definitions - Concrete Column Reinforcing
 Frame Section Property Definitions - Concrete Rectangular
+Frame Section Property Definitions - Steel I/Wide Flange
 Frame Section Property Definitions - Summary
+Functions - Response Spectrum - User Defined
 Functions - Time History - User Defined
 Grid Definitions - General
 Grid Definitions - Grid Lines
 Grid Definitions - Reference Points
 Group Definitions
+Joint Accelerations - Absolute
+Joint Accelerations - Relative
 Joint Assignments - Diaphragms
 Joint Assignments - Restraints
 Joint Assignments - Summary
 Joint Design Reactions
 Joint Displacements
+Joint Displacements - Absolute
 Joint Drifts
 Joint Reactions
+Joint Velocities - Absolute
+Joint Velocities - Relative
 Link Property Definitions - Linear
 Link Property Definitions - Summary
+Load Case Definitions - Damping - Modal
 Load Case Definitions - Linear Static
+Load Case Definitions - Response Spectrum
 Load Case Definitions - Summary
 Load Combination Definitions
 Load Pattern Definitions
@@ -112,11 +122,13 @@ Preferences - Tolerance
 Program Control
 Project Information
 Reinforcing Bar Sizes
+Response Spectrum Modal Info
 Shear Wall Design Preferences - IS 456-2000
 Slab Property Definitions
 Spandrel Label Definitions
 Steel Frame Design Preferences - IS 800-2007
 Steel Joist Design Preferences - SJI-2010
+Story Accelerations
 Story Definitions
 Story Drifts
 Story Forces
@@ -126,3 +138,4 @@ Story Stiffness
 Tendon Section Properties
 Tower and Base Story Definitions
 Tributary Area and LLRF
+Wall Property Definitions - Specified

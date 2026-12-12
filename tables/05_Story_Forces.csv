@@ -1,37 +1,33 @@
-Story,OutputCase,CaseType,StepType,StepNumber,Location,P,VX,VY,T,MX,MY
-Story3,EQX-ULS,LinStatic,Step By Step,1.0,Top,0.0,-54.6107,0.0,534.9158,0.0,0.0
-Story3,EQX-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,-54.6107,0.0,534.9158,0.0,-173.3889
-Story3,EQX-ULS,LinStatic,Step By Step,2.0,Top,0.0,-54.6107,0.0,548.622,0.0,0.0
-Story3,EQX-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,-54.6107,0.0,548.622,0.0,-173.3889
-Story3,EQX-ULS,LinStatic,Step By Step,3.0,Top,0.0,-54.6107,0.0,521.2097,0.0,0.0
-Story3,EQX-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,-54.6107,0.0,521.2097,0.0,-173.3889
-Story3,EQY-ULS,LinStatic,Step By Step,1.0,Top,0.0,0.0,-54.6107,-115.1302,0.0,0.0
-Story3,EQY-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,0.0,-54.6107,-115.1302,173.3889,0.0
-Story3,EQY-ULS,LinStatic,Step By Step,2.0,Top,0.0,0.0,-54.6107,-126.6433,0.0,0.0
-Story3,EQY-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,0.0,-54.6107,-126.6433,173.3889,0.0
-Story3,EQY-ULS,LinStatic,Step By Step,3.0,Top,0.0,0.0,-54.6107,-103.6172,0.0,0.0
-Story3,EQY-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,0.0,-54.6107,-103.6172,173.3889,0.0
-Story2,EQX-ULS,LinStatic,Step By Step,1.0,Top,0.0,-164.2951,0.0,1312.2642,2.247e-06,-173.3889
-Story2,EQX-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,-164.2951,0.0,1312.2642,2.249e-06,-695.0259
-Story2,EQX-ULS,LinStatic,Step By Step,2.0,Top,0.0,-164.2951,0.0,1393.9484,2.476e-06,-173.3889
-Story2,EQX-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,-164.2951,0.0,1393.9484,2.478e-06,-695.0259
-Story2,EQX-ULS,LinStatic,Step By Step,3.0,Top,0.0,-164.2951,0.0,1230.5799,2.019e-06,-173.3889
-Story2,EQX-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,-164.2951,0.0,1230.5799,2.019e-06,-695.0259
-Story2,EQY-ULS,LinStatic,Step By Step,1.0,Top,0.0,0.0,-164.2951,-339.8328,173.3889,0.0
-Story2,EQY-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,0.0,-164.2951,-339.8328,695.0259,0.0
-Story2,EQY-ULS,LinStatic,Step By Step,2.0,Top,0.0,0.0,-164.2951,-374.4695,173.3889,0.0
-Story2,EQY-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,0.0,-164.2951,-374.4695,695.0259,0.0
-Story2,EQY-ULS,LinStatic,Step By Step,3.0,Top,0.0,0.0,-164.2951,-305.1961,173.3889,0.0
-Story2,EQY-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,0.0,-164.2951,-305.1961,695.0259,0.0
-Story1,EQX-ULS,LinStatic,Step By Step,1.0,Top,0.0,-240.0203,0.0,1754.0997,2.249e-06,-695.0259
-Story1,EQX-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,-240.0203,0.0,1754.0997,2.25e-06,-1457.0904
-Story1,EQX-ULS,LinStatic,Step By Step,2.0,Top,0.0,-240.0203,0.0,1882.7154,2.478e-06,-695.0259
-Story1,EQX-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,-240.0203,0.0,1882.7154,2.48e-06,-1457.0904
-Story1,EQX-ULS,LinStatic,Step By Step,3.0,Top,0.0,-240.0203,0.0,1625.4841,2.019e-06,-695.0259
-Story1,EQX-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,-240.0203,0.0,1625.4841,2.02e-06,-1457.0904
-Story1,EQY-ULS,LinStatic,Step By Step,1.0,Top,0.0,0.0,-240.0203,-493.3753,695.0259,0.0
-Story1,EQY-ULS,LinStatic,Step By Step,1.0,Bottom,0.0,0.0,-240.0203,-493.3753,1457.0904,0.0
-Story1,EQY-ULS,LinStatic,Step By Step,2.0,Top,0.0,0.0,-240.0203,-543.9764,695.0259,0.0
-Story1,EQY-ULS,LinStatic,Step By Step,2.0,Bottom,0.0,0.0,-240.0203,-543.9764,1457.0904,0.0
-Story1,EQY-ULS,LinStatic,Step By Step,3.0,Top,0.0,0.0,-240.0203,-442.7742,695.0259,0.0
-Story1,EQY-ULS,LinStatic,Step By Step,3.0,Bottom,0.0,0.0,-240.0203,-442.7742,1457.0904,0.0
+Story,OutputCase,CaseType,StepType,StepNumber,StepLabel,Location,P,VX,VY,T,MX,MY
+Story2,RSX-ULS,LinRespSpec,Max,,,Top,0.0,111.8851,0.7422,583.5741,0.0,0.0
+Story2,RSX-ULS,LinRespSpec,Max,,,Bottom,0.0,111.8851,0.7422,583.5741,2.3564,355.2351
+Story2,RSY-ULS,LinRespSpec,Max,,,Top,0.0,3.5288,114.2805,616.7606,0.0,0.0
+Story2,RSY-ULS,LinRespSpec,Max,,,Bottom,0.0,3.5288,114.2805,616.7606,362.8406,11.2039
+Story2,EQX-ULS,LinStatic,Step By Step,1.0,,Top,0.0,-113.9717,0.0,495.6717,0.0,0.0
+Story2,EQX-ULS,LinStatic,Step By Step,1.0,,Bottom,0.0,-113.9717,0.0,495.6717,0.0,-361.8602
+Story2,EQX-ULS,LinStatic,Step By Step,2.0,,Top,0.0,-113.9717,0.0,504.6536,0.0,0.0
+Story2,EQX-ULS,LinStatic,Step By Step,2.0,,Bottom,0.0,-113.9717,0.0,504.6536,0.0,-361.8602
+Story2,EQX-ULS,LinStatic,Step By Step,3.0,,Top,0.0,-113.9717,0.0,486.6898,0.0,0.0
+Story2,EQX-ULS,LinStatic,Step By Step,3.0,,Bottom,0.0,-113.9717,0.0,486.6898,0.0,-361.8602
+Story2,EQY - ULS,LinStatic,Step By Step,1.0,,Top,0.0,0.0,-113.9717,-612.4686,0.0,0.0
+Story2,EQY - ULS,LinStatic,Step By Step,1.0,,Bottom,0.0,0.0,-113.9717,-612.4686,361.8602,0.0
+Story2,EQY - ULS,LinStatic,Step By Step,2.0,,Top,0.0,0.0,-113.9717,-628.3322,0.0,0.0
+Story2,EQY - ULS,LinStatic,Step By Step,2.0,,Bottom,0.0,0.0,-113.9717,-628.3322,361.8602,0.0
+Story2,EQY - ULS,LinStatic,Step By Step,3.0,,Top,0.0,0.0,-113.9717,-596.6051,0.0,0.0
+Story2,EQY - ULS,LinStatic,Step By Step,3.0,,Bottom,0.0,0.0,-113.9717,-596.6051,361.8602,0.0
+Story1,RSX-ULS,LinRespSpec,Max,,,Top,0.0,229.5439,6.0324,1299.1243,2.3564,355.2351
+Story1,RSX-ULS,LinRespSpec,Max,,,Bottom,0.0,229.5439,6.0324,1299.1243,20.9605,1070.357
+Story1,RSY-ULS,LinRespSpec,Max,,,Top,0.0,5.9487,232.4134,1341.4235,362.8406,11.2039
+Story1,RSY-ULS,LinRespSpec,Max,,,Bottom,0.0,5.9487,232.4134,1341.4235,1086.7554,30.0346
+Story1,EQX-ULS,LinStatic,Step By Step,1.0,,Top,0.0,-230.0238,0.0,1038.5586,0.0,-361.8602
+Story1,EQX-ULS,LinStatic,Step By Step,1.0,,Bottom,0.0,-230.0238,0.0,1038.5586,0.0,-1092.1857
+Story1,EQX-ULS,LinStatic,Step By Step,2.0,,Top,0.0,-230.0238,0.0,1081.7231,0.0,-361.8602
+Story1,EQX-ULS,LinStatic,Step By Step,2.0,,Bottom,0.0,-230.0238,0.0,1081.7231,0.0,-1092.1857
+Story1,EQX-ULS,LinStatic,Step By Step,3.0,,Top,0.0,-230.0238,0.0,995.3941,0.0,-361.8602
+Story1,EQX-ULS,LinStatic,Step By Step,3.0,,Bottom,0.0,-230.0238,0.0,995.3941,0.0,-1092.1857
+Story1,EQY - ULS,LinStatic,Step By Step,1.0,,Top,0.0,0.0,-230.0238,-1309.096,361.8602,0.0
+Story1,EQY - ULS,LinStatic,Step By Step,1.0,,Bottom,0.0,0.0,-230.0238,-1309.096,1092.1857,0.0
+Story1,EQY - ULS,LinStatic,Step By Step,2.0,,Top,0.0,0.0,-230.0238,-1360.0314,361.8602,0.0
+Story1,EQY - ULS,LinStatic,Step By Step,2.0,,Bottom,0.0,0.0,-230.0238,-1360.0314,1092.1857,0.0
+Story1,EQY - ULS,LinStatic,Step By Step,3.0,,Top,0.0,0.0,-230.0238,-1258.1607,361.8602,0.0
+Story1,EQY - ULS,LinStatic,Step By Step,3.0,,Bottom,0.0,0.0,-230.0238,-1258.1607,1092.1857,0.0

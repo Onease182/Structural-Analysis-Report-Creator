@@ -15,6 +15,7 @@ set "E2K_DIR=e2k_models"
 REM Optional: exact ULS .e2k file name in E2K_DIR (leave empty = newest non-SLS .e2k there)
 set "ULS_E2K="
 set "OUT_IMG=report\SLS_Drift_Check.jpg"
+set "OUT_SCWB=report\SCWB_Biaxial_Check.docx"
 set "RMU=4"
 REM ULS seismic case names exactly as in your ETABS model (spaces around dashes are ignored)
 set "ULS_X=EQX-ULS"
@@ -33,18 +34,18 @@ if errorlevel 1 (
 )
 
 REM ---- Python packages (matplotlib etc.) ----
-%PY% -c "import matplotlib, pandas, comtypes, PIL" >nul 2>&1
+%PY% -c "import matplotlib, pandas, comtypes, PIL, docx" >nul 2>&1
 if errorlevel 1 (
     echo [SETUP] Installing missing Python packages from requirements.txt ...
     %PY% -m pip install -r requirements.txt
-    %PY% -c "import matplotlib, pandas, comtypes, PIL" >nul 2>&1
+    %PY% -c "import matplotlib, pandas, comtypes, PIL, docx" >nul 2>&1
     if errorlevel 1 (
-        echo [ERROR] Could not install the packages. Run:  %PY% -m pip install matplotlib pandas pillow comtypes
+        echo [ERROR] Could not install the packages. Run:  %PY% -m pip install matplotlib pandas pillow comtypes python-docx
         goto :fail
     )
 )
 
-for %%F in (etabs_extract_tables.py make_sls_e2k.py etabs_open_sls_model.py etabs_extract_sls_drifts.py generate_sls_drift_report.py) do (
+for %%F in (etabs_extract_tables.py make_sls_e2k.py etabs_open_sls_model.py etabs_extract_sls_drifts.py generate_sls_drift_report.py scwb_critical_joint.py) do (
     if not exist "%%F" (
         echo [ERROR] Missing script: %%F
         goto :fail
@@ -53,7 +54,7 @@ for %%F in (etabs_extract_tables.py make_sls_e2k.py etabs_open_sls_model.py etab
 
 echo.
 echo ==========================================================
-echo  STEP 1 of 4 : ULS extraction
+echo  STEP 1 of 5 : ULS extraction
 echo ==========================================================
 echo  In ETABS, open the model with ULS stiffness
 echo  (beams 0.35, columns 0.70 - Table 3-1), SAVE it,
@@ -72,7 +73,7 @@ if not exist "%ULS_DIR%\31_Joint_Drifts.csv" (
 
 echo.
 echo ==========================================================
-echo  STEP 2 of 4 : Generate the SLS .e2k from the ULS .e2k
+echo  STEP 2 of 5 : Generate the SLS .e2k from the ULS .e2k
 echo ==========================================================
 if not exist "%SLS_DIR%" mkdir "%SLS_DIR%"
 if not exist "%E2K_DIR%" mkdir "%E2K_DIR%"
@@ -107,7 +108,7 @@ if errorlevel 1 (
 
 echo.
 echo ==========================================================
-echo  STEP 3 of 4 : SLS extraction
+echo  STEP 3 of 5 : SLS extraction
 echo ==========================================================
 echo  Opening the SLS .e2k in ETABS through the API. This replaces the
 echo  model now open in ETABS, so the ULS model must already be saved.
@@ -139,7 +140,7 @@ if errorlevel 1 (
 
 echo.
 echo ==========================================================
-echo  STEP 4 of 4 : Generate the images
+echo  STEP 4 of 5 : Generate the images
 echo ==========================================================
 if not exist report mkdir report
 
@@ -155,14 +156,31 @@ if errorlevel 1 (
 
 echo.
 echo ==========================================================
-echo  DONE. Images in the report folder:
+echo  STEP 5 of 5 : Biaxial column-beam capacity check (Word)
+echo ==========================================================
+set "SCWB_ARGS=--tables "%SLS_DIR%" --uls-tables "%ULS_DIR%" --out "%OUT_SCWB%" --uls-scale %RMU% --uls-x "%ULS_X%" --uls-y "%ULS_Y%""
+if defined HEIGHT set "SCWB_ARGS=%SCWB_ARGS% --height %HEIGHT%"
+if exist report_context.json set "SCWB_ARGS=%SCWB_ARGS% --context report_context.json"
+
+%PY% scwb_critical_joint.py %SCWB_ARGS%
+if errorlevel 1 (
+    echo [ERROR] Biaxial check failed. Close the Word file if it is open and read the messages above.
+    goto :fail
+)
+
+echo.
+echo ==========================================================
+echo  DONE. Files in the report folder:
 echo    SLS_Drift_Check.jpg
 echo    Displacement_Drift_Criteria.jpg
 echo    Torsional_Irregularity_Check.jpg
+echo    CM_CR_Eccentricity.jpg
 echo    Column_Reinforcement_Details.jpg
 echo    Beam_Reinforcement_Details.jpg
 echo    Beam_Layout_Plan.jpg
 echo    Column_Layout_Plan.jpg
+echo    Beam_Column_Capacity_Biaxial.jpg
+echo    SCWB_Biaxial_Check.docx
 echo ==========================================================
 start "" "report"
 pause

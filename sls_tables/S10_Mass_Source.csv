@@ -1,8 +1,8 @@
-Name,IsDefault,IncLateral,IncVertical,LumpMass,SourceSelf,SourceAdded,SourceLoads,MoveMass,LoadPattern,Multiplier,GUID
-MsSrc1,Yes,Yes,No,Yes,No,No,Yes,No,Dead,1.0,88b0ea09-0aca-4894-aa75-e38677b36670
-MsSrc1,,,,,,,,,Live,0.3,
-MsSrc1,,,,,,,,,Stair Live,0.3,
-MsSrc1,,,,,,,,,Floor Finish,1.0,
-MsSrc1,,,,,,,,,Wall Load,1.0,
-MsSrc1,,,,,,,,,Water Tank,1.0,
-MsSrc1,,,,,,,,,Stair Dead,1.0,
+Name,IsDefault,IncLateral,IncVertical,LumpMass,SourceSelf,SourceAdded,SourceLoads,MoveMass,RatioX,RatioY,LoadPattern,Multiplier,GUID
+MsSrc1,Yes,Yes,No,Yes,No,No,Yes,No,,,Dead,1.0,21cdd880-1260-4b3e-b719-956ab7c11a93
+MsSrc1,,,,,,,,,,,Live,0.3,
+MsSrc1,,,,,,,,,,,Floor Finish,1.0,
+MsSrc1,,,,,,,,,,,Wall Load,1.0,
+MsSrc1,,,,,,,,,,,Partition Wall,1.0,
+MsSrc1,,,,,,,,,,,Water Tank,1.0,
+MsSrc1,,,,,,,,,,,Stair Dead,1.0,

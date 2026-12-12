@@ -1,0 +1,3 @@
+Name,MassSource,LoadName,Function,TransAccSF,RotAccSF,CoordSys,Angle,ModalCase,ModalCombo,RigidResp,f1,f2,RigidCombo,td,DirCombo,AbsSF,EccenRatio,OverStory,OverDiaph,OverEccen,DesignType,UserDesType,GUID,Notes
+RSX-ULS,Previous  (MsSrc1),U1,NBC Soil C,11.0923,,Global,0,Modal,CQC,No,,,,,SRSS,,0.05,,,,Program Determined,,36b6819f-6120-41ac-8540-9ff501887414,
+RSY-ULS,Previous  (MsSrc1),U2,NBC Soil C,10.9384,,Global,0,Modal,CQC,No,,,,,SRSS,,0.05,,,,Program Determined,,3d8ecd21-81a8-4a6f-b019-0ea47ddb3108,
