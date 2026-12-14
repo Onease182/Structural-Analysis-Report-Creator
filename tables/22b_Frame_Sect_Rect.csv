@@ -1,7 +1,6 @@
-Name,Material,FromFile,FileName,SectInFile,t3,t2,RigidZone,NotSizeType,NotAutoFact,NotUserSize,DesignType,AMod,A2Mod,A3Mod,JMod,I2Mod,I3Mod,MMod,WMod,Color,GUID,Notes
-Beam 250 x 430,M20,No,,,0.43,0.25,No,Auto,1,,Beam,1,1,1,1,0.35,0.35,1,1,Magenta,66692670-7985-48e3-9475-5d15d3df22b1,
-Column 355 x 355,M20,No,,,0.355,0.355,No,Auto,1,,Column,1,1,1,1,0.7,0.7,1,1,Gray8Dark,d062d464-a1a9-4153-8aa8-978b1ac72d3a,
-ConcBm,M25,No,,,0.5,0.375,No,Auto,1,,Beam,1,1,1,1,1.0,1.0,1,1,Magenta,e72d55f0-53ff-4eaf-bbed-a27de3c00829,
-ConcCol,M25,No,,,0.375,0.375,No,Auto,1,,Column,1,1,1,1,1.0,1.0,1,1,Red,3c8d01a7-4e75-4132-9406-a956ffa0b84d,
-Hidden Beam 125 x 125,M20,No,,,0.125,0.125,No,Auto,1,,Beam,1,0,0,1,0.35,0.35,1,1,Blue,8f06c21a-5682-4cbd-b16e-c15cf37d7df5,
-S. Beam 250X250,M20,No,,,0.25,0.25,No,Auto,1,,Beam,1,0,0,1,0.35,0.35,1,1,Yellow,1512d78f-8818-4fd7-bb88-15a1b1c8ce72,
+Name,Material,FromFile,t3,t2,RigidZone,NotSizeType,NotAutoFact,DesignType,AMod,A2Mod,A3Mod,JMod,I2Mod,I3Mod,MMod,WMod,Color,GUID,Notes
+Beam 250 x 400,M20,No,0.4,0.25,No,Auto,1,Beam,1,1.0,1.0,1,0.35,0.35,1,1,Yellow,3025fb02-dd72-4c94-a626-b1cfcc6b335e,
+Beam 250 x 430,M20,No,0.43,0.25,No,Auto,1,Beam,1,1.0,1.0,1,0.35,0.35,1,1,Green,81f7d9a3-5ad7-4b67-a1ce-cd13bf3b9a45,
+Column 355 x 355,M20,No,0.355,0.355,No,Auto,1,Column,1,1.0,1.0,1,0.7,0.7,1,1,Red,d8af15ba-e847-4bf3-a097-4a82a270438a,
+Hidden Beam 125 x 125,M20,No,0.125,0.125,No,Auto,1,Beam,1,0.4,0.4,1,0.35,0.35,1,1,Magenta,85b1d2c0-2fc4-4fd7-89ff-9fde6bb37844,
+S. Beam 230X230,M20,No,0.23,0.23,No,Auto,1,Beam,1,0.4,0.4,1,0.35,0.35,1,1,Cyan,848ca44f-47be-43d2-a5f7-ae80d4b869ac,

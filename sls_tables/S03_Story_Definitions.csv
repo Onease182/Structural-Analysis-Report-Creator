@@ -1,3 +1,3 @@
-Tower,Story,Height,IsMaster,SimilarTo,IsSpliced,SpliceHt,Color,GUID
-T1,Story2,3.175,No,None,No,,Yellow,9856f4ac-788e-40c0-b3c5-772ae84a5f5a
-T1,Story1,3.175,No,None,No,,Blue,00dda361-9e3c-4aea-b0bc-812729d303f0
+Tower,Story,Height,IsMaster,SimilarTo,IsSpliced,Color,GUID
+T1,Story2,3.175,No,Story1,No,Cyan,dc5bda2c-5e8d-4913-a5e8-850d68de2b7e
+T1,Story1,3.175,Yes,None,No,Magenta,dd2a2a58-b257-4066-a5d4-352049aca029

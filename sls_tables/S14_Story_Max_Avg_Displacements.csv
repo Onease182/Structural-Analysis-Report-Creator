@@ -1,13 +1,13 @@
-Story,OutputCase,CaseType,StepType,StepNumber,StepLabel,Direction,Maximum,Average,Ratio
-Story2,EQX-SLS,LinStatic,Step By Step,1,,X,0.00783,0.007543,1.038
-Story1,EQX-SLS,LinStatic,Step By Step,1,,X,0.004265,0.003969,1.075
-Story2,EQX-SLS,LinStatic,Step By Step,2,,X,0.008015,0.007629,1.051
-Story1,EQX-SLS,LinStatic,Step By Step,2,,X,0.004386,0.003978,1.103
-Story2,EQX-SLS,LinStatic,Step By Step,3,,X,0.007644,0.007457,1.025
-Story1,EQX-SLS,LinStatic,Step By Step,3,,X,0.004144,0.00396,1.047
-Story2,EQY-SLS,LinStatic,Step By Step,1,,Y,0.007365,0.00715,1.03
-Story1,EQY-SLS,LinStatic,Step By Step,1,,Y,0.003971,0.00389,1.021
-Story2,EQY-SLS,LinStatic,Step By Step,2,,Y,0.007156,0.007141,1.002
-Story1,EQY-SLS,LinStatic,Step By Step,2,,Y,0.003942,0.003884,1.015
-Story2,EQY-SLS,LinStatic,Step By Step,3,,Y,0.007603,0.007159,1.062
-Story1,EQY-SLS,LinStatic,Step By Step,3,,Y,0.004117,0.003897,1.057
+Story,OutputCase,CaseType,StepType,StepNumber,Direction,Maximum,Average,Ratio
+Story2,EQX-SLS,LinStatic,Step By Step,1,X,0.01187,0.011587,1.024
+Story1,EQX-SLS,LinStatic,Step By Step,1,X,0.006025,0.005878,1.025
+Story2,EQX-SLS,LinStatic,Step By Step,2,X,0.012162,0.01159,1.049
+Story1,EQX-SLS,LinStatic,Step By Step,2,X,0.006169,0.00588,1.049
+Story2,EQX-SLS,LinStatic,Step By Step,3,X,0.012721,0.011583,1.098
+Story1,EQX-SLS,LinStatic,Step By Step,3,X,0.00646,0.005876,1.099
+Story2,EQY-SLS,LinStatic,Step By Step,1,Y,0.01381,0.013151,1.05
+Story1,EQY-SLS,LinStatic,Step By Step,1,Y,0.006736,0.006469,1.041
+Story2,EQY-SLS,LinStatic,Step By Step,2,Y,0.014236,0.013162,1.082
+Story1,EQY-SLS,LinStatic,Step By Step,2,Y,0.006954,0.006475,1.074
+Story2,EQY-SLS,LinStatic,Step By Step,3,Y,0.013383,0.013139,1.019
+Story1,EQY-SLS,LinStatic,Step By Step,3,Y,0.006518,0.006463,1.009

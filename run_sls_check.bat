@@ -16,6 +16,8 @@ REM Optional: exact ULS .e2k file name in E2K_DIR (leave empty = newest non-SLS 
 set "ULS_E2K="
 set "OUT_IMG=report\SLS_Drift_Check.jpg"
 set "OUT_SCWB=report\SCWB_Biaxial_Check.docx"
+REM Image of the critical-joint hand calculation (X and Y)
+set "OUT_SCWB_IMG=report\SCWB_Critical_Joint_Hand_Calc.jpg"
 set "RMU=4"
 REM ULS seismic case names exactly as in your ETABS model (spaces around dashes are ignored)
 set "ULS_X=EQX-ULS"
@@ -156,9 +158,9 @@ if errorlevel 1 (
 
 echo.
 echo ==========================================================
-echo  STEP 5 of 5 : Biaxial column-beam capacity check (Word)
+echo  STEP 5 of 5 : Biaxial column-beam capacity check (Word + hand-calc JPG)
 echo ==========================================================
-set "SCWB_ARGS=--tables "%SLS_DIR%" --uls-tables "%ULS_DIR%" --out "%OUT_SCWB%" --uls-scale %RMU% --uls-x "%ULS_X%" --uls-y "%ULS_Y%""
+set "SCWB_ARGS=--tables "%SLS_DIR%" --uls-tables "%ULS_DIR%" --out "%OUT_SCWB%" --img "%OUT_SCWB_IMG%" --uls-scale %RMU% --uls-x "%ULS_X%" --uls-y "%ULS_Y%""
 if defined HEIGHT set "SCWB_ARGS=%SCWB_ARGS% --height %HEIGHT%"
 if exist report_context.json set "SCWB_ARGS=%SCWB_ARGS% --context report_context.json"
 
@@ -181,6 +183,7 @@ echo    Beam_Layout_Plan.jpg
 echo    Column_Layout_Plan.jpg
 echo    Beam_Column_Capacity_Biaxial.jpg
 echo    SCWB_Biaxial_Check.docx
+echo    SCWB_Critical_Joint_Hand_Calc.jpg
 echo ==========================================================
 start "" "report"
 pause

@@ -2,9 +2,12 @@
 
 Every non-roof joint must satisfy  sum(Mc) >= required x sum(Mb)  in BOTH global X and Y.
 The Word file holds the X/Y table of all joints and the hand calculation, in both directions,
-of the most critical joint. X and Y are checked separately (not a simultaneous Mx-My interaction).
+of the most critical joint. The same hand calculation is also written as a JPG next to the
+Word file (<out stem>_Hand_Calc.jpg). X and Y are checked separately (not a simultaneous
+Mx-My interaction).
 
     python scwb_critical_joint.py --tables sls_tables --uls-tables tables --out report/SCWB_Biaxial_Check.docx
+Optional: --img report/my_name.jpg  to choose the image file name.
 Any other option is passed on to generate_sls_drift_report.py.
 """
 from __future__ import annotations
@@ -12,6 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 import generate_sls_drift_report as g
@@ -167,10 +171,112 @@ def biaxial_joints(cfg, uls_dir, colres, beamres):
     return ordered, content["required"]
 
 
-def write_docx(path, cfg, uls_dir, colres, beamres) -> dict:
+# ---------------------------------------------------------------------------------------------
+# Content is collected once as simple blocks, then rendered to Word and to a JPG.
+# ---------------------------------------------------------------------------------------------
+class Blocks:
+    def __init__(self):
+        self.items = []
+
+    def heading(self, text, level):
+        self.items.append(dict(k="h", text=text, level=level))
+
+    def para(self, text, bold=False, bullet=False):
+        self.items.append(dict(k="p", text=text, bold=bold, bullet=bullet))
+
+    def table(self, rows):
+        self.items.append(dict(k="t", rows=[[str(v) for v in r] for r in rows]))
+
+
+def render_docx(blocks, path):
     from docx import Document
     from docx.shared import Cm, Pt
 
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
+    sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = Cm(2.0)
+    doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(11)
+    for b in blocks:
+        if b["k"] == "h":
+            doc.add_heading(b["text"], level=b["level"])
+        elif b["k"] == "p":
+            p = doc.add_paragraph(b["text"], style="List Bullet" if b["bullet"] else None)
+            if b["bold"]:
+                p.runs[0].bold = True
+        else:
+            rows = b["rows"]
+            t = doc.add_table(rows=len(rows), cols=len(rows[0]))
+            t.style = "Table Grid"
+            for i, row in enumerate(rows):
+                for k, v in enumerate(row):
+                    run = t.cell(i, k).paragraphs[0].add_run(v)
+                    run.font.size, run.bold = Pt(9), i == 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def render_image(blocks, path, width_in=11.0, dpi=150):
+    """Draw the blocks top to bottom on one tall white page and save it as JPG."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
+    margin, row_h, line_h, wrap_at = 0.5, 0.27, 0.21, 130
+    head_pt = {1: 15, 2: 12.5, 3: 10.5}
+    items = []
+    for b in blocks:
+        if b["k"] == "h":
+            pt = head_pt.get(b["level"], 10.5)
+            items.append((b, [], 0.16 + pt / 72 * 1.5))
+        elif b["k"] == "p":
+            lines = textwrap.wrap(("\u2022 " if b["bullet"] else "") + b["text"], wrap_at) or [""]
+            items.append((b, lines, 0.10 + line_h * len(lines)))
+        else:
+            items.append((b, [], row_h * len(b["rows"]) + 0.14))
+    total = sum(h for *_, h in items) + 2 * margin
+
+    fig = plt.figure(figsize=(width_in, total), dpi=dpi, facecolor="white")
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, width_in)
+    ax.set_ylim(0, total)
+    ax.axis("off")
+
+    y = total - margin
+    for b, lines, h in items:
+        if b["k"] == "h":
+            ax.text(margin, y - 0.08, b["text"], fontsize=head_pt.get(b["level"], 10.5), fontweight="bold",
+                    va="top", ha="left")
+        elif b["k"] == "p":
+            for i, ln in enumerate(lines):
+                ax.text(margin + (0.15 if b["bullet"] else 0), y - 0.05 - i * line_h, ln, fontsize=9.5,
+                        fontweight="bold" if b["bold"] else "normal", va="top", ha="left")
+        else:
+            rows = b["rows"]
+            ncol = len(rows[0])
+            avail = width_in - 2 * margin
+            natural = [max(len(r[k]) for r in rows) * 0.075 + 0.2 for k in range(ncol)]
+            scale = avail / sum(natural)
+            widths = [w * scale for w in natural]
+            fs = 8.5 if scale >= 1 else max(5.5, 8.5 * scale)
+            top = y - 0.07
+            for i, r in enumerate(rows):
+                x = margin
+                for k, v in enumerate(r):
+                    ax.add_patch(Rectangle((x, top - (i + 1) * row_h), widths[k], row_h, fill=(i == 0),
+                                           facecolor="#e6e6e6", edgecolor="#555555", linewidth=0.6))
+                    ax.text(x + widths[k] / 2, top - (i + 0.5) * row_h, v, fontsize=fs, ha="center", va="center",
+                            fontweight="bold" if i == 0 else "normal")
+                    x += widths[k]
+        y -= h
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(str(path), dpi=dpi, format="jpg", facecolor="white", pil_kwargs={"quality": 92})
+    plt.close(fig)
+
+
+def write_outputs(path, img_path, cfg, uls_dir, colres, beamres) -> dict:
     joints, req = biaxial_joints(cfg, uls_dir, colres, beamres)
     passes = lambda d: all(r["ratio"] >= req - 1e-9 for r in d.values())
     n_fail = sum(not passes(d) for d in joints)
@@ -179,44 +285,35 @@ def write_docx(path, cfg, uls_dir, colres, beamres) -> dict:
     joint, fck, fy = first["joint"], float(cfg.fck), float(cfg.fy_long)
     beams, cols = joint_members(cfg, uls_dir, colres, beamres, joint)
 
-    doc = Document()
-    sec = doc.sections[0]
-    sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
-    sec.left_margin = sec.right_margin = sec.top_margin = sec.bottom_margin = Cm(2.0)
-    doc.styles["Normal"].font.name, doc.styles["Normal"].font.size = "Calibri", Pt(11)
+    B = Blocks()
+    B.heading("Biaxial column\u2013beam moment capacity check", 1)
+    B.para(f"NBC 105:2025 Annex A cl. 4.4.4: \u03a3Mc \u2265 {req:g} \u03a3Mb in both global X and Y (roof joints waived).")
+    B.para(f"Result: {len(joints)} joints checked, {n_fail} not OK.", bold=True)
 
-    def table(rows):
-        t = doc.add_table(rows=len(rows), cols=len(rows[0]))
-        t.style = "Table Grid"
-        for i, row in enumerate(rows):
-            for k, v in enumerate(row):
-                run = t.cell(i, k).paragraphs[0].add_run(str(v))
-                run.font.size, run.bold = Pt(9), i == 0
-
-    doc.add_heading("Biaxial column\u2013beam moment capacity check", level=1)
-    doc.add_paragraph(f"NBC 105:2025 Annex A cl. 4.4.4: \u03a3Mc \u2265 {req:g} \u03a3Mb in both global X and Y (roof joints waived).")
-    doc.add_paragraph(f"Result: {len(joints)} joints checked, {n_fail} not OK.").runs[0].bold = True
-
-    doc.add_heading("1  All joints", level=2)
+    # the all-joints table is Word-only (the generator's Beam_Column_Capacity_Biaxial.jpg already shows it)
+    word_only = Blocks()
+    word_only.heading("1  All joints", 2)
     rows = [["Column", "Level", "Joint", "Ratio X", "Ratio Y", "Status"]]
     for d in sorted(joints, key=lambda d: (g.nat_key(str(next(iter(d.values()))["story"])), g.nat_key(str(next(iter(d.values()))["col"])))):
         r = next(iter(d.values()))
         rows.append([r["col"], r["story"], r["joint"], *[f"{d[a]['ratio']:.2f}" if a in d else "no beam" for a in "XY"],
                      "OK" if passes(d) else "NOT OK"])
-    table(rows)
+    word_only.table(rows)
+    B.items.extend(word_only.items)
 
-    doc.add_heading(f"2  Most critical joint: {joint}, column {first['col']}, {first['story']}", level=2)
+    crit = Blocks()
+    crit.heading(f"2  Most critical joint: {joint}, column {first['col']}, {first['story']}", 2)
     rows = [["Column", "Size X \u00d7 Y (mm)", "Bars", "P (kN)", "Combination"]]
     for c in cols:
         rows.append([f"{c['label']} \u00b7 {c['story']} ({c['tag']})", f"{c['dims'][0]:.0f} \u00d7 {c['dims'][1]:.0f}",
                      bars_txt(c["sel"]), f"{c['p']:.1f}", c["combo"] or "-"])
-    table(rows)
+    crit.table(rows)
 
     for n, dn in enumerate((a for a in "XY" if a in gov), 3):
         res = gov[dn]
-        doc.add_heading(f"{n}  {dn}-direction", level=2)
+        crit.heading(f"{n}  {dn}-direction", 2)
 
-        doc.add_heading("Beam moments of resistance Mb", level=3)
+        crit.heading("Beam moments of resistance Mb", 3)
         rows = [["Beam", "Sense", "Ast / Asc (mm\u00b2)", "xu (mm)", "fst / fsc (MPa)", "Cc / Cs (kN)", "Mb (kN\u00b7m)"]]
         for e in beams[dn]:
             sel = e["sel"]
@@ -226,9 +323,9 @@ def write_docx(path, cfg, uls_dir, colres, beamres) -> dict:
                 c = beam_detail(e["b"], e["D"], cfg.beam_cover, ast, asc, fck, fy)
                 rows.append([f"{e['label']} {e['b']:.0f}\u00d7{e['D']:.0f}", sense, f"{ast:.0f} / {asc:.0f}", f"{c['xu']:.1f}",
                              f"{c['ft']:.0f} / {c['fsc']:.0f}", f"{c['cc']:.1f} / {c['cs']:.1f}", f"{c['m']:.2f}"])
-        table(rows)
-        doc.add_paragraph(f"Mb = Cc (d \u2212 0.416 xu) + Cs (d \u2212 d\u2032), d\u2032 = {cfg.beam_cover:g} mm.  "
-                          f"\u03a3Mb = {res['mb_txt']} = {res['sum_mb']:.2f} kN\u00b7m")
+        crit.table(rows)
+        crit.para(f"Mb = Cc (d \u2212 0.416 xu) + Cs (d \u2212 d\u2032), d\u2032 = {cfg.beam_cover:g} mm.  "
+                  f"\u03a3Mb = {res['mb_txt']} = {res['sum_mb']:.2f} kN\u00b7m")
 
         sum_mc = 0.0
         for c in cols:
@@ -237,7 +334,7 @@ def write_docx(path, cfg, uls_dir, colres, beamres) -> dict:
             bars = g.column_bar_rows(width, depth, c["sel"], cfg.col_cover, c["tie"])
             det = column_detail(width, depth, bars, fck, fy, c["p"])
             sum_mc += det["mc"]
-            doc.add_heading(f"Column {c['tag']}: width {width:.0f}, depth {depth:.0f} mm, P = {c['p']:.1f} kN, c = {det['c']:.1f} mm", level=3)
+            crit.heading(f"Column {c['tag']}: width {width:.0f}, depth {depth:.0f} mm, P = {c['p']:.1f} kN, c = {det['c']:.1f} mm", 3)
             rows = [["Bar row", "y (mm)", "Strain", "fs (MPa)", "F (kN)", "Arm (mm)", "M (kN\u00b7m)"]]
             for r in det["rows"]:
                 rows.append([f"{r['n']} bars", f"{r['y']:.1f}", f"{r['eps']:+.5f}", f"{r['fs']:+.1f}",
@@ -245,26 +342,31 @@ def write_docx(path, cfg, uls_dir, colres, beamres) -> dict:
             k = det["conc"]
             rows.append(["Concrete", "-", "-", "-", f"{k['F']:+.1f}", f"{k['arm']:+.1f}", f"{k['M']:+.2f}"])
             rows.append(["Total", "", "", "", f"{det['sum_f']:+.1f}", "", f"{det['mc']:.2f}"])
-            table(rows)
+            crit.table(rows)
 
         assert abs(sum_mc - res["sum_mc"]) < 0.05, f"{dn}: sum(Mc) {sum_mc:.2f} differs from table {res['sum_mc']:.2f}"
         ok = res["ratio"] >= req - 1e-9
-        doc.add_paragraph(f"\u03a3Mc = {sum_mc:.2f} kN\u00b7m,  {req:g} \u03a3Mb = {req * res['sum_mb']:.2f} kN\u00b7m,  "
-                          f"ratio = {res['ratio']:.3f}  \u2192  {'OK' if ok else 'NOT OK'}").runs[0].bold = True
+        crit.para(f"\u03a3Mc = {sum_mc:.2f} kN\u00b7m,  {req:g} \u03a3Mb = {req * res['sum_mb']:.2f} kN\u00b7m,  "
+                  f"ratio = {res['ratio']:.3f}  \u2192  {'OK' if ok else 'NOT OK'}", bold=True)
 
-    doc.add_heading("Basis and limitations", level=2)
+    crit.heading("Basis and limitations", 2)
     for note in (
         "Provided bars; 0.446 fck, 0.87 fy, ultimate strain 0.0035 (IS 456 basis). P from the PMM table used by the report generator"
         + (" (set to zero)." if cfg.scwb_axial == "zero" else " (largest compression at each column end)."),
         "Slab flange and slab bars are neglected in Mb, so the ratio is on the unconservative side.",
         "X and Y are checked separately, each with the full uniaxial Mc. Simultaneous Mx\u2013My interaction is not checked.",
     ):
-        doc.add_paragraph(note, style="List Bullet")
+        crit.para(note, bullet=True)
+
+    head = B.items[:3]          # title + result lines; the all-joints table stays Word-only
+    all_blocks = B.items + crit.items
+    image_blocks = head + crit.items
 
     path = Path(path).with_suffix(".docx")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    doc.save(str(path))
-    return dict(joints=len(joints), not_ok=n_fail, critical_joint=joint, path=str(path))
+    render_docx(all_blocks, path)
+    img_path = Path(img_path)
+    render_image(image_blocks, img_path)
+    return dict(joints=len(joints), not_ok=n_fail, critical_joint=joint, path=str(path), image=str(img_path))
 
 
 def main():
@@ -272,7 +374,10 @@ def main():
     ap.add_argument("--tables", default="sls_tables")
     ap.add_argument("--uls-tables", default="tables")
     ap.add_argument("--out", default="report/SCWB_Biaxial_Check.docx")
+    ap.add_argument("--img", default=None, help="JPG of the critical-joint hand calculation "
+                                                "(default: <out stem>_Hand_Calc.jpg next to --out)")
     a, rest = ap.parse_known_args()
+    img = a.img or str(Path(a.out).with_name(Path(a.out).stem + "_Hand_Calc.jpg"))
 
     store, orig = {}, g.scwb_panel
 
@@ -288,7 +393,7 @@ def main():
         g.main()
     if not store or store["colres"] is None or store["beamres"] is None:
         sys.exit("[ERROR] Column and beam reinforcement are both needed for the biaxial check.")
-    print(write_docx(a.out, **store))
+    print(write_outputs(a.out, img, **store))
 
 
 if __name__ == "__main__":

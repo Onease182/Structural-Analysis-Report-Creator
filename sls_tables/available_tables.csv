@@ -56,7 +56,6 @@ Frame Loads Assignments - Open Structure Wind Parameters
 Frame Section Property Definitions - Concrete Beam Reinforcing
 Frame Section Property Definitions - Concrete Column Reinforcing
 Frame Section Property Definitions - Concrete Rectangular
-Frame Section Property Definitions - Steel I/Wide Flange
 Frame Section Property Definitions - Summary
 Functions - Response Spectrum - User Defined
 Functions - Time History - User Defined
@@ -108,6 +107,8 @@ Modal Load Participation Ratios
 Modal Participating Mass Ratios
 Modal Participation Factors
 Modal Periods And Frequencies
+Null Area Bays
+Null Area Object Connectivity
 Objects and Elements - Areas
 Objects and Elements - Frames
 Objects and Elements - Joints

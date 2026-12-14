@@ -1,19 +1,19 @@
-Story,OutputCase,CaseType,StepType,StepNumber,StepLabel,Direction,Drift,Drift/,Label,X,Y,Z
-Story2,RSX-ULS,LinRespSpec,Max,,,X,0.001914,,9,10.0838,8.7884,6.35
-Story2,RSX-ULS,LinRespSpec,Max,,,Y,0.000454,,11,0.0,8.128,6.35
-Story2,RSY-ULS,LinRespSpec,Max,,,Y,0.001757,,11,0.0,8.128,6.35
-Story2,EQX-ULS,LinStatic,Step By Step,1.0,,X,0.001721,,9,10.0838,8.7884,6.35
-Story2,EQX-ULS,LinStatic,Step By Step,2.0,,X,0.001752,,9,10.0838,8.7884,6.35
-Story2,EQX-ULS,LinStatic,Step By Step,3.0,,X,0.001689,,9,10.0838,8.7884,6.35
-Story2,EQY - ULS,LinStatic,Step By Step,1.0,,Y,0.00164,,11,0.0,8.128,6.35
-Story2,EQY - ULS,LinStatic,Step By Step,2.0,,Y,0.001585,,11,0.0,8.128,6.35
-Story2,EQY - ULS,LinStatic,Step By Step,3.0,,Y,0.001694,,11,0.0,8.128,6.35
-Story1,RSX-ULS,LinRespSpec,Max,,,X,0.002212,,9,10.0838,8.7884,3.175
-Story1,RSX-ULS,LinRespSpec,Max,,,Y,0.000518,,4,10.0838,3.683,3.175
-Story1,RSY-ULS,LinRespSpec,Max,,,Y,0.001933,,7,1.0668,8.128,3.175
-Story1,EQX-ULS,LinStatic,Step By Step,1.0,,X,0.001931,,9,10.0838,8.7884,3.175
-Story1,EQX-ULS,LinStatic,Step By Step,2.0,,X,0.001984,,9,10.0838,8.7884,3.175
-Story1,EQX-ULS,LinStatic,Step By Step,3.0,,X,0.001877,,9,10.0838,8.7884,3.175
-Story1,EQY - ULS,LinStatic,Step By Step,1.0,,Y,0.001792,,7,1.0668,8.128,3.175
-Story1,EQY - ULS,LinStatic,Step By Step,2.0,,Y,0.001776,,9,10.0838,8.7884,3.175
-Story1,EQY - ULS,LinStatic,Step By Step,3.0,,Y,0.001857,,7,1.0668,8.128,3.175
+Story,OutputCase,CaseType,StepType,StepNumber,Direction,Drift,Label,X,Y,Z
+Story2,RSX-ULS,LinRespSpec,Max,,X,0.003097,31,8.5018,0.0,6.35
+Story2,RSY-ULS,LinRespSpec,Max,,X,0.000965,24,4.9784,13.3604,6.35
+Story2,RSY-ULS,LinRespSpec,Max,,Y,0.00378,31,8.5018,0.0,6.35
+Story2,EQX-ULS,LinStatic,Step By Step,1.0,X,0.002753,31,8.5018,0.0,6.35
+Story2,EQX-ULS,LinStatic,Step By Step,2.0,X,0.002867,24,4.9784,13.3604,6.35
+Story2,EQX-ULS,LinStatic,Step By Step,3.0,X,0.002989,31,8.5018,0.0,6.35
+Story2,EQY-ULS,LinStatic,Step By Step,1.0,Y,0.003429,31,8.5018,0.0,6.35
+Story2,EQY-ULS,LinStatic,Step By Step,2.0,Y,0.003537,31,8.5018,0.0,6.35
+Story2,EQY-ULS,LinStatic,Step By Step,3.0,Y,0.00332,31,8.5018,0.0,6.35
+Story1,RSX-ULS,LinRespSpec,Max,,X,0.002971,9,8.0518,1.1176,3.175
+Story1,RSY-ULS,LinRespSpec,Max,,X,0.00069,12,8.0518,11.6586,3.175
+Story1,RSY-ULS,LinRespSpec,Max,,Y,0.003375,9,8.0518,1.1176,3.175
+Story1,EQX-ULS,LinStatic,Step By Step,1.0,X,0.002697,9,8.0518,1.1176,3.175
+Story1,EQX-ULS,LinStatic,Step By Step,2.0,X,0.002783,12,8.0518,11.6586,3.175
+Story1,EQX-ULS,LinStatic,Step By Step,3.0,X,0.00289,9,8.0518,1.1176,3.175
+Story1,EQY-ULS,LinStatic,Step By Step,1.0,Y,0.003092,9,8.0518,1.1176,3.175
+Story1,EQY-ULS,LinStatic,Step By Step,2.0,Y,0.003189,9,8.0518,1.1176,3.175
+Story1,EQY-ULS,LinStatic,Step By Step,3.0,Y,0.002995,9,8.0518,1.1176,3.175
