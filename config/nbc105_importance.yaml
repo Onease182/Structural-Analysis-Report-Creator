@@ -1,0 +1,9 @@
+# Importance factor I by importance class (NBC 105:2025 cl. 4.1.5, codes.clauses.importance_factor).
+# Only classes whose factor is stated in config with a source are listed; any other class gives
+# seismic.importance_factor_i = UNRESOLVED (never a default). The sample report's fixed text states one class.
+clause_key: codes.clauses.importance_factor
+classes:
+  Ordinary Structures:
+    value: 1.0
+    source: "sample report Table 12: 'Structural Types = Ordinary Structures', 'Importance Factor = 1'"
+    needs_engineer_review: false

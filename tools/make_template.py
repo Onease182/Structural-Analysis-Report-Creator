@@ -972,10 +972,14 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         (16, 11, 1): "table.design.beam_permissible_ld",
         (16, 12, 1): "table.design.beam_provided_ld",
         (16, 13, 1): "table.design.beam_check_result",
-        # T6 (Load assessment) — specific cell with story height
-        (6, 11, 1): "building.story_height_m",
         # T15 removed → image placeholder (no cell map needed)
     }
+
+    # T6 (Load assessment, TASKS T2): every value cell reads the workbook-driven context
+    # (src/input_workbook.py load_assessment); cell positions are in config/load_assessment.yaml.
+    _la = yaml.safe_load((ROOT / "config" / "load_assessment.yaml").read_text(encoding="utf-8"))
+    for _field, (_row, _col) in _la["template_cells"].items():
+        TABLE_CELL_MAP[(_la["template_table_index"], _row, _col)] = f"table.loads.load_assessment.{_field}"
 
     # Cell suffixes: fixed text appended after the placeholder in specific cells
     CELL_SUFFIXES: dict[tuple[int, int, int], str] = {

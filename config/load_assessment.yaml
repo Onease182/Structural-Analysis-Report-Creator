@@ -1,0 +1,54 @@
+# Load-assessment table (template table T6, sample Table 6), TASKS T2/T6.
+# Constants below are the sample's own fixed text (row labels); the inputs come from the workbook
+# (config/workbook_inputs.yaml) and the geometry from the ETABS model. Formulas reproduce the sample's arithmetic
+# and are flagged for engineer review where the sample states no formula.
+fixed_text:
+  wall_thicknesses_mm: {wall_350: 350, wall_250: 250, wall_125: 125}   # row labels "For 350/250/125 mm wall"
+  opening_deduction_pct: 30                                            # row labels "Deduct 30% for opening ..."
+formulas:
+  avg_unit_weight: "(plaster + brick) / 2"
+  clear_height: "storey height - beam depth"
+  wall_load: "t x clear height x avg unit weight"
+  rat_trap_load: "rat_trap_bond_factor x 250 mm wall load"
+  parapet_load: "parapet thickness x parapet height x avg unit weight"
+  deduct_250: "(1 - opening%) x rat-trap 250 mm wall load"   # sample: 7.2 = 0.7 x 10.3 (needs engineer review)
+  deduct_125: "(1 - opening%) x 125 mm wall load"            # sample: 4.8 = 0.7 x 6.9
+  finish_layer: "unit weight x thickness"
+needs_engineer_review:
+  - "deduct_250 applies the opening deduction to the rat-trap bond wall, as the sample's numbers do (7.2 = 0.7 x 10.3), although the row label says '250 mm wall'."
+  - "Beam depth for the clear height is the depth of the ETABS beam section; the sample prints 0.380 m while the model's beam section is deeper."
+
+# Template table T6 cell (row, grid column) of every field; read by tools/make_template.py (placeholders) and
+# tools/roundtrip.py (sample values for the format round-trip).
+template_table_index: 6
+template_cells:
+  plaster_uw: [3, 1]
+  brick_uw: [4, 1]
+  avg_uw: [5, 1]
+  shutter_uw: [8, 1]
+  shutter_line: [9, 1]
+  floor_height: [11, 1]
+  beam_depth: [12, 1]
+  clear_height: [13, 1]
+  parapet_height: [14, 1]
+  wall_350: [17, 3]
+  wall_250: [18, 3]
+  wall_250_rat_trap: [19, 3]
+  wall_125: [20, 3]
+  parapet: [21, 3]
+  deduct_250: [22, 3]
+  deduct_125: [23, 3]
+  mortar_uw: [27, 1]
+  mortar_t: [27, 3]
+  mortar_load: [27, 4]
+  tile_uw: [28, 1]
+  tile_t: [28, 3]
+  tile_load: [28, 4]
+  roof_live: [31, 4]
+  stair_step: [34, 1]
+  stair_rcc_uw: [34, 2]
+  stair_dl_udl: [34, 3]
+  stair_dl_line: [34, 4]
+  stair_ll: [35, 3]
+  stair_ll_line: [35, 4]
+  water_tank: [37, 1]

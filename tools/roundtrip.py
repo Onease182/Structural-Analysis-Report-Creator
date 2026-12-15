@@ -116,6 +116,11 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
             _set(key, InlineImage(tpl, str(dummy_png)))
         elif etype == "bool":
             _set(key, True)
+        elif key == "table.loads.load_assessment":
+            # Cell-placeholder table T6: the sample's own cell values at the positions in config/load_assessment.yaml
+            la = yaml.safe_load((ROOT / "config" / "load_assessment.yaml").read_text(encoding="utf-8"))
+            sample_rows = sample_tables[la["template_table_index"]]
+            _set(key, {field: sample_rows[r][c] for field, (r, c) in la["template_cells"].items()})
         elif etype == "table":
             # Check if it's a loop table
             for tbl_idx, (ctx_key, cols, hdr, n_footers) in loop_tables.items():

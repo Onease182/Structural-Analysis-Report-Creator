@@ -1,6 +1,6 @@
 # Template Replacement Log
 
-Total replacements: **141**.
+Total replacements: **170**.
 
 | # | Location | Old text (preview) | Placeholder |
 |---|----------|-------------------|-------------|
@@ -132,16 +132,45 @@ Total replacements: **141**.
 | 126 | table T16 cell (11,1) | 43.7 | `{{ table.design.beam_permissible_ld }}` |
 | 127 | table T16 cell (12,1) | 10.61 | `{{ table.design.beam_provided_ld }}` |
 | 128 | table T16 cell (13,1) | 10.61 < 43.7, OK | `{{ table.design.beam_check_result }}` |
-| 129 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
-| 130 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
-| 131 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
-| 132 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
-| 133 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
-| 134 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
-| 135 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
-| 136 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 137 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
-| 138 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
-| 139 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 140 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
-| 141 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |
+| 129 | table T6 cell (3,1) | 20.400 | `{{ table.loads.load_assessment.plaster_uw }}` |
+| 130 | table T6 cell (4,1) | 18.850 | `{{ table.loads.load_assessment.brick_uw }}` |
+| 131 | table T6 cell (5,1) | 19.625 | `{{ table.loads.load_assessment.avg_uw }}` |
+| 132 | table T6 cell (8,1) | 75.5 | `{{ table.loads.load_assessment.shutter_uw }}` |
+| 133 | table T6 cell (9,1) | 2.63 | `{{ table.loads.load_assessment.shutter_line }}` |
+| 134 | table T6 cell (12,1) | 0.380 | `{{ table.loads.load_assessment.beam_depth }}` |
+| 135 | table T6 cell (13,1) | 2.795 | `{{ table.loads.load_assessment.clear_height }}` |
+| 136 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
+| 137 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
+| 138 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
+| 139 | table T6 cell (19,3) | 10.3 | `{{ table.loads.load_assessment.wall_250_rat_trap }}` |
+| 140 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
+| 141 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
+| 142 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
+| 143 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
+| 144 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
+| 145 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
+| 146 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
+| 147 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
+| 148 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
+| 149 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
+| 150 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
+| 151 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
+| 152 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
+| 153 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
+| 154 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
+| 155 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
+| 156 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
+| 157 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
+| 158 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
+| 159 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
+| 160 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
+| 161 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
+| 162 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
+| 163 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
+| 164 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
+| 165 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 166 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
+| 167 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
+| 168 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 169 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
+| 170 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |

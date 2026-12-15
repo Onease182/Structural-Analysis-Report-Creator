@@ -243,25 +243,57 @@ class ContextBuilder:
         if not path.exists():
             self._unresolved(f"input workbook not found: {self._repo_path(path)}")
             return
-        try:
-            from src.input_workbook import InputWorkbook
-            data, missing = InputWorkbook().read(path)
-            for key, value in data.items():
-                if isinstance(value, dict):
-                    for sub, item in value.items():
-                        self._set(f"{key}.{sub}", item, "excel")
-                else:
-                    self._set(key, value, "excel")
-            t6 = InputWorkbook().build_t6_load_assessment(data)
-            self._set("table.loads.load_assessment", t6,
-                      "computed: src/input_workbook.py", "workbook inputs",
-                      "code-built 39x6 table; arithmetic from confirmed inputs")
-            for item in missing:
-                self._excel_missing[item["key"]] = (f"workbook inputs/Project_Input.xlsx sheet '{item['sheet']}' row "
-                                                    f"{item['row']} is {item.get('reason') or 'empty'}")
-                self._unresolved(f"missing Excel input: {item['sheet']} row {item['row']} key {item['key']}")
-        except Exception as exc:
-            self._unresolved(f"error reading Excel {path}: {exc}")
+        from src.input_workbook import InputWorkbook
+        data, problems = InputWorkbook().read(path)  # a corrupt workbook raises: no silent fallback
+        self._excel_inputs = data
+        for key, value in data.items():
+            if isinstance(value, dict):
+                for sub, item in value.items():
+                    self._set(f"{key}.{sub}", item, f"excel:{self._repo_path(path)}")
+            else:
+                self._set(key, value, f"excel:{self._repo_path(path)}")
+        for item in problems:
+            self._excel_missing[item["key"]] = (f"workbook {self._repo_path(path)} sheet '{item['sheet']}' row "
+                                                f"{item['row']}: {item.get('reason') or 'empty'}")
+            self._unresolved(f"Excel input: {item['sheet']} row {item['row']} key {item['key']}: {item.get('reason') or 'empty'}")
+
+    def _derive_from_inputs(self) -> None:
+        """Values derived from workbook inputs plus config/ETABS geometry (TASKS T2)."""
+        # Importance factor I from the importance class (config/nbc105_importance.yaml).
+        cls = self._get("seismic.structural_type")
+        table = self._load_yaml(ROOT / "config" / "nbc105_importance.yaml").get("classes") or {}
+        if cls is not None:
+            entry = table.get(str(cls))
+            if entry is None:
+                self._unresolve_key("seismic.importance_factor_i",
+                                    f"importance class {cls!r} has no factor in config/nbc105_importance.yaml")
+            else:
+                self._set("seismic.importance_factor_i", float(entry["value"]), "config:config/nbc105_importance.yaml",
+                          f"classes.{cls}.value", str(entry.get("source", "")))
+        thickness = self._get("staircase.waist_slab_thickness_mm")
+        if thickness is not None:
+            self._set("table.elements.stair_desc", f"{float(thickness):g} mm", "computed: workbook staircase.waist_slab_thickness_mm")
+        support = self._get("design.beam_support_default")
+        if support is not None:
+            self._set("table.design.beam_boundary", support, "computed: workbook design.beam_support_default",
+                      "Design Inputs", "default support type; per-beam choice in TASKS T5")
+        # Load-assessment table (template T6): workbook inputs + storey height + depth of the named beam section.
+        from src.input_workbook import load_assessment
+        storey = self._get("building.story_height_m")
+        section = self._get("loads.wall_beam_section")
+        depth = None
+        if section is not None:
+            rows = [r for r in self._csv_rows.get("22b_Frame_Sect_Rect.csv", []) if r.get("Name") == section]
+            if len(rows) == 1 and self._number(rows[0], "t3") is not None:
+                depth = self._number(rows[0], "t3")
+            else:
+                self.conflicts.append(f"loads.wall_beam_section {section!r}: not exactly one row with t3 in "
+                                      "tables/22b_Frame_Sect_Rect.csv; beam depth UNRESOLVED in the load table")
+        values = load_assessment(getattr(self, "_excel_inputs", {}), float(storey) if storey is not None else None, depth)
+        self._set("table.loads.load_assessment", values,
+                  "computed: src/input_workbook.py load_assessment + config/load_assessment.yaml",
+                  "workbook loads.*/staircase.*, building.story_height_m, 22b_Frame_Sect_Rect.csv t3",
+                  f"beam section {section!r}")
 
     def _read_e2k(self, path: Path) -> None:
         try:
@@ -695,6 +727,7 @@ class ContextBuilder:
         if vals: self._set("irregularity.torsion_ratio", max(vals), "etabs_csv:" + file, col, "maximum over supplied rows")
 
     def _compute(self) -> None:
+        self._derive_from_inputs()
         limits = self.config.get("limits", {})
         words = self.config.get("status_words", {"pass": "Ok", "fail": "Not Ok"})
         h = self._get("building.total_height_m")
@@ -1075,7 +1108,8 @@ class ContextBuilder:
             if key in self._excel_missing:
                 reason = self._excel_missing[key]
             elif source == "excel":
-                reason = "no row for this key in the workbook inputs/Project_Input.xlsx (TASKS T2)"
+                from src.input_workbook import exclusion_reason
+                reason = exclusion_reason(key) or "no row for this key in the input workbook definition (config/workbook_inputs.yaml)"
             else:
                 task = next((t for prefix, t in PENDING_TASKS if key.startswith(prefix)), PENDING_DEFAULT)
                 reason = f"not computed yet, pending {task}; registry source: {source}"

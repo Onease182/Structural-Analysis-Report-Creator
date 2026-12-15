@@ -233,8 +233,11 @@ def test_deferred_key_with_a_value_fails(builder, refs, deferred_cfg):
 def test_builder_never_gives_a_deferred_key_a_value(builder, deferred_cfg):
     for key in deferred_cfg:
         assert cc.lookup(builder.ctx, key) == DEFERRED_MARKER, key
-    # the workbook still supplies foundation.soil_bearing; the builder must have ignored it
-    assert any(item.startswith("foundation.soil_bearing") for item in builder.deferred_ignored)
+    # a source that supplies a deferred key is ignored and recorded, never stored
+    fresh = ContextBuilder()
+    fresh._set("foundation.soil_bearing", "120 kN/m2", "excel")
+    assert fresh._raw_get("foundation.soil_bearing") is None
+    assert fresh.deferred_ignored and fresh.deferred_ignored[0].startswith("foundation.soil_bearing")
 
 
 def test_deferred_doc_is_generated_from_the_config(deferred_cfg):
