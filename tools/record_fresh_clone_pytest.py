@@ -41,7 +41,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="structural-report-fresh-"))
     try:
         clone = tmp / "repo"
-        clone_result = run(["git", "clone", "--quiet", "--branch", args.branch, remote, str(clone)])
+        clone_result = run(["git", "clone", "--quiet", "--depth", "1", "--single-branch", "--branch", args.branch, remote, str(clone)])
         if clone_result.returncode != 0:
             raise SystemExit(f"error: clone failed:\n{clone_result.stdout}")
         commit = run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
