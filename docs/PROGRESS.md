@@ -8,8 +8,8 @@ Completion: 4 / 15 tasks DONE (T0-T14).
 | T0 Setup and baseline | DONE | see git log (`T0:` commit) | 2026-12-15 | fixtures present; pytest collects with 0 errors; `docs/environment.md`, `docs/pytest_fresh_clone.txt` generated |
 | T1 Template/context contract | DONE | see git log (`T1:` commit) | 2026-12-15 | `python tools/check_contract.py`: 152 references, OK 119, UNRESOLVED 17 (listed with reasons), IMAGE_MISSING 10, DEFERRED 6, MISSING 0, EMPTY 0, PASS; pytest 176 passed |
 | T2 Workbook cleanup | DONE | a86fd93, owner review 63b1895 | 2026-12-15 | `python tools/workbook_report.py --baseline-rev cb42611`: unresolved without workbook 52, with workbook 30 (before T2: 33); contract 181 refs, UNRESOLVED 14 (T4/T5); round-trip 0 unexpected; pytest 186 passed |
-| T3 Tests that test the builder | DONE | see T3 commit | 2026-12-15 | 8 consistency checks vs independent pandas recomputation, 9 mutation tests + 2 failure tests; pytest 198 passed |
-| T4 Engineering rules in builder | TODO | | | `config/formats.yaml:86 torsional_extreme: 1.8` contradicts D11 (2.5) |
+| T3 Tests that test the builder | DONE | f62ebab | 2026-12-15 | 8 consistency checks vs independent pandas recomputation, 9 mutation tests + 2 failure tests; pytest 198 passed |
+| T4 Engineering rules in builder | IN PROGRESS | | | `config/formats.yaml:86 torsional_extreme: 1.8` contradicts D11 (2.5) |
 | T5 Beam deflection IS 456 | TODO | | | no implementation in `src/` (only registry keys) |
 | T6 Slab design IS 456 | TODO | | | no implementation in `src/` (only registry keys) |
 | T7 Images to tables | TODO | | | `docs/figure_plan.md` has 56 "UNRESOLVED" occurrences |
