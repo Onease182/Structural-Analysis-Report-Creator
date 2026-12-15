@@ -53,15 +53,13 @@ def test_values_follow_the_workbook_and_geometry(context_table):
     avg = (c["loads.plaster_unit_weight"] + c["loads.brick_unit_weight"]) / 2
     clear = storey - depth
     w250 = 0.250 * clear * avg
-    rat = c["loads.rat_trap_bond_factor"] * w250
     assert context_table["avg_uw"] == f"{avg:.3f}"
     assert context_table["clear_height"] == f"{clear:.3f}"
     assert context_table["wall_350"] == f"{0.350 * clear * avg:.1f}"
     assert context_table["wall_250"] == f"{w250:.1f}"
-    assert context_table["wall_250_rat_trap"] == f"{rat:.1f}"
     assert context_table["wall_125"] == f"{0.125 * clear * avg:.1f}"
     assert context_table["parapet"] == f"{c['loads.parapet_thickness_mm'] / 1000 * c['loads.parapet_height_m'] * avg:.2f}"
-    assert context_table["deduct_250"] == f"{0.7 * rat:.1f}"
+    assert context_table["deduct_250"] == f"{0.7 * w250:.1f}"
     assert context_table["deduct_125"] == f"{0.7 * 0.125 * clear * avg:.1f}"
     assert context_table["mortar_load"] == f"{c['loads.mortar_bed_unit_weight'] * c['loads.mortar_bed_thickness_mm'] / 1000:.2f}"
     assert context_table["tile_load"] == f"{c['loads.floor_tile_unit_weight'] * c['loads.floor_tile_thickness_mm'] / 1000:.3f}"
@@ -71,12 +69,15 @@ def test_values_follow_the_workbook_and_geometry(context_table):
 
 
 def test_sample_arithmetic_is_reproduced_with_the_samples_clear_height():
-    """With the sample's own clear height (3.175 - 0.380 m) the sample's printed numbers come out."""
+    """With the sample's clear height (3.175 - 0.380 m) the sample's wall arithmetic comes out. The sample's 250 mm
+    deduction (7.2, taken from a rat-trap wall) is deliberately not reproduced: no rat-trap walls (owner 2026-12-15)."""
     inputs, problems = InputWorkbook().read(WORKBOOK)
     assert problems == []
     t = load_assessment(inputs, 3.175, 0.380)
-    assert (t["wall_350"], t["wall_250"], t["wall_250_rat_trap"], t["wall_125"], t["parapet"],
-            t["deduct_250"], t["deduct_125"]) == ("19.2", "13.7", "10.3", "6.9", "1.81", "7.2", "4.8")
+    assert (t["wall_350"], t["wall_250"], t["wall_125"], t["parapet"], t["deduct_125"]) == \
+        ("19.2", "13.7", "6.9", "1.81", "4.8")
+    assert t["deduct_250"] == "9.6"  # 0.7 x 13.7 (solid 250 mm wall)
+    assert "wall_250_rat_trap" not in t
     assert (t["mortar_load"], t["tile_load"]) == ("0.41", "0.240")
 
 
@@ -113,3 +114,13 @@ def test_unknown_beam_section_leaves_beam_depth_unresolved():
     table = b.ctx["table"]["loads"]["load_assessment"]
     assert table["beam_depth"] == UNRESOLVED and table["wall_350"] == UNRESOLVED
     assert any("No Such Beam" in c for c in b.conflicts)
+
+
+def test_template_has_no_rat_trap_row():
+    from docx import Document
+    sample = Document(ROOT / "Chatra Bahadur Ramtel.docx").tables[6]
+    template = Document(ROOT / "templates" / "master_template.docx").tables[6]
+    assert len(template.rows) == len(sample.rows) - 1
+    assert not any("rat trap" in r.cells[0].text.lower() for r in template.rows)
+    assert any("rat trap" in r.cells[0].text.lower() for r in sample.rows)  # the row the template drops
+    assert not any("rat_trap" in k for k in cells())

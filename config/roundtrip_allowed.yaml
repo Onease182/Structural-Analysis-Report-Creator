@@ -130,3 +130,10 @@ owner_approved:
     match_type: clause_change_exact
     old: "NBC 105:2077"
     new: "NBC 105:2025"
+
+  # Owner 2026-12-15 (TASKS T2 checkpoint): "ignore all rat trap stuff. we will never have rat trap walls."
+  - description: "T6 rat-trap bond wall row removed"
+    match_type: table_row_removed
+    table_index: 6
+    row_label: "For 250 mm Wall  (Rat Trap Bond)"
+    sample_rows: 39

@@ -279,7 +279,6 @@ def load_assessment(inputs: dict[str, Any], storey_height_m: float | None, beam_
     avg = (plaster + brick) / 2 if plaster is not None and brick is not None else None
     clear = storey_height_m - beam_depth_m if storey_height_m is not None and beam_depth_m is not None else None
     walls = {name: mul(t / 1000.0, clear, avg) for name, t in fixed["wall_thicknesses_mm"].items()}
-    rat_trap = mul(num("loads.rat_trap_bond_factor"), walls["wall_250"])
     parapet_t = num("loads.parapet_thickness_mm")
     parapet = mul(parapet_t / 1000.0 if parapet_t is not None else None, num("loads.parapet_height_m"), avg)
     keep = 1.0 - float(fixed["opening_deduction_pct"]) / 100.0
@@ -293,8 +292,8 @@ def load_assessment(inputs: dict[str, Any], storey_height_m: float | None, beam_
         "floor_height": fmt(storey_height_m, 3), "beam_depth": fmt(beam_depth_m, 3), "clear_height": fmt(clear, 3),
         "parapet_height": fmt(num("loads.parapet_height_m"), 3),
         "wall_350": fmt(walls["wall_350"], 1), "wall_250": fmt(walls["wall_250"], 1),
-        "wall_250_rat_trap": fmt(rat_trap, 1), "wall_125": fmt(walls["wall_125"], 1), "parapet": fmt(parapet, 2),
-        "deduct_250": fmt(mul(keep, rat_trap), 1), "deduct_125": fmt(mul(keep, walls["wall_125"]), 1),
+        "wall_125": fmt(walls["wall_125"], 1), "parapet": fmt(parapet, 2),
+        "deduct_250": fmt(mul(keep, walls["wall_250"]), 1), "deduct_125": fmt(mul(keep, walls["wall_125"]), 1),
         "mortar_uw": fmt(num("loads.mortar_bed_unit_weight"), 3), "mortar_t": fmt(mortar_t_m, 3),
         "mortar_load": fmt(mul(num("loads.mortar_bed_unit_weight"), mortar_t_m), 2),
         "tile_uw": fmt(num("loads.floor_tile_unit_weight"), 3), "tile_t": fmt(tile_t_m, 3),

@@ -1018,6 +1018,13 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                         placeholder,
                     )
 
+    # --- T6: rows removed by owner decision (config/load_assessment.yaml removed_rows) ---
+    # Owner 2026-12-15: no rat-trap bond walls; delete bottom-up so indices stay valid.
+    for _row in sorted(_la.get("removed_rows", []), reverse=True):
+        _tr = doc.tables[_la["template_table_index"]].rows[_row]._tr
+        logger.log(f"table T{_la['template_table_index']} row {_row}", " | ".join(c.text for c in doc.tables[_la["template_table_index"]].rows[_row].cells)[:60], "(row removed)")
+        _tr.getparent().remove(_tr)
+
     # --- T15: Replace slab design table with image placeholder ---
     # Per owner decision: T15 (slab design, 88×8) → image placeholder
     # figure.design.slab_sheet (user_supplied).

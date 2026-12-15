@@ -142,25 +142,25 @@ Total replacements: **170**.
 | 136 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
 | 137 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
 | 138 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
-| 139 | table T6 cell (19,3) | 10.3 | `{{ table.loads.load_assessment.wall_250_rat_trap }}` |
-| 140 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
-| 141 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
-| 142 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
-| 143 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
-| 144 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
-| 145 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
-| 146 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
-| 147 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
-| 148 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
-| 149 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
-| 150 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
-| 151 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
-| 152 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
-| 153 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
-| 154 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
-| 155 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
-| 156 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
-| 157 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
+| 139 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
+| 140 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
+| 141 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
+| 142 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
+| 143 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
+| 144 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
+| 145 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
+| 146 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
+| 147 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
+| 148 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
+| 149 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
+| 150 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
+| 151 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
+| 152 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
+| 153 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
+| 154 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
+| 155 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
+| 156 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
+| 157 | table T6 row 19 | For 250 mm Wall  (Rat Trap Bond) \|   \|   \| 10.3 \| KN/M \|   | `(row removed)` |
 | 158 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
 | 159 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
 | 160 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |

@@ -376,6 +376,14 @@ def classify_diff(location: str, expected: str, actual: str,
                     return "owner_approved"
                 if new_frag in actual:
                     return "owner_approved"
+        elif mt == "table_row_removed":
+            # Only the named row of the named table, and only its absence (row count -1, cells -> empty).
+            prefix = f"T{rule['table_index']} row '{normalize(rule['row_label'])}' col "
+            if location.startswith(prefix) and actual == "":
+                return "owner_approved"
+            if location == f"T{rule['table_index']}" and expected == f"{rule['sample_rows']} rows" \
+                    and actual == f"{rule['sample_rows'] - 1} rows":
+                return "owner_approved"
         elif mt in ("table_replaced_with_image", "table_pending", "loop_table", "table_removed"):
             idx = rule.get("table_index")
             if idx is not None and f"T{idx}" in location:

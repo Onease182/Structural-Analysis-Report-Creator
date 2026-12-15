@@ -9,6 +9,10 @@ para 233,text_replace,"If there is a difference of more than 50% between the eff
 para 237,text_replace,"As per the clause 5.5.2.2 of NBC 105:2020, a structure is said to have re-entrant corner irregularity in a direction if its structural configuration has a projection of greater than 15% of its overall dimensions in that direction.","As per the clause 5.4.2.3 of NBC 105:2025, a structure is said to have re-entrant corner irregularity in a direction if its structural configuration has a projection of greater than 15% of its overall dimensions in that direction.",owner_approved
 para 241,text_replace,"If the diaphragm of a building has a cutout or open area greater than 50% of the gross enclosed diaphragm area or if the effective diaphragm stiffness changes more than 50% from one story to the next, then as per the clause 5.5.2.3 of NBC 105:2020, the building is said to have diaphragm discontinuity irregularity. The Designer is required to check the existence of such irregularity in the building and provide the details in the structural design report.","If the diaphragm of a building has a cutout or open area greater than 50% of the gross enclosed diaphragm area or if the effective diaphragm stiffness changes more than 50% from one story to the next, then as per the clause 5.4.2.4 of NBC 105:2025, the building is said to have diaphragm discontinuity irregularity. The Designer is required to check the existence of such irregularity in the building and provide the details in the structural design report.",owner_approved
 T0 row '1' col 2,cell,Mr. Chatra Bahadur Ramtel,Mr.Chatra Bahadur Ramtel,owner_approved
+T6,row_count,39 rows,38 rows,owner_approved
+T6 row 'For 250 mm Wall (Rat Trap Bond)' col 0,cell_missing,For 250 mm Wall (Rat Trap Bond),,owner_approved
+T6 row 'For 250 mm Wall (Rat Trap Bond)' col 3,cell_missing,10.3,,owner_approved
+T6 row 'For 250 mm Wall (Rat Trap Bond)' col 4,cell_missing,KN/M,,owner_approved
 T9 row 'Total' col 1,cell,"167,868.70",167868.70,owner_approved
 T9 row 'Total' col 4,cell,"865,221.01",865221.01,owner_approved
 T15,table_removed,(table),,owner_approved
