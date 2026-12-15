@@ -1,3 +1,0 @@
-Name,MassSource,LoadName,Function,TransAccSF,CoordSys,Angle,ModalCase,ModalCombo,RigidResp,DirCombo,EccenRatio,DesignType,GUID,Notes
-RSX-ULS,Previous  (MsSrc1),U1,NBC Soil C,10.835,Global,0,Modal,CQC,No,SRSS,0.05,Program Determined,0715feda-95c2-42f4-8599-a4b115622759,
-RSY-ULS,Previous  (MsSrc1),U2,NBC Soil C,11.116,Global,0,Modal,CQC,No,SRSS,0.05,Program Determined,73ea0398-569d-4aad-8a6f-61a1552829fe,

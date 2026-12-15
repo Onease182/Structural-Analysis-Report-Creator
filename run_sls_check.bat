@@ -25,6 +25,12 @@ set "ULS_Y=EQY-ULS"
 REM SLS e2k generation (NBC 105:2025): overstrength and stiffness modifiers
 set "OMEGA_U=1.5"
 set "OMEGA_S=1.25"
+REM Exact elastic design coefficient C(T)=Z*I*Ch(T) of the ULS model, e.g. 1.0 for Z=0.40, I=1.0, Ch=2.5.
+REM Needed when the SHEARCOEFF in the ULS .e2k is rounded to 3 decimals (otherwise the SLS coefficient is slightly wrong).
+REM Leave empty to use the e2k value (a WARNING is printed if it looks rounded).
+set "CT="
+set "CT_ARG="
+if not "%CT%"=="" set "CT_ARG=--ct %CT%"
 REM Leave HEIGHT empty to take H from the ETABS story data (metres if set)
 set "HEIGHT="
 REM ======================================================================
@@ -102,7 +108,7 @@ if errorlevel 1 (
     )
 )
 :have_e2k
-%PY% make_sls_e2k.py --uls-dir "%E2K_DIR%" %ULS_ARG% --sls-dir "%E2K_DIR%" --rmu %RMU% --omega-u %OMEGA_U% --omega-s %OMEGA_S%
+%PY% make_sls_e2k.py --uls-dir "%E2K_DIR%" %ULS_ARG% --sls-dir "%E2K_DIR%" --rmu %RMU% --omega-u %OMEGA_U% --omega-s %OMEGA_S% %CT_ARG%
 if errorlevel 1 (
     echo [ERROR] SLS .e2k generation failed. Read the messages above.
     goto :fail

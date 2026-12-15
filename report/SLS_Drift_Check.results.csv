@@ -1,5 +1,0 @@
-Dir,Case,Story,Height,Elevation,all_max,all_label,all_loc,per_max,label,loc,x,y,step,source,table_max,table_label,gov,gov_eff,ratio,status
-X,EQX-SLS,Story2,3.175,6.3500000000000005,0.002009,31,Corner,0.002009,31,Corner,8.5018,0.0,Step By Step 3,"Joint Drifts, corner/edge points",0.002009,31,0.002009,0.002009,0.3348333333333333,PASS
-X,EQX-SLS,Story1,3.175,3.1750000000000003,0.002035,1,Corner,0.002035,1,Corner,0.0,1.1176,Step By Step 3,"Joint Drifts, corner/edge points",0.002035,9,0.002035,0.002035,0.33916666666666667,PASS
-Y,EQY-SLS,Story2,3.175,6.3500000000000005,0.002314,31,Corner,0.002314,31,Corner,8.5018,0.0,Step By Step 2,"Joint Drifts, corner/edge points",0.002314,31,0.002314,0.002314,0.38566666666666666,PASS
-Y,EQY-SLS,Story1,3.175,3.1750000000000003,0.00219,9,Corner,0.00219,9,Corner,8.0518,1.1176,Step By Step 2,"Joint Drifts, corner/edge points",0.00219,9,0.00219,0.00219,0.365,PASS

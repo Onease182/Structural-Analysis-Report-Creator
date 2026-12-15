@@ -14,6 +14,15 @@ Chatra_bdr_ULS.e2k / Chatra_bdr_SLS.e2k):
    so   Cd_SLS = Cd_ULS * 0.20 * Rmu * Omega_u / Omega_s
    (RC moment frame: 0.1458 * 0.20 * 4 * 1.5 / 1.25 = 0.13997, ETABS file has 0.14)
 
+Rounded ULS coefficient: the SHEARCOEFF stored in the ULS .e2k is often rounded DOWN to 3 decimals
+(e.g. exact Z*I*Ch/(Rmu*Omega_u) = 1.0/6 = 0.16667 is stored as 0.166). Deriving the SLS value from that
+rounded number gives a wrong SLS coefficient (0.1594 instead of 0.16). Give the exact value instead:
+    --ct 1.0         elastic design coefficient C(T) = Z*I*Ch(T) used for the ULS model (preferred)
+    --cd-uls 0.16667 exact ULS base-shear coefficient C(T)/(Rmu*Omega_u)
+The SLS coefficient is then Cs*C(T)/Omega_s from the exact value, and the .e2k value is only checked for
+consistency (it must equal the exact value rounded down to 3 decimals, +-0.001, else the run stops).
+Without either option the e2k value is used and a WARNING gives the range the SLS value can lie in.
+
 Nothing is guessed: a section that cannot be classified as beam or column or a
 missing pattern stops the run (exit 2) unless --force is given. A modifier that is
 not the standard ULS value (e.g. 0.0001 on a hidden beam) is kept unchanged and
@@ -27,6 +36,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import sys
 from pathlib import Path
@@ -64,6 +74,39 @@ def classify_sections(lines: list[str]) -> dict[str, str]:
     return out
 
 
+def decimals_of(token: str) -> int:
+    return len(token.split(".")[1]) if "." in token else 0
+
+
+def exact_cd_uls(args: argparse.Namespace) -> tuple[float | None, str]:
+    """Exact (unrounded) ULS coefficient from --cd-uls or --ct, else (None, '')."""
+    if getattr(args, "cd_uls", None) is not None:
+        return float(args.cd_uls), "--cd-uls"
+    if getattr(args, "ct", None) is not None:
+        return float(args.ct) / (args.rmu * args.omega_u), "--ct"
+    return None, ""
+
+
+def rounded_value_hint(cd_uls: float, args: argparse.Namespace) -> list[str]:
+    """Where the SLS value lies if the e2k number was rounded down to 3 decimals, plus candidate inputs.
+    Candidates are SUGGESTIONS only (constant spectrum branch Ch = 2.5); nothing is applied."""
+    lo, hi = cd_uls, cd_uls + 0.001
+    k = args.cs_factor * args.rmu * args.omega_u / args.omega_s
+    out = [f"true ULS coefficient lies in [{lo:.4f}, {hi:.4f}) -> SLS coefficient lies in "
+           f"[{lo * k:.5f}, {hi * k:.5f}); the rounded value gives {cd_uls * k:.5f}"]
+    cands = []
+    for zi in range(10, 61, 5):
+        z = zi / 100
+        for imp in (1.0, 1.25, 1.5):
+            ct = z * imp * 2.5
+            ex = ct / (args.rmu * args.omega_u)
+            if abs(math.floor(ex * 1000 + 1e-9) / 1000 - cd_uls) < 1e-9:
+                cands.append(f"Z={z:g}, I={imp:g}, Ch=2.5 -> C(T)={ct:g}, ULS {ex:.5f}, SLS {ex * k:.5f}")
+    if cands:
+        out.append("possible exact inputs (verify against your report, then pass --ct): " + "; ".join(cands))
+    return out
+
+
 def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[str]]:
     """Return (new_text, change_log, problems)."""
     lines = text.split("\n")  # keeps '\r' on each line, so CRLF survives
@@ -77,6 +120,7 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
     seen_pat = {c[0]: False for c in cases}
     rx = [(name_rx(u), u, s) for u, s in cases]
     out: list[str] = []
+    warned: set[str] = set()
 
     for ln in lines:
         s = ln.strip()
@@ -125,9 +169,26 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
                 m = re.search(r"SHEARCOEFF\s+([\d.]+)", new)
                 if m:
                     cd_uls = float(m.group(1))
-                    cd_sls = round(cd_uls * ratio, args.decimals)
+                    exact, src = exact_cd_uls(args)
+                    if exact is not None:
+                        # the e2k value must be the exact value rounded down to <= 3 decimals
+                        if abs(cd_uls - exact) > 0.001 + 1e-9:
+                            problems.append(f"ULS SHEARCOEFF {cd_uls:g} in the model does not match the exact value "
+                                            f"{exact:.5f} from {src}; check Rmu, Omega_u and C(T)")
+                        base = exact
+                    else:
+                        base = cd_uls
+                        if decimals_of(m.group(1)) <= 3 and "rounded" not in warned:
+                            warned.add("rounded")
+                            log.append(f"WARNING ULS SHEARCOEFF {m.group(1)} has only {decimals_of(m.group(1))} decimals, "
+                                       f"so it is probably rounded down; SLS coefficient derived from it is inexact. "
+                                       f"Pass --ct (or --cd-uls) with the exact value.")
+                            for h in rounded_value_hint(cd_uls, args):
+                                log.append(f"WARNING   {h}")
+                    cd_sls = round(base * ratio, args.decimals)
                     new = new.replace(m.group(0), f"SHEARCOEFF {cd_sls:g}")
-                    log.append(f"SHEARCOEFF {cd_uls:g} -> {cd_sls:g}  (x{ratio:.4f})")
+                    log.append(f"SHEARCOEFF {cd_uls:g} -> {cd_sls:g}  (x{ratio:.4f}, ULS base "
+                               f"{base:.5f} from {src or 'e2k value'})")
         out.append(new)
 
     for uls, ok in seen_pat.items():
@@ -160,6 +221,10 @@ def main() -> int:
     p.add_argument("--omega-u", type=float, default=1.5, help="ULS overstrength")
     p.add_argument("--omega-s", type=float, default=1.25, help="SLS overstrength")
     p.add_argument("--cs-factor", type=float, default=0.20, help="SLS spectrum factor Cs = f*C")
+    p.add_argument("--ct", type=float, default=None,
+                   help="exact elastic design coefficient C(T)=Z*I*Ch(T) of the ULS model (use when the e2k SHEARCOEFF is rounded)")
+    p.add_argument("--cd-uls", type=float, default=None, dest="cd_uls",
+                   help="exact unrounded ULS base-shear coefficient C(T)/(Rmu*Omega_u); alternative to --ct")
     p.add_argument("--decimals", type=int, default=4)
     p.add_argument("--compare", help="existing SLS .e2k to diff the result against")
     p.add_argument("--strict", action="store_true",

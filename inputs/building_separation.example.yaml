@@ -1,0 +1,20 @@
+# Example for the NBC 105:2025 cl. 5.5.2 building-separation check.
+# Copy to inputs/building_separation.yaml and fill in REAL data of the adjacent block(s) on the same site.
+# Without inputs/building_separation.yaml the panel reports "not applicable" and lists this building's design
+# deflection per floor (D1). Nothing about a neighbour is ever assumed.
+#
+# Directions: X means the gap is measured along global X (uses Ux of EQX), Y along global Y (uses Uy of EQY).
+# separation_mm: the clear gap actually provided (null = not evaluated for that direction).
+adjacent_blocks: []
+#  - name: "Block B"
+#    uls_tables: "tables_block_b"    # folder written by etabs_extract_tables.py for Block B (ULS-stiffness model)
+#    rmu: 4.0                         # ductility factor of Block B (cl. 5.5.1.1), required
+#    case_x: "EQX-ULS"                # optional, default EQX-ULS
+#    case_y: "EQY-ULS"                # optional, default EQY-ULS
+#    separation_mm: {X: 150, Y: null}
+#
+#  - name: "Existing building (design deflections known)"
+#    design_deflection_mm:            # D2 per floor level, already multiplied by Rmu (cl. 5.5.1)
+#      - {elevation_mm: 3175, X: 20.0, Y: 22.0}
+#      - {elevation_mm: 6350, X: 45.0, Y: 50.0}
+#    separation_mm: {X: 120, Y: null}

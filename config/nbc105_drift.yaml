@@ -1,0 +1,43 @@
+# NBC 105:2025 (Second Revision) parameters for clause 5.5 "Drifts and Displacements",
+# the torsion check of clause 5.4.2 and the deflection scale factor of clause 6.5.
+# Read by nbc105_drift.py / generate_sls_drift_report.py. Nothing here is a silent code default:
+# every entry carries its clause. Entries marked needs_engineer_review must be confirmed against
+# the printed code before the report is issued.
+source: "NBC 105:2025 Second Revision, clause text as reproduced in the nbc105-expert reference"
+
+drift:                                  # clause 5.5.3 Inter-story deflections
+  clause: "5.5.3"
+  uls_limit: 0.025                      # ratio of inter-story deflection to story height, ULS
+  sls_limit: 0.006                      # same, SLS
+  stiffness: "effective stiffness of clause 3.4 (ULS 0.35/0.70, SLS 0.70/0.90 for beams/columns)"
+  design_deflection:
+    uls: "deflection from ESM/MRSM x ductility factor Rmu (clause 5.5.1.1)"
+    sls: "deflection from ESM/MRSM, unmultiplied (clause 5.5.1.2)"
+
+total_displacement_reference:           # NOT a requirement of NBC 105:2025 (cl. 5.5.3 limits drift ratio only)
+  uls_factor_of_H: 0.025                # = story drift limit applied to the whole height H; shown as information only
+  sls_factor_of_H: 0.006
+  mandatory: false
+  note: "Roof displacement / H is only a sufficient indicator, not a code limit; it never decides compliance."
+
+torsion:                                # clause 5.4.2
+  irregular_ratio: 1.5                  # clause 5.4.2.1, delta_max / delta_min greater than this -> torsional irregularity
+  extreme_ratio: 2.5                    # clause 5.4.2.2, greater than this -> not permitted, revise configuration
+  basis: "displacement of the floor in the direction of the lateral force applied at the centre of mass (zero accidental eccentricity)"
+
+accidental_eccentricity:
+  clause: "5.6"
+  ratio: 0.05                           # +/- 0.05 b
+
+kd:                                     # clause 6.5 / Table 6-1, optional reduction of ESM deflections
+  clause: "6.5 / Table 6-1"
+  by_storeys: {1: 1.0, 2: 0.97, 3: 0.94, 4: 0.91, 5: 0.88, 6: 0.85}   # 6 means "6 or more"
+
+building_separation:                    # clause 5.5.2
+  clause: "5.5.2"
+  rule: "SRSS of the design horizontal deflections of the two buildings (clause 5.5.1)"
+  formula: "s_min = sqrt(D1^2 + D2^2)"
+  needs_engineer_review: true
+  review_note: >
+    The equation of clause 5.5.2 is illegible in the source text of the code; the SRSS form is taken from the
+    structure of the clause (design deflections D1, D2 per 5.5.1) and the code preface. Confirm against the printed code.

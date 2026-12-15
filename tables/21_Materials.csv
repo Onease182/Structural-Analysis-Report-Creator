@@ -1,8 +1,0 @@
-Material,Type,SymType,Grade,Color,GUID,Notes
-4000Psi,Concrete,Isotropic,Unknown,Magenta,04977b42-d9bb-40ae-b63c-1c8259c56bf6,
-A416Gr270,Tendon,Uniaxial,Unknown,Green,6ec045c5-9f90-4804-a6c1-1b08f5b28e44,
-A615Gr60,Rebar,Uniaxial,Unknown,Gray8Dark,f43359f9-3c11-42c7-ad0e-7182718c9d0f,
-A992Fy50,Steel,Isotropic,Unknown,Cyan,20668234-2843-4343-9faf-cc5dba118815,
-HYSD500,Rebar,Uniaxial,Unknown,Blue,1369fcd3-67ee-4c75-a9f3-875b76ae0e90,
-M20,Concrete,Isotropic,Unknown,Red,bc5c6e53-be86-4356-a131-2de0630d9770,
-M25,Concrete,Isotropic,Unknown,Yellow,570a129b-7912-4171-9b91-33b233bf4d84,

@@ -6,6 +6,8 @@ package written by etabs_extract_sls_drifts.py and render a one-page JPG result 
 tables from the same package (ULS + SLS cases, taken unscaled from ETABS):
   * Displacement_Drift_Criteria.jpg      max story displacement and max inter-story drift, ULS and SLS
   * Torsional_Irregularity_Check.jpg     delta_max / delta_min per storey on ULS cases, cl. 5.4.2
+  * ULS_Drift_Check.jpg                  ULS inter-storey drift x Rmu against 0.025, cl. 5.5.1.1 / 5.5.3
+  * Building_Separation_Check.jpg        design deflection per floor and s >= SRSS(D1, D2), cl. 5.5.2
 
 Check basis (as supplied by the responsible engineer)
   * Drifts come directly from ETABS cases EQX-SLS (X) and EQY-SLS (Y).
@@ -13,14 +15,23 @@ Check basis (as supplied by the responsible engineer)
   * Unmultiplied deflections (clause 5.5.1.2): no factor is applied to any ETABS result.
   * The worst corner or edge point on each floor governs; every step of the SLS cases
     (which carry the 5 % accidental-eccentricity variants) is enveloped.
-  * Optional kd = 0.94 (clause 6.5, 3 storeys) is NOT applied. It is reported only as an
-    informative sensitivity. Use --kd 0.94 to apply it to the compliance result.
+  * Optional kd (clause 6.5 / Table 6-1, looked up from the number of storeys) is NOT applied. It is reported
+    only as an informative sensitivity. Use --kd <value> to apply it to the compliance result.
 
-  * ULS: cases EQX-ULS / EQY-ULS, ETABS deflections multiplied by Rmu (cl. 5.5.1.1, --uls-scale, default 4),
-    optionally read from a second model with ULS stiffness (--uls-tables); drift limit 0.025, displacement limit 0.025 x H; SLS displacement limit
-    0.006 x H. H = sum of the story heights. Torsional irregularity if delta_max/delta_min > 1.5
-    (extreme > 1.8). All of these are command-line options (see --help). No ULS factor is applied
-    unless --uls-scale is given.
+  * ULS: cases EQX-ULS / EQY-ULS, ETABS deflections multiplied by Rmu (cl. 5.5.1.1), optionally read from a second
+    model with ULS stiffness (--uls-tables); drift limit 0.025 (cl. 5.5.3). Rmu is NOT defaulted in code: it is read
+    from config/seismic_formulas.yaml or given with --uls-scale. Limits and clause numbers are read from
+    config/nbc105_drift.yaml.
+  * Total roof displacement / H (0.025 H, 0.006 H) is NOT an NBC 105:2025 requirement (cl. 5.5.3 limits the
+    inter-story drift ratio only); it is printed as reference information and never decides compliance.
+  * Torsion (cl. 5.4.2.1): delta_max and delta_min are the MAXIMUM and MINIMUM joint displacements of the story
+    (joint displacement table), for the load applied at the centre of mass, i.e. the zero-eccentricity step.
+    That step is read from the .e2k (DIR "X X+ECC X-ECC") and confirmed from the results (u1 = (u2 + u3) / 2).
+    The envelope including the +/-5 % accidental-eccentricity steps and the ETABS 2*Avg-Max value are shown as
+    information. Torsion ratio > 1.5 irregular, > 2.5 extreme (not permitted).
+  * Building separation (cl. 5.5.2): s >= sqrt(D1^2 + D2^2) with design deflections per cl. 5.5.1, for the adjacent
+    blocks declared in inputs/building_separation.yaml (--separation). Without a declared block the panel reports
+    "not applicable" and the design deflection of this building at every floor; no neighbour is assumed.
 
 Usage
     pip install pandas matplotlib pillow
@@ -37,6 +48,8 @@ Column reinforcement (4th image)
     ULS tables folder. For every column label and story the governing (maximum) required steel ratio over all
     stations and combinations is taken; required As = ratio x Ag, never below --col-min-steel (1.0 %, NBC 105:2025 cl. 4.2.2b).
   * Provided bars: the SMALLEST combination of the bar ladder (--col-ladder) whose area >= required As.
+    Continuity: working top-down, a storey whose bars are smaller than those of the storey above (same section) is raised to the
+    upper storey's bars, so steel never reduces towards the foundation (disable with --col-allow-lower-reduction).
     Bar area = 3.14 d^2/4 truncated to whole mm2 (so 8-20 = 2512, 4-20+4-16 = 2059, 8-16 = 1607, 4-16+4-12 = 1256).
   * Ties: --tie-legs legs per direction (default 4). The smallest diameter of --tie-dias (8, 10, 12 mm; min 8 mm per
     NBC 105:2025 cl. 4.2.3c) that can be made sufficient for ALL columns within the ductile-detailing limits is used.
@@ -96,10 +109,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import sys
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nbc105_drift as nd
 
 DEFAULT_COLUMN_LADDER = "4-16+4-12,8-16,4-20+4-16,8-20,4-25+4-20,8-25"
 DEFAULT_BEAM_LADDER = "3-12,2-16+1-12,3-16,2-20+1-16,3-20,2-20+2-16,4-20,5-20,6-20,3-25,4-25,5-25"
@@ -119,24 +138,31 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output", type=Path, default=Path("report/SLS_Drift_Check.jpg"))
     p.add_argument("--case-x", default="EQX-SLS")
     p.add_argument("--case-y", default="EQY-SLS")
-    p.add_argument("--limit", type=float, default=0.006, help="inter-storey drift ratio limit (cl. 5.5.3)")
+    p.add_argument("--drift-config", type=Path, default=None, help="default: config/nbc105_drift.yaml (limits, clauses, kd table)")
+    p.add_argument("--limit", type=float, default=None, help="SLS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
     p.add_argument("--kd", type=float, default=1.0, help="kd applied to the compliance result (default 1.0 = not applied)")
-    p.add_argument("--kd-info", type=float, default=0.94, help="kd used for the informative sensitivity only")
+    p.add_argument("--kd-info", type=float, default=None, help="kd for the informative sensitivity only (default: Table 6-1 value for the number of storeys)")
     p.add_argument("--uls-x", default="EQX-ULS", help="ULS load case, X direction")
     p.add_argument("--uls-y", default="EQY-ULS", help="ULS load case, Y direction")
-    p.add_argument("--uls-limit", type=float, default=0.025, help="ULS inter-storey drift ratio limit")
-    p.add_argument("--uls-disp-factor", type=float, default=0.025, help="ULS displacement limit = factor x H")
-    p.add_argument("--sls-disp-factor", type=float, default=0.006, help="SLS displacement limit = factor x H")
-    p.add_argument("--uls-scale", type=float, default=4.0,
+    p.add_argument("--uls-limit", type=float, default=None, help="ULS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
+    p.add_argument("--uls-disp-factor", type=float, default=None, help="reference only: ULS roof displacement / H (default: config)")
+    p.add_argument("--sls-disp-factor", type=float, default=None, help="reference only: SLS roof displacement / H (default: config)")
+    p.add_argument("--uls-scale", type=float, default=None,
                    help="ductility factor Rmu applied to ULS displacements and drifts (NBC 105:2025 cl. 5.5.1.1). "
-                        "Default 4.0 = RC / steel moment frame (Table 5-2); set it to your system's Rmu")
+                        "Default: config/seismic_formulas.yaml response_modification_factor.moment_resisting_frames")
+    p.add_argument("--uls-e2k", type=Path, default=None,
+                   help=".e2k of the ULS model (gives the accidental-eccentricity step order); default: e2k_models/<model stem>.e2k")
+    p.add_argument("--separation", type=Path, default=Path("inputs/building_separation.yaml"),
+                   help="adjacent blocks for the cl. 5.5.2 building-separation check (optional)")
+    p.add_argument("--uls-drift-output", type=Path, default=None, help="default: ULS_Drift_Check.jpg beside --output")
+    p.add_argument("--separation-output", type=Path, default=None, help="default: Building_Separation_Check.jpg beside --output")
     p.add_argument("--uls-tables", type=Path, default=None,
                    help="folder written by etabs_extract_tables.py from the ULS-stiffness model (Table 3-1: beams 0.35, "
                         "columns 0.70). Default: ./tables if it exists, else the --tables folder "
                         "(ULS then uses the same stiffness as SLS)")
     p.add_argument("--height", type=float, default=None, help="total building height H in metres (default: from story data)")
-    p.add_argument("--torsion-limit", type=float, default=1.5, help="torsional irregularity if ratio exceeds this")
-    p.add_argument("--torsion-extreme", type=float, default=2.5, help="extreme torsional irregularity above this")
+    p.add_argument("--torsion-limit", type=float, default=None, help="torsional irregularity if ratio exceeds this (default: config, cl. 5.4.2.1)")
+    p.add_argument("--torsion-extreme", type=float, default=None, help="extreme torsional irregularity above this (default: config, cl. 5.4.2.2)")
     p.add_argument("--ecc-limit", type=float, default=None, help="optional CM-CR eccentricity limit, %% of plan dimension")
     p.add_argument("--criteria-output", type=Path, default=None, help="default: Displacement_Drift_Criteria.jpg beside --output")
     p.add_argument("--torsion-output", type=Path, default=None, help="default: Torsional_Irregularity_Check.jpg beside --output")
@@ -146,6 +172,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--columns-output", type=Path, default=None, help="default: Column_Reinforcement_Details.jpg beside --output")
     p.add_argument("--col-ladder", default=DEFAULT_COLUMN_LADDER,
                    help="allowed bar combinations (n-dia[+n-dia]), comma separated; the smallest one that covers the required As is used")
+    p.add_argument("--col-allow-lower-reduction", dest="col_allow_lower_reduction", action="store_true",
+                   help="allow a lower storey to have LESS column steel than the storey above (default: lower storey is raised to match)")
     p.add_argument("--col-min-steel", type=float, default=1.0, help="minimum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2b: 1.0 %%)")
     p.add_argument("--col-max-steel", type=float, default=4.0, help="maximum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2c: 4.0 %%)")
     p.add_argument("--grid-tol", type=float, default=0.15, help="max distance (m) from a grid line to name a column by grid ID")
@@ -209,7 +237,30 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--consultancy", default=None)
     p.add_argument("--address", default=None)
     p.add_argument("--revision", default="R0")
-    return p.parse_args()
+    return finalize_cfg(p.parse_args())
+
+
+def finalize_cfg(cfg: argparse.Namespace) -> argparse.Namespace:
+    """Fill every limit / factor that was not given on the command line from the configuration files.
+    Nothing falls back to a value written in this script; a missing entry stops the run."""
+    dc = nd.load_config(cfg.drift_config)
+    cfg.dcfg = dc
+    for attr, val in (("limit", dc["drift"]["sls_limit"]), ("uls_limit", dc["drift"]["uls_limit"]),
+                      ("torsion_limit", dc["torsion"]["irregular_ratio"]), ("torsion_extreme", dc["torsion"]["extreme_ratio"]),
+                      ("uls_disp_factor", dc["total_displacement_reference"]["uls_factor_of_H"]),
+                      ("sls_disp_factor", dc["total_displacement_reference"]["sls_factor_of_H"])):
+        if getattr(cfg, attr) is None:
+            setattr(cfg, attr, float(val))
+    if cfg.uls_scale is None:
+        f = yaml.safe_load((Path(__file__).resolve().parent / "config" / "seismic_formulas.yaml").read_text(encoding="utf-8"))
+        v = (f.get("response_modification_factor") or {}).get("moment_resisting_frames")
+        if v is None:
+            raise SystemExit("Ductility factor Rmu not available: give --uls-scale or set "
+                             "response_modification_factor.moment_resisting_frames in config/seismic_formulas.yaml")
+        cfg.uls_scale, cfg.uls_scale_src = float(v), "config/seismic_formulas.yaml (response_modification_factor.moment_resisting_frames)"
+    else:
+        cfg.uls_scale_src = "--uls-scale"
+    return cfg
 
 
 def norm(c: Any) -> str:
@@ -605,10 +656,13 @@ def util_color(u: float) -> str:
 # ----------------------------------------------------------------------------
 # Panel 1: SLS inter-storey drift check (table + bar chart)
 # ----------------------------------------------------------------------------
-def render_jpg(res: pd.DataFrame, cfg, checks, path: Path) -> bool:
+def render_jpg(res: pd.DataFrame, cfg, checks, path: Path, level: str = "SLS") -> bool:
+    """Drift panel. level "SLS": unmultiplied ETABS drifts against the SLS limit (cl. 5.5.1.2 / 5.5.3);
+    level "ULS": ETABS drifts x Rmu (cl. 5.5.1.1) against the ULS limit (cl. 5.5.3)."""
     from matplotlib.patches import Rectangle
-    limit = cfg.limit
-    names = {"X": cfg.case_x, "Y": cfg.case_y}
+    uls = level == "ULS"
+    limit = cfg.uls_limit if uls else cfg.limit
+    names = {"X": cfg.uls_x if uls else cfg.case_x, "Y": cfg.uls_y if uls else cfg.case_y}
     stories = list(dict.fromkeys(res["Story"]))             # top -> bottom
     for d in ("X", "Y"):
         if not res[res["Dir"] == d].empty:
@@ -622,11 +676,16 @@ def render_jpg(res: pd.DataFrame, cfg, checks, path: Path) -> bool:
     n = len(stories)
     kd_txt = "kd not applied" if abs(cfg.kd - 1) < 1e-12 else f"kd = {cfg.kd:g} applied"
     NC = 8
+    ttl = "2  \u00b7  ULS INTER-STOREY DRIFT CHECK" if uls else "1  \u00b7  SLS INTER-STOREY DRIFT CHECK"
+    sub = (f"NBC 105:2025 cl. 5.5.3   \u00b7   limit {limit:g}   \u00b7   ETABS drift \u00d7 R\u03bc = {cfg.uls_scale:g} (cl. 5.5.1.1)"
+           if uls else f"NBC 105:2025 cl. 5.5.3   \u00b7   limit {limit:g}   \u00b7   unmultiplied deflections (cl. 5.5.1.2)")
+    foot = (f"Limit {limit:g} per NBC 105:2025 cl. 5.5.3   \u00b7   design drift = ETABS drift \u00d7 R\u03bc = {cfg.uls_scale:g} (cl. 5.5.1.1), "
+            f"R\u03bc from {cfg.uls_scale_src}   \u00b7   utilisation = design drift / limit" if uls else
+            f"Limit {limit:g} per NBC 105:2025 cl. 5.5.3   \u00b7   no factor applied to ETABS drifts (cl. 5.5.1.2)   \u00b7   "
+            f"{kd_txt}   \u00b7   utilisation = drift / limit")
     widths = [1.15, 2.0, 1.15, 0.95, 2.0, 1.15, 0.95, 1.4]
 
-    rows = [banner("1  \u00b7  SLS INTER-STOREY DRIFT CHECK",
-                   f"NBC 105:2025 cl. 5.5.3   \u00b7   limit {limit:g}   \u00b7   unmultiplied deflections (cl. 5.5.1.2)",
-                   NC, ("COMPLIANT" if ok else "NON-COMPLIANT", "ok" if ok else "bad"))]
+    rows = [banner(ttl, sub, NC, ("COMPLIANT" if ok else "NON-COMPLIANT", "ok" if ok else "bad"))]
     strip = []
     for d in ("X", "Y"):
         sub = res[res["Dir"] == d].dropna(subset=["gov_eff"])
@@ -657,8 +716,7 @@ def render_jpg(res: pd.DataFrame, cfg, checks, path: Path) -> bool:
         cells.append(status_cell(None if missing else row_ok, "PASS", "FAIL", bg=bg))
         rows.append({"h": 0.44, "cells": cells})
     rows.append({"h": 0.38, "cells": [scell("Governing inter-storey drift ratio by story   \u00b7   worst corner / edge joint, all eccentricity steps enveloped", NC)]})
-    notes = [note_row(f"Limit {limit:g} per NBC 105:2025 cl. 5.5.3   \u00b7   no factor applied to ETABS drifts (cl. 5.5.1.2)   \u00b7   "
-                      f"{kd_txt}   \u00b7   utilisation = drift / limit", NC)]
+    notes = [note_row(foot, NC, wrap=150)]
 
     h1, hc, h3 = sum(r["h"] for r in rows), max(2.6, 0.42 * n + 1.5), sum(r["h"] for r in notes)
     total = h1 + hc + h3
@@ -782,23 +840,6 @@ def building_height(stories: pd.DataFrame, override_m: float | None) -> tuple[fl
     return None, "unavailable"
 
 
-def torsion_summary(dd: pd.DataFrame, cases: dict[str, str], limit: float, extreme: float) -> dict[str, dict]:
-    """Governing story = story with the largest max/min displacement ratio (all steps enveloped)."""
-    out: dict[str, dict] = {}
-    for d, case in cases.items():
-        sub = dd[dd["Dir"] == d].dropna(subset=["Ratio"]) if not dd.empty else dd
-        if sub.empty:
-            continue
-        r = sub.loc[sub["Ratio"].idxmax()]
-        ratio = float(r["Ratio"])
-        stories = [{"story": sid(w["Story"]), "dmax": float(w["Max"]), "dmin": float(w["Min"]), "ratio": float(w["Ratio"])}
-                   for w in (grp.loc[grp["Ratio"].idxmax()] for _, grp in sub.groupby("Story", sort=False))]
-        out[d] = {"stories": stories, "dmin": float(r["Min"]), "case": case, "story": r["Story"], "dmax": float(r["Max"]), "davg": float(r["Avg"]), "ratio": ratio,
-                  "step": r["Step"], "source": r["Source"], "status": "OK" if ratio <= limit else "NOT OK",
-                  "category": "none" if ratio <= limit else ("irregular" if ratio <= extreme else "extreme")}
-    return out
-
-
 # ----------------------------------------------------------------------------
 # Generic table renderer (shared by panels 2 and 3, the sheet header and the footer)
 # ----------------------------------------------------------------------------
@@ -915,30 +956,32 @@ def render_criteria(path: Path, cfg, H_mm: float | None, disp: dict, drift: dict
     lim_d = {"ULS": cfg.uls_disp_factor, "SLS": cfg.sls_disp_factor}
     lim_r = {"ULS": cfg.uls_limit, "SLS": cfg.limit}
     body = [{"h": 0.40, "cells": [hcell("Description", ha="left"), hcell("EQX"), hcell("EQY"), hcell("Allowable"), hcell("Status")]},
-            {"h": 0.38, "cells": [scell("Displacement criteria  \u00b7  equivalent static method", 5)]}]
+            {"h": 0.38, "cells": [scell("Roof displacement indicator  \u00b7  reference only, not an NBC 105:2025 limit (cl. 5.5.3 limits drift)", 5)]}]
     content: dict[str, Any] = {"H_mm": H_mm, "rows": []}
 
-    def line(label, vals, allow, allow_txt, d):
+    def line(label, vals, allow, allow_txt, d, reference=False):
         ok = None if (allow is None or any(v is None for v in vals)) else all(v <= allow for v in vals)
+        st = cell("Reference", pill="info", bold=True, size=10) if reference else status_cell(ok)
         body.append({"h": 0.62, "cells": [cell(label, ha="left"), cell(_fmt(vals[0], d), bold=True), cell(_fmt(vals[1], d), bold=True),
-                                          cell(allow_txt, size=10.5), status_cell(ok)]})
+                                          cell(allow_txt, size=10.5), st]})
         content["rows"].append({"description": label, "EQX": vals[0], "EQY": vals[1], "allowable": allow,
-                                "status": None if ok is None else ("OK" if ok else "NOT OK")})
+                                "reference_only": reference,
+                                "status": "REFERENCE" if reference else (None if ok is None else ("OK" if ok else "NOT OK"))})
 
     for lvl in ("ULS", "SLS"):
         allow = None if H_mm is None else lim_d[lvl] * H_mm
         line(f"Max. story displacement \u2014 {lvl} (mm)", [disp.get((lvl, "X")), disp.get((lvl, "Y"))], allow,
-             f"{_fmt(allow, 2)}\n{lim_d[lvl]:g} \u00d7 H", 4)
+             f"{_fmt(allow, 2)}\n{lim_d[lvl]:g} \u00d7 H (ref.)", 4, reference=True)
     body.append({"h": 0.38, "cells": [scell("Drift criteria  \u00b7  equivalent static method", 5)]})
     for lvl in ("ULS", "SLS"):
         line(f"Max. inter-story drift ratio \u2014 {lvl}", [drift.get((lvl, "X")), drift.get((lvl, "Y"))], lim_r[lvl],
              f"{lim_r[lvl]:g}\nNBC 105:2025", 6)
-    sts = [r["status"] for r in content["rows"]]
+    sts = [r["status"] for r in content["rows"] if not r["reference_only"]]
     state = "bad" if "NOT OK" in sts else ("warn" if None in sts else "ok")
     badge = {"ok": "ALL CHECKS OK", "bad": "NOT OK", "warn": "INCOMPLETE"}[state]
     content["state"] = state
-    rows = [banner("2  \u00b7  DISPLACEMENT AND DRIFT CRITERIA",
-                   f"ULS results \u00d7 R\u03bc = {cfg.uls_scale:g} (cl. 5.5.1.1)   \u00b7   SLS unmultiplied   \u00b7   H = {_fmt(H_mm, 0)} mm",
+    rows = [banner("3  \u00b7  DISPLACEMENT AND DRIFT CRITERIA",
+                   f"ULS results \u00d7 R\u03bc = {cfg.uls_scale:g} (cl. 5.5.1.1)   \u00b7   SLS unmultiplied   \u00b7   H = {_fmt(H_mm, 0)} mm   \u00b7   drift limits cl. 5.5.3",
                    5, (badge, state))] + body
     draw_table(rows, [4.2, 1.55, 1.55, 2.0, 1.8], path)
     return content
@@ -948,51 +991,136 @@ def render_criteria(path: Path, cfg, H_mm: float | None, disp: dict, drift: dict
 # Panel 3: torsional irregularity
 # ----------------------------------------------------------------------------
 def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]) -> dict:
+    """Torsional irregularity, NBC 105:2025 cl. 5.4.2: delta_max / delta_min of the story displacement for the load at the
+    centre of mass. Both values are measured joint displacements; ETABS 2*Avg-Max and the +/-5 % envelope are information."""
     lim, ext = cfg.torsion_limit, cfg.torsion_extreme
-    g = lambda d, k: tors.get(d, {}).get(k)
-    oks = [t["ratio"] <= lim for t in tors.values()]
-    ok = None if len(tors) < len(cases) or not tors else all(oks)
+    done = {d: t for d, t in tors.items() if t["status"] != "UNRESOLVED"}
+    ok = None if len(done) < len(cases) or not done else all(t["ratio"] <= lim for t in done.values())
     order = ["none", "irregular", "extreme"]
-    worst = max((t["category"] for t in tors.values()), key=order.index) if tors else None
-    dirs = " & ".join(d for d, t in tors.items() if t["category"] == worst)
-    verdict = {None: "n/a", "none": f"Not torsionally irregular (ratio \u2264 {lim:g})",
+    worst = max((t["category"] for t in done.values()), key=order.index) if done and len(done) == len(cases) else None
+    dirs = " & ".join(d for d, t in done.items() if t["category"] == worst)
+    verdict = {None: "Cannot be concluded: centre-of-mass step unresolved", "none": f"Not torsionally irregular (ratio \u2264 {lim:g})",
                "irregular": f"Torsionally irregular in {dirs} (ratio > {lim:g})",
-               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g})"}[worst]
+               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g}), not permitted"}[worst]
     state = "warn" if ok is None else ("ok" if ok else "bad")
     badge = {None: "INCOMPLETE", "none": "NOT IRREGULAR", "irregular": "IRREGULAR", "extreme": "EXTREME IRREGULARITY"}[worst]
     pbg, ptx = PILL[state]
-    rows = [banner("3  \u00b7  TORSIONAL IRREGULARITY CHECK",
-                   "NBC 105:2025 cl. 5.4.2   \u00b7   ULS cases, ratio of maximum to minimum story end displacement", 5, (badge, state)),
-            {"h": 0.40, "cells": [hcell("Description", ha="left"), hcell(cases.get("X", "EQX-ULS")), hcell(cases.get("Y", "EQY-ULS")),
-                                  hcell("Limit"), hcell("Status")]},
-            {"h": 0.44, "cells": [cell("Governing story", ha="left"), cell(sid(g("X", "story")) or "n/a"),
-                                  cell(sid(g("Y", "story")) or "n/a"), cell("\u2014", color=D_MUTED), cell("\u2014", color=D_MUTED)]}]
-    for i, (label, key) in enumerate((("Max. edge displacement \u2014 $\\delta_{max}$ (mm)", "dmax"),
-                                      ("Min. edge displacement \u2014 $\\delta_{min}$ (mm)", "dmin"))):
-        bg = "white" if i == 0 else D_ZEBRA
-        rows.append({"h": 0.44, "cells": [cell(label, ha="left", bg=bg), cell(_fmt(g("X", key), 3), bg=bg, bold=True),
-                                          cell(_fmt(g("Y", key), 3), bg=bg, bold=True),
-                                          cell("\u2014", bg=bg, color=D_MUTED), cell("\u2014", bg=bg, color=D_MUTED)]})
-    rows.append({"h": 0.50, "cells": [cell("Torsional ratio \u2014 $\\delta_{max}$ / $\\delta_{min}$", ha="left", bold=True),
-                                      cell(_fmt(g("X", "ratio"), 3), bold=True, size=12), cell(_fmt(g("Y", "ratio"), 3), bold=True, size=12),
+    NC = 8
+    widths = [1.15, 2.05, 2.05, 1.25, 0.8, 1.0, 1.45, 1.55]
+    rows = [banner("5  \u00b7  TORSIONAL IRREGULARITY CHECK",
+                   "NBC 105:2025 cl. 5.4.2   \u00b7   ULS cases   \u00b7   lateral force at the centre of mass   \u00b7   \u03b4min = measured minimum joint displacement",
+                   NC, (badge, state))]
+    for d, case in cases.items():
+        t = tors.get(d)
+        if t is None:
+            rows.append({"h": 0.40, "cells": [scell(f"{d} direction  \u00b7  {case}  \u00b7  no displacement data", NC)]})
+            continue
+        rows.append({"h": 0.40, "cells": [scell(f"{d} direction  \u00b7  {t['case']}  \u00b7  centre-of-mass step: "
+                                                 f"{t['cm_step'] if t['cm_step'] is not None else 'UNRESOLVED'}", NC)]})
+        rows.append({"h": 0.52, "cells": [hcell("Story"), hcell("\u03b4max  mm  (joint)"), hcell("\u03b4min  mm  (joint)"),
+                                          hcell("\u03b4max / \u03b4min"), hcell("Limit"), hcell("Status"),
+                                          hcell("Info: \u00b15 % ecc."), hcell("Info: ETABS Avg")]})
+        for i, r in enumerate(t["stories"]):
+            bg = D_ZEBRA if i % 2 == 0 else "white"
+            if "ratio" not in r:
+                rows.append({"h": 0.44, "cells": [cell(r["story"], bg=bg, ha="left", bold=True)] + [cell("n/a", bg=bg, color=D_MUTED)] * 7})
+                continue
+            et = r.get("etabs_ratio")
+            rows.append({"h": 0.44, "cells": [
+                cell(r["story"], bg=bg, ha="left", bold=True),
+                cell(f"{r['dmax']:.3f}  ({r['max_joint']})", bg=bg), cell(f"{r['dmin']:.3f}  ({r['min_joint']})", bg=bg),
+                cell(f"{r['ratio']:.3f}", bg=bg, bold=True, size=12), cell(f"\u2264 {lim:g}", bg=bg),
+                status_cell(r["ratio"] <= lim, bg=bg),
+                cell(f"{r['env_ratio']:.3f}", bg=bg, color=D_MUTED), cell("n/a" if et is None else f"{et:.3f}", bg=bg, color=D_MUTED)]})
+    rows.append({"h": 0.52, "cells": [cell("Result", ha="left", bold=True),
+                                      cell(verdict, span=5, bg=pbg, color=ptx, bold=True, size=10.5),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    rows.append({"h": 0.52, "cells": [cell("Torsional irregularity", ha="left", bold=True),
-                                      cell(verdict, span=2, bg=pbg, color=ptx, bold=True, size=10.5),
-                                      cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    rows.append({"h": 0.40, "cells": [hcell("Story  (ratio; max / min mm)", ha="left"), hcell(cases.get("X", "EQX-ULS")),
-                                      hcell(cases.get("Y", "EQY-ULS")), hcell("Limit"), hcell("Status")]})
-    by_story = {d: {r["story"]: r for r in t["stories"]} for d, t in tors.items()}
-    for st in sorted({s for v in by_story.values() for s in v}, key=nat_key):
-        vals = [by_story.get(d, {}).get(st) for d in ("X", "Y")]
-        txt = [f"{v['ratio']:.3f}  ({v['dmax']:.2f} / {v['dmin']:.2f})" if v else "n/a" for v in vals]
-        st_ok = None if None in vals else all(v["ratio"] <= lim for v in vals)
-        rows.append({"h": 0.44, "cells": [cell(st, ha="left"), cell(txt[0]), cell(txt[1]), cell(f"\u2264 {lim:g}"),
-                                          status_cell(st_ok)]})
-    rows.append(note_row(f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme "
-                         f"and not permitted (cl. 5.4.2.2). \u03b4min = 2 \u03b4avg \u2212 \u03b4max.", 5, wrap=125))
-    draw_table(rows, [4.45, 1.68, 1.68, 1.67, 1.66], path)
+    notes = [f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme and not permitted (cl. 5.4.2.2). "
+             "\u03b4max and \u03b4min are the largest and smallest displacements of the joints of the story (ETABS joint displacements, unscaled, "
+             "so R\u03bc cancels in the ratio). The force is at the centre of mass: the zero-eccentricity step, "
+             + "; ".join(f"{d}: {t['basis']}" for d, t in tors.items())
+             + ". 'Info: \u00b15 % ecc.' = worst ratio over all steps incl. the \u00b10.05b accidental-eccentricity steps (not the code basis). "
+             "'Info: ETABS Avg' = \u03b4max / (2\u00b7Avg \u2212 \u03b4max) from the ETABS Story Max/Avg table, a cross-check only."]
+    rows.append(note_row(notes[0], NC, wrap=175))
+    draw_table(rows, widths, path)
     return {"limit": lim, "extreme_limit": ext, "directions": tors, "status": None if ok is None else ("OK" if ok else "NOT OK"),
             "verdict": verdict, "state": state}
+
+
+# ----------------------------------------------------------------------------
+# Panel: building separation, NBC 105:2025 cl. 5.5.2
+# ----------------------------------------------------------------------------
+def render_separation(path: Path, cfg, this: dict, blocks: list[dict], H_mm: float | None) -> dict:
+    """this = {"profiles": {"X": {z_mm: D_mm}, "Y": ...}, "cases": {...}}; blocks = list of nd.load_adjacent_blocks() entries.
+    Design deflections follow cl. 5.5.1 (ULS = ETABS x Rmu, all eccentricity steps enveloped); s_req = sqrt(D1^2 + D2^2)."""
+    NC = 5
+    widths = [2.2, 1.8, 1.8, 2.0, 1.8]
+    results = []
+    rows_all: list[dict] = []
+    for blk in blocks:
+        for d in ("X", "Y"):
+            prov = blk["provided"][d]
+            chk = nd.separation_check(this["profiles"][d], blk["profiles"][d], prov)
+            results.append({"block": blk["name"], "dir": d, "source": blk["source"], **chk})
+    sts = [r["status"] for r in results]
+    state = "info" if not results else ("bad" if "NOT OK" in sts else ("warn" if "UNRESOLVED" in sts else "ok"))
+    badge = {"info": "NOT APPLICABLE", "bad": "NOT OK", "warn": "INCOMPLETE", "ok": "ALL CHECKS OK"}[state]
+    rows = [banner("4  \u00b7  BUILDING SEPARATION CHECK",
+                   f"NBC 105:2025 cl. 5.5.2   \u00b7   s \u2265 \u221a(D\u2081\u00b2 + D\u2082\u00b2)   \u00b7   design deflections per cl. 5.5.1 "
+                   f"(ULS = ETABS \u00d7 R\u03bc = {cfg.uls_scale:g}, all eccentricity steps enveloped)", NC, (badge, state))]
+    rows.append({"h": 0.38, "cells": [scell("This building  \u00b7  design horizontal deflection by floor level (D\u2081)", NC)]})
+    rows.append({"h": 0.40, "cells": [hcell("Level", ha="left"), hcell("Elevation (mm)"), hcell(f"D\u2093  \u00b7  {this['cases']['X']} (mm)"),
+                                      hcell(f"D\u1d67  \u00b7  {this['cases']['Y']} (mm)"), hcell("")]})
+    zs = sorted(z for z in this["profiles"]["X"] if z > 0)
+    names = this["names"]
+    for i, z in enumerate(zs):
+        bg = D_ZEBRA if i % 2 == 0 else "white"
+        rows.append({"h": 0.40, "cells": [cell(names.get(z, f"z = {z:.0f}"), bg=bg, ha="left", bold=True), cell(f"{z:.0f}", bg=bg),
+                                          cell(f"{this['profiles']['X'][z]:.2f}", bg=bg, bold=True),
+                                          cell(f"{this['profiles']['Y'][z]:.2f}", bg=bg, bold=True), cell("", bg=bg)]})
+    for r in results:
+        pv = r["provided_mm"]
+        rows.append({"h": 0.38, "cells": [scell(f"{r['block']}  \u00b7  {r['dir']} direction  \u00b7  D\u2082 from {r['source']}", NC)]})
+        rows.append({"h": 0.40, "cells": [hcell("Level (mm)", ha="left"), hcell("D\u2081 (mm)"), hcell("D\u2082 (mm)"), hcell("s required (mm)"), hcell("")]})
+        for i, q in enumerate(r["rows"]):
+            bg = D_ZEBRA if i % 2 == 0 else "white"
+            rows.append({"h": 0.40, "cells": [cell(f"{q['elevation_mm']:.0f}", bg=bg, ha="left", bold=True), cell(f"{q['D1']:.2f}", bg=bg),
+                                              cell(f"{q['D2']:.2f}", bg=bg), cell(f"{q['required']:.2f}", bg=bg, bold=True), cell("", bg=bg)]})
+        g = r["governing"]
+        ok = None if r["status"] == "UNRESOLVED" else (r["status"] == "OK")
+        rows.append({"h": 0.50, "cells": [cell("Governing s required / provided", ha="left", bold=True),
+                                          cell("n/a" if g is None else f"{g['required']:.2f} mm", bold=True),
+                                          cell("not supplied" if pv is None else f"{pv:.2f} mm", bold=True),
+                                          cell("provided \u2265 required"), status_cell(ok)]})
+    rows.append({"h": 0.38, "cells": [scell("Design deflection profile  \u00b7  this building" + ("" if not results else " and required separation"), NC)]})
+    notes: list[dict] = []
+    chart_h = 3.2
+    rows.append({"h": chart_h, "cells": [cell("", span=NC)]})
+    below = sum(r["h"] for r in notes)
+    rows.extend(notes)
+
+    def overlay(ax, w, total):
+        top_chart_y = below + chart_h
+        cax = ax.inset_axes([1.1, below + 0.55, PANEL_W - 2.0, chart_h - 0.95], transform=ax.transData)
+        for d, colr in (("X", C_X), ("Y", C_Y)):
+            pz = this["profiles"][d]
+            cax.plot([pz[z] for z in sorted(pz)], [z / 1000 for z in sorted(pz)], "-o", color=colr, label=f"D\u2081 {d}  \u00b7  this building")
+        for r in results:
+            if r["rows"]:
+                cax.plot([q["required"] for q in r["rows"]], [q["elevation_mm"] / 1000 for q in r["rows"]], "--s",
+                         color=C_X if r["dir"] == "X" else C_Y, alpha=.75, label=f"s required  \u00b7  {r['block']} {r['dir']}")
+            if r["provided_mm"] is not None:
+                cax.axvline(r["provided_mm"], color=C_LIM, ls=":", lw=1.4)
+        cax.set_xlabel("Horizontal deflection / separation (mm)", fontsize=9, color=D_MUTED)
+        cax.set_ylabel("Elevation (m)", fontsize=9, color=D_MUTED)
+        cax.grid(alpha=0.35, color=D_EDGE); cax.set_xlim(left=0); cax.set_ylim(bottom=0)
+        cax.tick_params(labelsize=8.5, colors=D_MUTED)
+        cax.legend(fontsize=8, frameon=False, loc="lower right")
+
+    draw_table(rows, widths, path, overlay=overlay)
+    return {"clause": "5.5.2", "formula": "s >= sqrt(D1^2 + D2^2)", "needs_engineer_review": True,
+            "applicable": bool(blocks), "state": state, "this_building": {d: {str(z): v for z, v in this["profiles"][d].items()} for d in "XY"},
+            "checks": results}
 
 
 # ----------------------------------------------------------------------------
@@ -1442,6 +1570,32 @@ def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame, beamres: dict 
         per_label[lab] = {"cells": cells, "size": " / ".join(tp) or "n/a",
                           "dims": {sect: dm for sect, dm in sects}}
 
+    # --- Vertical continuity of longitudinal steel (NBC 105:2025 Annex A cl. 4.2 ductile detailing; lap splices
+    # are made in the mid-height of the column, so bars must not reduce going DOWN the building). Sweep each column
+    # from the top storey to the ground floor: if the storey above needs more steel than this storey, this storey
+    # takes the bars of the storey above (same section only). Chains through 3 or more storeys.
+    if not cfg.col_allow_lower_reduction:
+        for lab, d in per_label.items():
+            for i in range(len(floors) - 2, -1, -1):
+                lo, up = d["cells"].get(floors[i]), d["cells"].get(floors[i + 1])
+                if not lo or not up or not lo.get("sel") or not up.get("sel"):
+                    continue
+                if abs(lo["ag"] - up["ag"]) > 1e-6:           # different section size: bars cannot simply be carried down
+                    if up["area"] / up["ag"] > lo["area"] / lo["ag"]:
+                        warn.append(f"{lab}/{floors[i]}: section size differs from {floors[i + 1]} and the upper storey "
+                                    f"has a higher steel ratio ({up['area'] / up['ag'] * 100:.2f} % vs "
+                                    f"{lo['area'] / lo['ag'] * 100:.2f} %); check the splice/transition manually")
+                    continue
+                if up["area"] > lo["area"]:
+                    lo["raised_from"] = floors[i + 1]
+                    lo["own_sel"], lo["own_area"] = lo["sel"], lo["area"]
+                    lo["sel"], lo["area"] = list(up["sel"]), up["area"]
+                    lo["prov_pct"] = lo["area"] / lo["ag"] * 100
+                    lo["ok"] = lo["prov_pct"] <= cfg.col_max_steel
+                    warn.append(f"{lab}/{floors[i]}: bars raised from {bar_text(lo['own_sel'])} ({lo['own_area']} mm2) to "
+                                f"{bar_text(lo['sel'])} ({lo['area']} mm2) to match {floors[i + 1]} (steel must not reduce "
+                                f"towards the foundation; keeps lap splices and ductile detailing consistent)")
+
     def cell_key(c):
         if c is None:
             return "-"
@@ -1466,7 +1620,9 @@ def select_column_bars(cfg, uls_dir: Path, stories: pd.DataFrame, beamres: dict 
     csv_rows = [{"Label": rename.get(lab, lab), "Story": st, "Section": c["sect"], "ETABS_ratio_pct": c.get("etabs_pct"),
                  "Required_pct": c.get("req_pct"), "Required_mm2": c.get("req_mm2"),
                  "Provided": bar_text(c["sel"]) if c.get("sel") else "REVISE", "Provided_mm2": c.get("area"),
-                 "Provided_pct": c.get("prov_pct")}
+                 "Provided_pct": c.get("prov_pct"),
+                 "Governed_by_required_mm2": (c.get("own_area") if c.get("raised_from") else None),
+                 "Note": (f"raised from {bar_text(c['own_sel'])} to match {c['raised_from']}" if c.get("raised_from") else "")}
                 for lab, d in per_label.items() for st, c in d["cells"].items() if c and c.get("req_mm2") is not None]
     story_h = None
     if "Height" in stories.columns and stories["Height"].notna().any():
@@ -3128,6 +3284,9 @@ def main() -> int:
     if tidy.empty and sdt.empty:
         raise SystemExit(f"No drift rows found for {list(cases.values())}. Check the case names.")
     stories = build_stories(read_csv(cfg.tables, "S03_Story_Definitions"), tidy, sdt)
+    n_stories = int(stories["Story"].nunique())
+    if cfg.kd_info is None:
+        cfg.kd_info = nd.kd_for_stories(cfg.dcfg, n_stories)          # Table 6-1 for this number of stories
     res, hulls = evaluate(tidy, sdt, stories, cases, cfg.limit, cfg.kd, cfg.hull_tol)
 
     # ---- supporting model data
@@ -3202,7 +3361,8 @@ def main() -> int:
     H_mm, h_src = building_height(stories, cfg.height)
     checks.append(("PASS" if H_mm else "WARN", f"Building height H = {H_mm:.0f} mm from {h_src}." if H_mm
                    else "Building height could not be determined; displacement limits shown as n/a (use --height)."))
-    checks.append(("INFO", f"ULS displacements and drifts multiplied by Rmu = {cfg.uls_scale:g} (cl. 5.5.1.1); kd not applied."))
+    checks.append(("INFO", f"ULS displacements and drifts multiplied by Rmu = {cfg.uls_scale:g} (cl. 5.5.1.1), taken from {cfg.uls_scale_src}; "
+                           f"kd not applied (Table 6-1 would give {cfg.kd_info:g} for {n_stories} stories, informative only)."))
     same_model = separate and uls_manifest.get("model_filename") and manifest.get("model_filename") and \
         Path(str(uls_manifest["model_filename"])).stem.lower() == Path(str(manifest["model_filename"])).stem.lower()
     if same_model:
@@ -3212,15 +3372,51 @@ def main() -> int:
                    f"ULS results read from {uls_dir} (model: {uls_manifest.get('model_filename', 'unknown')})." if separate else
                    "ULS results read from the same model/folder as SLS: SLS stiffness (0.7/0.9) is used instead of the "
                    "ULS stiffness of Table 3-1 (0.35/0.70). Use --uls-tables with the ULS-stiffness model."))
-    tors = torsion_summary(disp_u, uls_cases, cfg.torsion_limit, cfg.torsion_extreme)
+    # ---- torsion on the centre-of-mass step with the measured minimum displacement (cl. 5.4.2.1) ----
+    jdisp_u = read_first(uls_dir, "32_Joint_Displacements", "S13_Joint_Displacements")
+    s14_u = read_first(uls_dir, "33_Story_Max_Avg_Displacements", "S14_Story_Max_Avg_Displacements")
+    need = {"Story", "UniqueName", "OutputCase", "StepNumber", "Ux", "Uy"}
+    if jdisp_u is None or not need.issubset(jdisp_u.columns):
+        raise SystemExit("Torsion needs the ETABS Joint Displacements table (32_Joint_Displacements.csv) with columns "
+                         + ", ".join(sorted(need)) + " in the ULS tables folder.")
+    e2k_path = cfg.uls_e2k or nd.find_e2k(uls_manifest.get("model_filename"), [Path("e2k_models"), uls_dir, uls_dir.parent])
+    e2k_text = e2k_path.read_text(encoding="utf-8", errors="ignore") if e2k_path and Path(e2k_path).exists() else None
+    ecc_map = nd.parse_eccentricity_steps(e2k_text) if e2k_text else None
+    checks.append(("PASS" if e2k_text else "WARN",
+                   f"Accidental-eccentricity step order read from {e2k_path}." if e2k_text else
+                   "No .e2k found for the ULS model (use --uls-e2k): the centre-of-mass step is identified from the results only."))
+    tors = nd.torsion_check(jdisp_u, s14_u, uls_cases, cfg.dcfg, ecc_map)
     if len(tors) < 2:
         checks.append(("WARN", "Torsional ratio not available for both ULS directions."))
-    for t in tors.values():
+    for d, t in tors.items():
+        checks.append(("PASS" if t["resolved"] else "WARN", f"{t['case']}: centre-of-mass step {t['cm_step']} - {t['basis']}."))
+        if t["status"] == "UNRESOLVED":
+            continue
         if t["category"] != "none":
             checks.append(("FAIL" if t["category"] == "extreme" else "WARN",
                            f"{t['case']} {t['story']}: max/min = {t['ratio']:.2f}, "
                            + ("extreme torsional irregularity, not permitted: revise the configuration." if t["category"] == "extreme"
                               else "torsionally irregular.")))
+        for r in t["stories"]:
+            et = r.get("etabs_ratio")
+            if et is not None and abs(r["ratio"] - et) > 0.05:
+                checks.append(("WARN", f"{t['case']} {r['story']}: measured max/min {r['ratio']:.3f} differs from the ETABS Avg-based value {et:.3f}; "
+                                       "the measured joint minimum is used."))
+    # ---- advisory: does the ETABS user coefficient correspond to the project's Z*I? ----
+    try:
+        fx = yaml.safe_load((Path(__file__).resolve().parent / "config" / "seismic_formulas.yaml").read_text(encoding="utf-8"))
+        spc = yaml.safe_load((Path(__file__).resolve().parent / "config" / "nbc105_spectrum.yaml").read_text(encoding="utf-8"))
+        zi = float(fx["site_parameters"]["zone_factor_z"]) * float(fx["site_parameters"]["importance_factor_i"])
+        ch = float(spc["soil_classes"][fx["site_parameters"]["soil_class"]]["constant_shape_factor"])
+        omg = float(fx["overstrength"]["moment_resisting"]["ultimate"])
+        if e2k_text:
+            for q in nd.uls_coefficient_crosscheck(e2k_text, cfg.uls_scale, omg, ch, zi):
+                checks.append(("WARN" if q["differs"] else "PASS",
+                               f"ETABS {q['pattern']} coefficient {q['cd']:g} implies Z\u00b7I = {q['implied_zi']:.3f} "
+                               f"(Ch = {ch:g}, R\u03bc = {cfg.uls_scale:g}, \u03a9u = {omg:g}); config/seismic_formulas.yaml has Z\u00b7I = {q['config_zi']:.3f}"
+                               + (": confirm Z and I for this site; the drifts scale with the applied force." if q["differs"] else ".")))
+    except (KeyError, FileNotFoundError, TypeError, ValueError) as exc:
+        checks.append(("WARN", f"Applied-force cross-check skipped: {exc}"))
     ecc_path = cfg.output.with_name("CM_CR_Eccentricity.jpg")
     ecc_path.parent.mkdir(parents=True, exist_ok=True)
     ecc = eccentricity_panel(cfg, uls_dir, ecc_path, checks)
@@ -3228,6 +3424,12 @@ def main() -> int:
     out = cfg.output.with_suffix(".jpg")
     out.parent.mkdir(parents=True, exist_ok=True)
     render_jpg(res, cfg, checks, out)
+    uls_path = (cfg.uls_drift_output or out.with_name("ULS_Drift_Check.jpg")).with_suffix(".jpg")
+    uls_ok = None
+    if res_u is not None and not res_u.dropna(subset=["gov_eff"]).empty:
+        uls_ok = render_jpg(res_u, cfg, checks, uls_path, level="ULS")
+    else:
+        uls_path = None
 
     gov = lambda r, d: (None if r is None or r[r["Dir"] == d].dropna(subset=["gov_eff"]).empty
                         else float(r[r["Dir"] == d]["gov_eff"].max()))
@@ -3237,6 +3439,17 @@ def main() -> int:
     tors_path = (cfg.torsion_output or out.with_name("Torsional_Irregularity_Check.jpg")).with_suffix(".jpg")
     criteria = render_criteria(crit_path, cfg, H_mm, disp_vals, drift_vals)
     torsion = render_torsion(tors_path, cfg, tors, uls_cases) if tors else None
+    # ---- building separation, cl. 5.5.2 ----
+    sep_path = (cfg.separation_output or out.with_name("Building_Separation_Check.jpg")).with_suffix(".jpg")
+    this_elev = nd.story_elevations_mm(read_first(uls_dir, "12_Story_Definitions", "S03_Story_Definitions"))
+    this_prof = {d: nd.design_deflection_profile(jdisp_u, uls_cases[d], "Ux" if d == "X" else "Uy", cfg.uls_scale, this_elev) for d in "XY"}
+    blocks = nd.load_adjacent_blocks(cfg.separation, Path("."))
+    separation = render_separation(sep_path, cfg, {"profiles": this_prof, "cases": uls_cases,
+                                                   "names": {z: s_ for s_, z in this_elev.items()}}, blocks, H_mm)
+    checks.append(("INFO" if not blocks else ("FAIL" if separation["state"] == "bad" else ("WARN" if separation["state"] == "warn" else "PASS")),
+                   "Building separation (cl. 5.5.2): no adjacent block declared, check not applicable; design deflections of this building listed."
+                   if not blocks else f"Building separation (cl. 5.5.2) evaluated for {len(blocks)} adjacent block(s): {separation['state']}."))
+    checks.append(("WARN", "Building separation formula (cl. 5.5.2) is illegible in the source text of the code: SRSS form needs engineer review."))
     beam_path = (cfg.beams_output or out.with_name("Beam_Reinforcement_Details.jpg")).with_suffix(".jpg")
     beamres = None if cfg.no_beams else beam_reinforcement_panel(cfg, uls_dir, stories, beam_path, checks)
     col_path = (cfg.columns_output or out.with_name("Column_Reinforcement_Details.jpg")).with_suffix(".jpg")
@@ -3252,7 +3465,7 @@ def main() -> int:
 
     # ---- merged multi-page file (one panel per page) ------------------------
     summary_base = (cfg.summary_output or out.with_name("SLS_ULS_Check_Summary")).with_suffix("")
-    merged = merge_pages([out, crit_path, tors_path if torsion else None, ecc_path if ecc else None], project_info(cfg, ctx, manifest),
+    merged = merge_pages([out, uls_path, crit_path, sep_path, tors_path if torsion else None, ecc_path if ecc else None], project_info(cfg, ctx, manifest),
                          summary_base, cfg.summary_format)
     if torsion is None:
         print("[SKIP] Torsional irregularity table: no ULS displacement data found.")
@@ -3262,7 +3475,8 @@ def main() -> int:
         "limit": cfg.limit, "kd_applied": cfg.kd, "cases": cases, "checks": checks,
         "results": json.loads(res.to_json(orient="records")),
         "uls_cases": uls_cases, "uls_scale": cfg.uls_scale, "height_mm": H_mm, "height_source": h_src,
-        "criteria_table": criteria, "torsion_table": torsion, "eccentricity_table": ecc,
+        "criteria_table": criteria, "torsion_table": torsion, "separation_table": separation, "eccentricity_table": ecc,
+        "uls_scale_source": cfg.uls_scale_src, "kd_info": cfg.kd_info, "drift_config": cfg.dcfg,
         "column_table": None if colres is None else {k: v for k, v in colres.items() if k not in ("ladder", "groups", "rename")},
         "joint_shear_table": jointres,
         "scwb_table": None if scwb is None else {k: v for k, v in scwb.items()},
@@ -3277,11 +3491,20 @@ def main() -> int:
     print("Overall:", "COMPLIANT" if (res["status"] == "PASS").all() else "NON-COMPLIANT")
     for r in criteria["rows"]:
         print(f"  {r['description']}: EQX={r['EQX']} EQY={r['EQY']} allowable={r['allowable']} -> {r['status']}")
+    if uls_path:
+        print(f"  ULS drift (x Rmu = {cfg.uls_scale:g}): " + ("COMPLIANT" if uls_ok else "NON-COMPLIANT"))
     if torsion:
         for d, t in torsion["directions"].items():
-            print(f"  Torsion {t['case']}: {t['story']} max {t['dmax']:.3f} / min {t['dmin']:.3f} = {t['ratio']:.3f} -> {t['status']}")
+            if t["status"] == "UNRESOLVED":
+                print(f"  Torsion {t['case']}: UNRESOLVED ({t['basis']})")
+            else:
+                print(f"  Torsion {t['case']}: {t['story']} max {t['dmax']:.3f} / min {t['dmin']:.3f} = {t['ratio']:.3f} -> {t['status']}")
+    print(f"  Building separation: {separation['state']} ({len(blocks)} adjacent block(s))")
     print(f"Saved: {out.resolve()}")
     print(f"Saved: {crit_path.resolve()}")
+    if uls_path:
+        print(f"Saved: {uls_path.resolve()}")
+    print(f"Saved: {sep_path.resolve()}")
     if colres:
         print(f"Saved: {col_path.resolve()}")
     if beamres:

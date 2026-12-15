@@ -68,6 +68,14 @@ The repository scripts use modern Python type annotations; use Python 3.12 or la
 
 The legacy `generate_structural_report.py` remains in the repository for compatibility and analysis only; it is not deleted, and the planned report builder will supersede it after its own validation and review.
 
+
+### Drift, displacement, torsion and building separation (NBC 105:2025 cl. 5.5 / 5.4.2)
+
+`generate_sls_drift_report.py` now writes `SLS_Drift_Check.jpg`, `ULS_Drift_Check.jpg`, `Displacement_Drift_Criteria.jpg`,
+`Building_Separation_Check.jpg` and `Torsional_Irregularity_Check.jpg`. Limits, clauses and the kd table are in
+`config/nbc105_drift.yaml`; the logic is in `nbc105_drift.py`. Building separation needs the adjacent block declared in
+`inputs/building_separation.yaml` (template: `inputs/building_separation.example.yaml`). See `docs/drift_separation_verification.md`.
+
 ## Tests
 
 Run the automated tests from the repository root:
