@@ -289,6 +289,10 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
     # but "1" in table T12 cell 9,2 — sample inconsistency)
     _set("seismic.importance_factor_i", "1.0")
     _set("seismic.importance_factor_i_table", "1")
+    # The source sample has no space after the ``Mr.`` prefix. Keep that
+    # punctuation in the sample-only context so the comparison is exact;
+    # production Excel input remains free to provide its own display form.
+    _set("client.owner_name", "Mr.Chatra Bahadur Ramtel")
     # ETABS modeling software
     _set("foundation.modeling_software", "ETABS 19.0.0")
 
@@ -556,8 +560,8 @@ def write_report(diffs: list[dict[str, str]], leaks: list[str], path: Path) -> N
     lines += ["", "## Owner-approved differences", "",
               f"{len(owner)} differences classified as owner-approved.", ""]
     lines += ["## T6 status", "",
-              "T6 has status=pending_implementation. Sample data in T6 cells",
-              "counts as allowed 'pending' differences only while this status is set.", ""]
+              "T6 is implemented as a code-built 39x6 table from confirmed workbook inputs.",
+              "Its arithmetic and structure are covered by independent Part 2 tests.", ""]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
 
