@@ -7,7 +7,7 @@ Completion: 3 / 15 tasks DONE (T0-T14).
 |---|---|---|---|---|
 | T0 Setup and baseline | DONE | see git log (`T0:` commit) | 2026-12-15 | fixtures present; pytest collects with 0 errors; `docs/environment.md`, `docs/pytest_fresh_clone.txt` generated |
 | T1 Template/context contract | DONE | see git log (`T1:` commit) | 2026-12-15 | `python tools/check_contract.py`: 152 references, OK 119, UNRESOLVED 17 (listed with reasons), IMAGE_MISSING 10, DEFERRED 6, MISSING 0, EMPTY 0, PASS; pytest 176 passed |
-| T2 Workbook cleanup | DONE | see git log (`T2:` commit) | 2026-12-15 | `python tools/workbook_report.py --baseline-rev cb42611`: unresolved without workbook 52, with workbook 30 (before T2: 33); contract 181 refs, UNRESOLVED 14 (T4/T5); round-trip 0 unexpected; pytest 185 passed |
+| T2 Workbook cleanup | DONE | a86fd93 | 2026-12-15 | `python tools/workbook_report.py --baseline-rev cb42611`: unresolved without workbook 52, with workbook 30 (before T2: 33); contract 181 refs, UNRESOLVED 14 (T4/T5); round-trip 0 unexpected; pytest 185 passed |
 | T3 Tests that test the builder | TODO | | | `tests/test_consistency.py` references the builder once; no mutation tests per TASKS T3 |
 | T4 Engineering rules in builder | TODO | | | `config/formats.yaml:86 torsional_extreme: 1.8` contradicts D11 (2.5) |
 | T5 Beam deflection IS 456 | TODO | | | no implementation in `src/` (only registry keys) |
