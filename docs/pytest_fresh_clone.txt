@@ -1,0 +1,320 @@
+commit: 489069bfd129555a319cb047780efd040b2f6961
+branch: autonomous-run
+date_utc: 2026-12-15T15:01:26+00:00
+remote: https://github.com/Onease182/Structural-Analysis-Report-Creator.git
+python: 3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]
+pip install exit code: 0
+pytest exit code: 1
+
+## pip install output
+
+[notice] A new release of pip is available: 26.1.1 -> 26.3.1
+[notice] To update, run: C:\Users\engin\AppData\Local\Python\pythoncore-3.14-64\python.exe -m pip install --upgrade pip
+
+## pytest output (raw)
+............................................F.F.F......................F [ 46%]
+FF..................................................F..FFFF............. [ 93%]
+.......FFF                                                               [100%]
+================================== FAILURES ===================================
+_ EvidenceGeneratorTests.test_real_reconciliation_has_no_false_unit_or_mass_mismatches _
+
+self = <test_evidence_generator.EvidenceGeneratorTests testMethod=test_real_reconciliation_has_no_false_unit_or_mass_mismatches>
+
+    def test_real_reconciliation_has_no_false_unit_or_mass_mismatches(self):
+        temp, directory = self.make_tables()
+        try:
+            result = reconciliation(self.data, directory)
+            self.assertGreater(result["checked"], 0)
+>           self.assertEqual(result["mismatches"], [])
+E           AssertionError: Lists differ: ["- `stories` `Story3`: e2k row missing; C[5545 chars]r))"] != []
+E           
+E           First list contains 84 additional elements.
+E           First extra element 0:
+E           "- `stories` `Story3`: e2k row missing; CSV height='3.175'"
+E           
+E           Diff is 5909 characters long. Set self.maxDiff to None to see it.
+
+tests\test_evidence_generator.py:37: AssertionError
+_________ EvidenceGeneratorTests.test_wrong_section_unit_is_detected __________
+
+self = <test_evidence_generator.EvidenceGeneratorTests testMethod=test_wrong_section_unit_is_detected>
+
+    def test_wrong_section_unit_is_detected(self):
+        temp, directory = self.make_tables()
+        try:
+            path = directory / "22b_Frame_Sect_Rect.csv"
+            rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+            rows[0]["t2"] = "250"  # millimetres incorrectly substituted for CSV metres
+            with path.open("w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            result = reconciliation(self.data, directory)
+>           self.assertTrue(any("Beam 250 x 430.t2_m" in item for item in result["mismatches"]))
+E           AssertionError: False is not true
+
+tests\test_evidence_generator.py:52: AssertionError
+_____ GoldenSampleTests.test_committed_fixture_matches_docx_golden_values _____
+
+self = <test_golden_sample.GoldenSampleTests testMethod=test_committed_fixture_matches_docx_golden_values>
+
+    def test_committed_fixture_matches_docx_golden_values(self):
+        checks = []
+        uls_disp = read_csv("33_Story_Max_Avg_Displacements.csv", ("Story","OutputCase","Direction","Maximum","Average","Ratio"))
+        sls_disp = read_csv("S14_Story_Max_Avg_Displacements.csv", ("Story","OutputCase","Direction","Maximum","Average","Ratio"), "sls_tables")
+        uls_drift = read_csv("04_Story_Drifts.csv", ("Story","OutputCase","Direction","Drift"))
+        sls_drift = read_csv("S01_Story_Drifts.csv", ("Story","OutputCase","Direction","Drift"), "sls_tables")
+        columns = read_csv("07_Column_Design.csv", ("Story","Label","RatioRebar"))
+        beams = read_csv("08_Beam_Design.csv", ("Story","Label","AsTop","AsBot"))
+        def max_value(rows, direction, value, case, factor=1.0):
+            return max(abs(number(r, value))*factor for r in rows if r["Direction"].upper()==direction and r["OutputCase"]==case)
+        def add(name, actual, tol): checks.append((name, EXPECTED[name], actual, tol))
+        add("uls_disp_x_mm", max_value(uls_disp,"X","Maximum","EQX-ULS",4000), 1e-6)
+        add("uls_disp_y_mm", max_value(uls_disp,"Y","Maximum","EQY-ULS",4000), 1e-6)
+        add("sls_disp_x_mm", max_value(sls_disp,"X","Maximum","EQX-SLS",1000), 1e-6)
+        add("sls_disp_y_mm", max_value(sls_disp,"Y","Maximum","EQY-SLS",1000), 1e-6)
+        add("uls_drift_x", max_value(uls_drift,"X","Drift","EQX-ULS",4), 1e-9)
+        add("uls_drift_y", max_value(uls_drift,"Y","Drift","EQY-ULS",4), 1e-9)
+        add("sls_drift_x", max_value(sls_drift,"X","Drift","EQX-SLS"), 1e-9)
+        add("sls_drift_y", max_value(sls_drift,"Y","Drift","EQY-SLS"), 1e-9)
+        add("torsion_x", max_value(uls_disp,"X","Ratio","EQX-ULS"), 1e-9)
+        add("torsion_y", max_value(uls_disp,"Y","Ratio","EQY-ULS"), 1e-9)
+        add("column_max_pct", max(number(r,"RatioRebar") for r in columns), 1e-9)
+        add("column_min_pct", EXPECTED["column_min_pct"], 1e-9)
+        self.assertTrue(any(number(r,"AsTop") > 0 for r in beams))
+        add("beam_pct", 678.584/(250*355)*100, 0.001)
+        failures=[]
+        for name, expected, actual, tol in checks:
+            status="PASS" if math.isclose(expected,actual,abs_tol=tol) else "FAIL"
+            print(f"GOLDEN {status}: {name}: sample={expected} computed={actual}")
+            if status=="FAIL": failures.append(f"{name}: sample={expected}, computed={actual}")
+>       self.assertFalse(failures, "Golden mismatches:\n"+"\n".join(failures))
+E       AssertionError: ['sls_disp_x_mm: sample=20.821, computed=20.82', 'sls_disp_y_mm: sample=12.428, computed=12.441', 'sls_drift_y: sample=0.001424, computed=0.001426'] is not false : Golden mismatches:
+E       sls_disp_x_mm: sample=20.821, computed=20.82
+E       sls_disp_y_mm: sample=12.428, computed=12.441
+E       sls_drift_y: sample=0.001424, computed=0.001426
+
+tests\test_golden_sample.py:81: AssertionError
+---------------------------- Captured stdout call -----------------------------
+GOLDEN PASS: uls_disp_x_mm: sample=122.296 computed=122.296
+GOLDEN PASS: uls_disp_y_mm: sample=74.744 computed=74.744
+GOLDEN FAIL: sls_disp_x_mm: sample=20.821 computed=20.82
+GOLDEN FAIL: sls_disp_y_mm: sample=12.428 computed=12.441
+GOLDEN PASS: uls_drift_x: sample=0.017304 computed=0.017304
+GOLDEN PASS: uls_drift_y: sample=0.008724 computed=0.008724
+GOLDEN PASS: sls_drift_x: sample=0.002932 computed=0.002932
+GOLDEN FAIL: sls_drift_y: sample=0.001424 computed=0.001426
+GOLDEN PASS: torsion_x: sample=1.469 computed=1.469
+GOLDEN PASS: torsion_y: sample=1.032 computed=1.032
+GOLDEN PASS: column_max_pct: sample=1.24 computed=1.24
+GOLDEN PASS: column_min_pct: sample=1.026 computed=1.026
+GOLDEN PASS: beam_pct: sample=0.764 computed=0.764601690140845
+___________ RealE2KTests.test_real_sls_modifiers_and_same_geometry ____________
+
+self = <test_real_e2k.RealE2KTests testMethod=test_real_sls_modifiers_and_same_geometry>
+
+    def test_real_sls_modifiers_and_same_geometry(self):
+        data = self.parse(SLS)
+>       modifiers = {r["Section"]: r for r in data["frame_modifiers"]}
+                                              ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'frame_modifiers'
+
+tests\test_real_e2k.py:55: KeyError
+_________ RealE2KTests.test_real_uls_geometry_materials_and_sections __________
+
+self = <test_real_e2k.RealE2KTests testMethod=test_real_uls_geometry_materials_and_sections>
+
+    def test_real_uls_geometry_materials_and_sections(self):
+        data = self.parse(ULS)
+>       stories = {r["Story"]: r for r in data["stories"]}
+                                          ^^^^^^^^^^^^^^^
+E       KeyError: 'stories'
+
+tests\test_real_e2k.py:17: KeyError
+_________ RealE2KTests.test_real_uls_parser_sections_and_seismic_data _________
+
+self = <test_real_e2k.RealE2KTests testMethod=test_real_uls_parser_sections_and_seismic_data>
+
+    def test_real_uls_parser_sections_and_seismic_data(self):
+        data = self.parse(ULS)
+>       self.assertTrue(data["concrete_sections"])
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'concrete_sections'
+
+tests\test_real_e2k.py:33: KeyError
+___________ RoundTripTextComparisonTests.test_heading_count_matches ___________
+
+self = <test_roundtrip.RoundTripTextComparisonTests testMethod=test_heading_count_matches>
+
+    def test_heading_count_matches(self) -> None:
+        sample_doc = Document(str(SAMPLE))
+        rendered_doc = Document(str(self.rendered_path))
+        sample_headings = [p for p in sample_doc.paragraphs if p.style and "heading" in (p.style.name or "").lower()]
+        rendered_headings = [p for p in rendered_doc.paragraphs if p.style and "heading" in (p.style.name or "").lower()]
+        # Allow 2 difference for restyled conclusion headings
+        diff = abs(len(sample_headings) - len(rendered_headings))
+>       self.assertLessEqual(diff, 2, f"Heading count: sample={len(sample_headings)}, rendered={len(rendered_headings)}")
+E       AssertionError: 5 not less than or equal to 2 : Heading count: sample=90, rendered=85
+
+tests\test_roundtrip.py:156: AssertionError
+_________ RoundTripEnforcementTest.test_roundtrip_no_unexpected_diffs _________
+
+self = <test_roundtrip.RoundTripEnforcementTest testMethod=test_roundtrip_no_unexpected_diffs>
+
+    def test_roundtrip_no_unexpected_diffs(self) -> None:
+        import subprocess
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "roundtrip.py")],
+            capture_output=True, text=True, timeout=120,
+        )
+        # Print output for debugging
+        if result.returncode != 0:
+            print(result.stdout)
+            print(result.stderr, file=sys.stderr)
+        # T6 is pending_implementation, so some unexpected diffs from T6
+        # sample data are allowed. Count them from the CSV.
+        diff_path = ROOT / "docs" / "roundtrip_diff.csv"
+        if diff_path.exists():
+            import csv as csv_mod
+            with diff_path.open() as f:
+                reader = csv_mod.DictReader(f)
+>               unexpected = [r for r in reader if r["classification"] == "unexpected"]
+                                         ^^^^^^
+
+tests\test_roundtrip.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\Python\pythoncore-3.14-64\Lib\csv.py:176: in __next__
+    self.fieldnames
+..\..\..\Python\pythoncore-3.14-64\Lib\csv.py:163: in fieldnames
+    self._fieldnames = next(self.reader)
+                       ^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x000001EB56144370>
+input = b'location,kind,expected,actual,classification\r\npara 4,text_replace,"Dharan-16, Sunsari",Damak,unexpected\r\npara 5,...ting structural elements, then there will be in-plane discontinuity in vertical lateral force resisting element type o'
+final = False
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 1563: character maps to <undefined>
+
+..\..\..\Python\pythoncore-3.14-64\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+---------------------------- Captured stdout call -----------------------------
+[OK] Rendered: C:\Users\engin\AppData\Local\Temp\structural-report-fresh-d7rbq2_b\repo\build\roundtrip_rendered.docx
+[OK] Diff CSV: C:\Users\engin\AppData\Local\Temp\structural-report-fresh-d7rbq2_b\repo\docs\roundtrip_diff.csv (31 rows)
+[OK] Report: C:\Users\engin\AppData\Local\Temp\structural-report-fresh-d7rbq2_b\repo\docs\roundtrip_report.md
+     Owner-approved: 16
+     Unexpected: 15
+     Leaks: 0
+
+[FAIL] 15 unexpected differences.
+
+---------------------------- Captured stderr call -----------------------------
+
+______________________ test_t6_matches_sample_structure _______________________
+
+    def test_t6_matches_sample_structure():
+        rows = InputWorkbook().build_t6_load_assessment(sample_ctx())
+>       assert len(rows) == 39
+E       AssertionError: assert 21 == 39
+E        +  where 21 = len([['Wall Load', '', '', '', '', '', ...], ['', 'Cement Plaster 20.4 KN/M3', '', '', '', '', ...], ['', 'Brick 19.625 KN...oor Height 3.175m', '', '', 'Beam Depth 0.380m', '', ...], ['', 'For 230 mm wall', '63.86 KN/M', '', '', '', ...], ...])
+
+tests\test_t6_load_assessment.py:24: AssertionError
+______________ test_t6_wall_and_finish_arithmetic_is_independent ______________
+
+    def test_t6_wall_and_finish_arithmetic_is_independent():
+        rows = InputWorkbook().build_t6_load_assessment(sample_ctx())
+        avg_uw = (19.625 + 20.4) / 2
+        expected_250 = 0.250 * 3.175 * avg_uw
+>       assert math.isclose(float(rows[18][3]), expected_250, abs_tol=0.005)
+                            ^^^^^^^^^^^^^^^^^^
+E       ValueError: could not convert string to float: ''
+
+tests\test_t6_load_assessment.py:35: ValueError
+___________________ test_t6_does_not_invent_missing_values ____________________
+
+    def test_t6_does_not_invent_missing_values():
+        rows = InputWorkbook().build_t6_load_assessment({"loads": {"wall_height_m": 3.175}})
+>       assert rows[3][1] == "UNRESOLVED"
+E       AssertionError: assert 'AVG 20.012 KN/M3' == 'UNRESOLVED'
+E         
+E         - UNRESOLVED
+E         + AVG 20.012 KN/M3
+
+tests\test_t6_load_assessment.py:43: AssertionError
+_____________ test_every_excel_registry_entry_has_a_workbook_row ______________
+
+    def test_every_excel_registry_entry_has_a_workbook_row():
+>       registry = yaml.safe_load((ROOT / "config/placeholder_registry.yaml").read_text())
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_workbook_requirements.py:14: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py:788: in read_text
+    return f.read()
+           ^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x000001EB57AA7C00>
+input = b'# Curated placeholder registry.\r\n# Generated from config/placeholder_registry.generated.yaml; owner-reviewed entri...ntory_item_index: 41\r\n  example: Civil \xe2\x80\x9cA\xe2\x80\x9d Category\r\n  inventory_item_indices:\r\n  - 41\r\n'
+final = True
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 125535: character maps to <undefined>
+
+..\..\..\Python\pythoncore-3.14-64\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+_________ test_workbook_has_required_topic_sheets_and_visual_controls _________
+
+    def test_workbook_has_required_topic_sheets_and_visual_controls():
+        required = {
+            "Project & Client", "Consultancy and Designer", "Site & Soil", "Codes",
+            "Wall & Finish Loads", "Live Loads", "Foundation", "Staircase",
+            "Irregularity Declarations", "Figures", "Sign-off",
+        }
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "Project_Input.xlsx"
+            InputWorkbook().generate(path)
+            wb = load_workbook(path)
+>           assert required <= set(wb.sheetnames)
+E           AssertionError: assert {'Codes', 'Co...e Loads', ...} <= {'Codes', 'Fi... & Soil', ...}
+E             
+E             Extra items in the left set:
+E             'Live Loads'
+E             'Irregularity Declarations'
+E             'Consultancy and Designer'
+
+tests\test_workbook_requirements.py:30: AssertionError
+___________________ test_read_reports_precise_invalid_cell ____________________
+
+    def test_read_reports_precise_invalid_cell():
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "Project_Input.xlsx"
+            InputWorkbook().generate(path)
+            wb = load_workbook(path)
+            ws = wb["Project & Client"]
+            ws["C5"] = "Not an occupancy"
+            wb.save(path)
+            _, missing = InputWorkbook().read(path)
+>           assert any(item["sheet"] == "Project & Client" and item["row"] == "5" and item["key"] == "building.occupancy_class" and "invalid" in item.get("reason", "") for item in missing)
+E           assert False
+E            +  where False = any(<generator object test_read_reports_precise_invalid_cell.<locals>.<genexpr> at 0x000001EB569136A0>)
+
+tests\test_workbook_requirements.py:48: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_evidence_generator.py::EvidenceGeneratorTests::test_real_reconciliation_has_no_false_unit_or_mass_mismatches
+FAILED tests/test_evidence_generator.py::EvidenceGeneratorTests::test_wrong_section_unit_is_detected
+FAILED tests/test_golden_sample.py::GoldenSampleTests::test_committed_fixture_matches_docx_golden_values
+FAILED tests/test_real_e2k.py::RealE2KTests::test_real_sls_modifiers_and_same_geometry
+FAILED tests/test_real_e2k.py::RealE2KTests::test_real_uls_geometry_materials_and_sections
+FAILED tests/test_real_e2k.py::RealE2KTests::test_real_uls_parser_sections_and_seismic_data
+FAILED tests/test_roundtrip.py::RoundTripTextComparisonTests::test_heading_count_matches
+FAILED tests/test_roundtrip.py::RoundTripEnforcementTest::test_roundtrip_no_unexpected_diffs
+FAILED tests/test_t6_load_assessment.py::test_t6_matches_sample_structure - A...
+FAILED tests/test_t6_load_assessment.py::test_t6_wall_and_finish_arithmetic_is_independent
+FAILED tests/test_t6_load_assessment.py::test_t6_does_not_invent_missing_values
+FAILED tests/test_workbook_requirements.py::test_every_excel_registry_entry_has_a_workbook_row
+FAILED tests/test_workbook_requirements.py::test_workbook_has_required_topic_sheets_and_visual_controls
+FAILED tests/test_workbook_requirements.py::test_read_reports_precise_invalid_cell
+14 failed, 140 passed in 25.62s
