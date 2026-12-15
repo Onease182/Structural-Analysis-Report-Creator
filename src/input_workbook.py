@@ -97,6 +97,46 @@ SHEET_DEFS: dict[str, list[dict[str, Any]]] = {
 }
 
 
+# Restored in T0 from commit 6d9d9f8^ (removed by upload commit 6d9d9f8).
+SHEET_TOPICS = {
+    "project": "Project & Client", "client": "Project & Client", "consultancy": "Consultancy and Designer",
+    "designer": "Consultancy and Designer", "building": "Project & Client", "seismic": "Site & Soil",
+    "codes": "Codes", "loads": "Wall & Finish Loads", "foundation": "Foundation",
+    "structural": "Foundation", "slab": "Foundation", "figure": "Figures", "signoff": "Sign-off",
+}
+
+def registry_sheet_defs() -> dict[str, list[dict[str, Any]]]:
+    """Return the curated fields plus every registry entry whose source is Excel."""
+    result = {name: [dict(field) for field in fields] for name, fields in SHEET_DEFS.items()}
+    # Keep the legacy combined sheets for reader compatibility, while exposing
+    # the topic sheets required by the project brief.
+    result.setdefault("Consultancy and Designer", [])
+    result.setdefault("Live Loads", [])
+    result.setdefault("Irregularity Declarations", [])
+    for field in result["Project & Client"]:
+        if field["key"].startswith(("consultancy.", "designer.")) or field["key"] in {"client.designer_name", "client.designer_nec_reg", "client.designer_contact"}:
+            result["Consultancy and Designer"].append(dict(field))
+    for field in result["Wall & Finish Loads"]:
+        if field["key"].startswith("loads.live_") or field["key"] == "loads.roof_live_load":
+            result["Live Loads"].append(dict(field))
+    for field in result.get("Codes", []):
+        if any(token in field["key"] for token in ("irregularity", "torsional", "soft_storey", "mass_", "reentrant", "diaphragm", "out_of_plane")):
+            result["Irregularity Declarations"].append(dict(field))
+    seen = {field["key"] for fields in result.values() for field in fields}
+    entries = yaml.safe_load(REGISTRY.read_text(encoding="utf-8")).get("items", [])
+    for entry in entries:
+        key = str(entry.get("key", ""))
+        if entry.get("source") != "excel" or not key or key in seen:
+            continue
+        topic = SHEET_TOPICS.get(key.split(".", 1)[0], "Project & Client")
+        result.setdefault(topic, []).append({"key": key, "label": str(entry.get("description") or key),
+            "example": entry.get("example", ""), "registry_type": entry.get("type"),
+            "required": bool(entry.get("required", False)), "condition": entry.get("condition")})
+        seen.add(key)
+    return result
+
+
+
 class InputWorkbook:
     """Generate and read the Excel input workbook."""
 
