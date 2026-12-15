@@ -170,7 +170,7 @@ When any command, test, contract check, round-trip, build or script fails:
 | D14 | **The final deliverable is a PDF only**, produced through Word. DOCX files are intermediates in `build/` (not committed, not the product). |
 | D15 | Done criteria are in `docs/TASKS.md` (T14). |
 | D16 | `nbc105_drift.py`, `config/nbc105_drift.yaml`, `inputs/building_separation.example.yaml` and `docs/drift_separation_verification.md` are owner-approved work (clauses 5.5.1-5.5.3, 5.4.2, 5.6, 6.5). Keep and integrate them (TASKS T4g); do not rewrite them from memory. Their `needs_engineer_review` flags (building separation, clause 5.5.2) carry through to the report and the QA. |
-| D17 | The sample fixtures (`tables/`, `sls_tables/`, the ULS/SLS `.e2k` files) are required test data. If they are missing from the working tree, restore them from git history (TASKS T0) before anything else; never regenerate them and never delete them. |
+| D17 | The sample fixtures (`tables/`, `sls_tables/`, the ULS/SLS `.e2k` files) are required test data. If they are missing from the working tree, restore them from git history, commit `d8c3cdd` (TASKS T0) before anything else; never regenerate them and never delete them. |
 | D18 | **Foundation design and checks are halted.** No work on footing/raft/pile design, bearing or soil-pressure checks, foundation support wording, `foundation.*` inputs or SAFE (see section 4). Resume only when the owner lifts the halt. |
 | D19 | **ETABS 19 only.** No ETABS 2022/v20 compatibility work, no v20 `.e2k` handling. |
 
@@ -183,14 +183,17 @@ Hypothetical project "Chatra Bahadur Ramtel", Damak. 3 storeys x 3175 mm (H = 9.
 beams 250 x 430, slab 125, M20 concrete, HYSD500 steel, Z = 0.35, I = 1, Soil C, Rmu = 4, Omega_u = 1.5,
 Omega_s = 1.25, empirical Ta = 0.075 H^0.75 = 0.407 s, x1.25 = 0.508 s, Cd = 0.1458, ESM base shear
 240.02 kN, Rayleigh T about 0.602 s (X) / 0.531 s (Y). Case names: EQX-ULS, EQY-ULS, EQX-SLS, EQY-SLS.
-Fixtures: `tables/` (ULS CSV), `sls_tables/` (SLS CSV), `e2k_models/` (ULS `.e2k` and the generated SLS `.e2k`). Check the real file names in `e2k_models/` (an earlier version of this file named `Chatra Bahadur Ramel_ULS.e2k`, which was never committed; the committed models were saved under another project name). Log any name mismatch in `docs/decisions_taken.md`; do not rename the fixtures.
+Fixtures: `tables/` (ULS CSV and `Chatra Bahadur Ramel_ULS.e2k`, the file the tests use), `sls_tables/` (SLS CSV and
+`Chatra Bahadur Ramel_SLS.e2k`), `e2k_models/Chatra_bdr_ULS.e2k` (owner-supplied copy of the same model, ETABS 19.0.0; it differs
+from the `tables/` copy only in the header line, one empty section heading and the saved-as lines). Restore point in git history:
+commit `d8c3cdd` (CSV and `.e2k` files only, no solver files). Do not use `a1a68eb`: its tables belong to a different 2-storey model.
 CSV headers are listed in `docs/etabs_csv_columns.md`.
 
 ## 8. Commands
 
 ```
 python -m pytest -q                          # full suite
-python -m src.context_builder --tables tables --sls-tables sls_tables --e2k "<ULS .e2k in e2k_models/>" --input inputs/Project_Input.xlsx --output <dir>
+python -m src.context_builder --tables tables --sls-tables sls_tables --e2k "tables/Chatra Bahadur Ramel_ULS.e2k" --input inputs/Project_Input.xlsx --output <dir>
 python tools/make_template.py                # rebuild templates/master_template.docx from the sample
 python tools/roundtrip.py                    # format round-trip
 python tools/check_contract.py               # template/context contract

@@ -3,18 +3,12 @@
 Setup (once, by the person running it; Windows machine with ETABS 19 and Microsoft Word, Python 3.12):
 
 1. `git clone https://github.com/Onease182/Structural-Analysis-Report-Creator.git` and open a terminal in that folder
-   (or `git pull` in your existing clone).
-2. Copy the revised `CLAUDE.md` into the repo root and `TASKS.md` and this file into `docs/`. Remove the old copies
-   in `rules/` so there is one version only:
-   ```
-   git rm rules/CLAUDE.md rules/TASKS.md rules/KICKOFF_PROMPT.md
-   git add CLAUDE.md docs/TASKS.md docs/KICKOFF_PROMPT.md
-   ```
-3. Check the sample fixtures are present: `tables/`, `sls_tables/`, `e2k_models/`. Commit `2d2fc80` deleted them.
-   If they are missing: `git checkout a1a68eb -- tables sls_tables e2k_models`
-   (the prompt below also checks this in T0).
-4. `git commit -m "Update Claude Code instructions" && git push`.
-5. Start Claude Code in the repo folder, allow it to run commands, and paste the prompt below.
+   (or `git checkout main && git pull` in your existing clone). The instruction files (`CLAUDE.md` in the root,
+   `docs/TASKS.md`, `docs/KICKOFF_PROMPT.md`) and the sample fixtures (`tables/`, `sls_tables/`,
+   `e2k_models/Chatra_bdr_ULS.e2k`) are already on `main`.
+2. Check the fixtures are present. If any are missing, restore only the CSV, manifest and `.e2k` files from commit
+   `d8c3cdd` (not `a1a68eb`, which holds a different 2-storey model); T0 also checks this.
+3. Start Claude Code in the repo folder, allow it to run commands, and paste the prompt below.
 
 ---
 
