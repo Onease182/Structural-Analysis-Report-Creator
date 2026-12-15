@@ -157,7 +157,7 @@ class ContextBuilderTests(unittest.TestCase):
         builder = ContextBuilder()
         with tempfile.TemporaryDirectory() as tmp:
             ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
-        registry = yaml.safe_load((ROOT / "config" / "placeholder_registry.yaml").read_text())["items"]
+        registry = yaml.safe_load((ROOT / "config" / "placeholder_registry.yaml").read_text(encoding="utf-8"))["items"]
         def lookup(key):
             value = ctx
             for part in key.split("."):

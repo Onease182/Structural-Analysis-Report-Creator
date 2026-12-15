@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_every_excel_registry_entry_has_a_workbook_row():
-    registry = yaml.safe_load((ROOT / "config/placeholder_registry.yaml").read_text())
+    registry = yaml.safe_load((ROOT / "config/placeholder_registry.yaml").read_text(encoding="utf-8"))
     keys = {item["key"] for item in registry["items"] if item.get("source") == "excel"}
     workbook_keys = {field["key"] for fields in registry_sheet_defs().values() for field in fields}
     assert keys <= workbook_keys

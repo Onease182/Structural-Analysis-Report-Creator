@@ -228,7 +228,6 @@ def evaluate(builder: ContextBuilder, refs: TemplateRefs, deferred_cfg: dict[str
             errors.append(f"{r.kind} {r.key}: {r.status}{' (' + r.detail + ')' if r.detail else ''}")
 
     for key, entry in deferred_cfg.items():
-        text = f"{key} {entry.get('reason', '')}"
         if not FOUNDATION_PATTERN.search(key):
             errors.append(f"config/deferred.yaml: {key} is not foundation-related (only foundation work is halted, D18)")
         if not str(entry.get("reason", "")).strip():
@@ -236,7 +235,6 @@ def evaluate(builder: ContextBuilder, refs: TemplateRefs, deferred_cfg: dict[str
         value = lookup(ctx, key)
         if value is not _ABSENT and not (isinstance(value, str) and value.startswith(DEFERRED_MARKER_PREFIX)):
             errors.append(f"deferred key {key} was also supplied a value: {value!r}")
-        del text
 
     reasons = builder.unresolved_reasons()
     listed = needs_decision_listing(needs_decision_text or "")

@@ -1126,11 +1126,11 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         ],
         10: [
             {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_x", 7: "totals.wi_di2_x"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {7: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},
+            {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
         ],
         11: [
             {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_y", 7: "totals.wi_di2_y"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {7: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},
+            {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
         ],
         14: [],  # No footer rows for modal periods table
     }
@@ -1203,7 +1203,9 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
             # Replace specified cells with placeholders
             footer_cells = footer_row.findall(f"{{{W_NS}}}tc")
             for col_idx, key in fdef.get("cells", {}).items():
-                if col_idx < len(footer_cells):
+                if col_idx < 0:  # count from the end (rows with merged cells have fewer <w:tc>)
+                    col_idx += len(footer_cells)
+                if 0 <= col_idx < len(footer_cells):
                     cell = footer_cells[col_idx]
                     paras = cell.findall(f"{{{W_NS}}}p")
                     if paras:

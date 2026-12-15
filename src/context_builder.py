@@ -24,6 +24,33 @@ MAPPING = ROOT / "config" / "mapping.yaml"
 FORMATS = ROOT / "config" / "formats.yaml"
 SEISMIC_FORMULAS = ROOT / "config" / "seismic_formulas.yaml"
 SPECTRUM = ROOT / "config" / "nbc105_spectrum.yaml"
+REGISTRY = ROOT / "config" / "placeholder_registry.yaml"
+CODE_LIMITS = ROOT / "config" / "code_limits.yaml"
+DEFERRED = ROOT / "config" / "deferred.yaml"
+
+# Markers written into the context (TASKS T1). A key without a value is UNRESOLVED (its reason is in
+# ContextBuilder.key_reasons); foundation keys are DEFERRED (D18); user image slots without a file are MISSING.
+UNRESOLVED_VALUE = "UNRESOLVED"
+DEFERRED_MARKER_PREFIX = "[[DEFERRED"
+DEFERRED_MARKER = "[[DEFERRED: foundation]]"
+IMAGE_MISSING_PREFIX = "[[MISSING:"
+# ETABS eUnits value 6 = kN_m_C: masses in kN-s2/m (tonne), lengths in m, forces in kN.
+ETABS_UNITS_KN_M_C = 6
+
+# Keys whose computation belongs to a later task: the UNRESOLVED reason names that task.
+PENDING_TASKS = (
+    ("table.design.beam_", "TASKS T5 (beam deflection check per IS 456:2000)"),
+    ("figure.", "TASKS T7 (images to tables / user-supplied image slots)"),
+)
+PENDING_DEFAULT = "TASKS T4 (engineering rules and remaining computable keys, 4h)"
+
+
+def load_deferred(path: Path = DEFERRED) -> dict[str, dict[str, Any]]:
+    """Deferred (foundation, D18) template keys -> {reason}. Missing file = nothing deferred."""
+    if not path.exists():
+        return {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return dict(data.get("deferred") or {})
 
 try:
     from validate_extraction import EXPECTED_COLUMNS, load_csvs, validate_tables
@@ -61,6 +88,12 @@ class ContextBuilder:
         self.formulas = self._load_yaml(SEISMIC_FORMULAS)
         self.spectrum = self._load_yaml(SPECTRUM) if SPECTRUM.exists() else {}
         self._csv_rows: dict[str, list[dict[str, Any]]] = {}
+        self._tables_dir: Path | None = None
+        self._e2k_data: dict[str, Any] = {}
+        self.deferred = load_deferred()
+        self.deferred_ignored: list[str] = []
+        self.key_reasons: dict[str, str] = {}
+        self._excel_missing: dict[str, str] = {}
 
     @staticmethod
     def _load_yaml(path: Path) -> dict[str, Any]:
@@ -98,6 +131,12 @@ class ContextBuilder:
         if value is None or (isinstance(value, str) and not value.strip()):
             self._unresolved(f"{key}: source {source} supplied no value")
             return
+        if key in self.deferred:
+            self.deferred_ignored.append(f"{key}: value from {source} ignored, foundation work is halted (D18)")
+            return
+        if self._raw_get(key) == UNRESOLVED_VALUE:
+            self.key_reasons.pop(key, None)
+            self.sources.pop(key, None)
         old_source = self.sources.get(key)
         if old_source and self._get(key) != value:
             if self._source_rank(source) == self._source_rank(old_source):
@@ -119,7 +158,27 @@ class ContextBuilder:
                                     "column": source_column or key.rsplit(".", 1)[-1],
                                     "filter": source_filter or "not specified"}
 
-    def _get(self, key: str, default: Any = None) -> Any:
+    def _put(self, key: str, value: Any) -> None:
+        parts = key.split(".")
+        d = self.ctx
+        for p in parts[:-1]:
+            d = d.setdefault(p, {})
+        d[parts[-1]] = value
+
+    def _unresolve_key(self, key: str, reason: str) -> None:
+        """Mark a key UNRESOLVED with its reason (never a guessed value)."""
+        if self._raw_get(key) not in (None, UNRESOLVED_VALUE) or key in self.key_reasons:
+            return
+        self._put(key, UNRESOLVED_VALUE)
+        self.key_reasons[key] = reason
+        self.source_details[key] = {"source": "unresolved", "file": "", "column": "", "filter": reason}
+        self._unresolved(f"{key}: {reason}")
+
+    def unresolved_reasons(self) -> dict[str, str]:
+        """key -> reason for every UNRESOLVED key and every missing user image slot."""
+        return dict(self.key_reasons)
+
+    def _raw_get(self, key: str, default: Any = None) -> Any:
         value: Any = self.ctx
         for part in key.split("."):
             if not isinstance(value, dict) or part not in value:
@@ -127,8 +186,15 @@ class ContextBuilder:
             value = value[part]
         return value
 
+    def _get(self, key: str, default: Any = None) -> Any:
+        """Value of a key for computation: an UNRESOLVED marker counts as no value."""
+        value = self._raw_get(key, default)
+        return default if value == UNRESOLVED_VALUE else value
+
     def _fmt(self, key: str, value: float) -> Any:
         fmt = self.config.get("formats", {}).get(key, {})
+        if fmt.get("spec"):
+            return format(value, fmt["spec"])
         decimals = fmt.get("decimals")
         return f"{value:.{decimals}f}" if decimals is not None else value
 
@@ -160,6 +226,7 @@ class ContextBuilder:
         else:
             self._unresolved(f".e2k file not found: {e2k_path}")
         if Path(tables_dir).exists():
+            self._tables_dir = Path(tables_dir)
             self._read_etabs_tables(Path(tables_dir))
         else:
             self._unresolved(f"ETABS tables directory not found: {tables_dir}")
@@ -190,6 +257,8 @@ class ContextBuilder:
                       "computed: src/input_workbook.py", "workbook inputs",
                       "code-built 39x6 table; arithmetic from confirmed inputs")
             for item in missing:
+                self._excel_missing[item["key"]] = (f"workbook inputs/Project_Input.xlsx sheet '{item['sheet']}' row "
+                                                    f"{item['row']} is {item.get('reason') or 'empty'}")
                 self._unresolved(f"missing Excel input: {item['sheet']} row {item['row']} key {item['key']}")
         except Exception as exc:
             self._unresolved(f"error reading Excel {path}: {exc}")
@@ -200,6 +269,15 @@ class ContextBuilder:
             data = E2KParser().parse_file(path)
             self._e2k_data = data
             seismic_text = path.read_text(encoding="utf-8", errors="replace")
+            program = re.search(r'^\s*PROGRAM\s+"([^"]+)"\s+VERSION\s+"([^"]+)"', seismic_text, re.M)
+            if program:
+                name, version = program.groups()
+                self._set("analysis.etabs_version", f"{name} {version}", f"e2k:{self._repo_path(path)}", "PROGRAM/VERSION", "$ PROGRAM INFORMATION")
+                self._set("foundation.modeling_software", name, f"e2k:{self._repo_path(path)}", "PROGRAM", "$ PROGRAM INFORMATION")
+                if name.upper() != "ETABS" or not version.startswith("19."):
+                    self.conflicts.append(f"WARNING: {self._repo_path(path)} was written by {name} {version}; only ETABS 19.x is supported (D19)")
+            else:
+                self._unresolved(f"{self._repo_path(path)}: no PROGRAM/VERSION line in $ PROGRAM INFORMATION")
             for direction in ("X", "Y"):
                 match = re.search(rf'SEISMIC\s+"EQ{direction}-ULS".*?ECC\s+([0-9.]+).*?SHEARCOEFF\s+([0-9.]+)\s+HEIGHTEXPONENT\s+([0-9.]+)', seismic_text)
                 if match:
@@ -352,7 +430,6 @@ class ContextBuilder:
         if modes:
             self._set("modal.modes_included_count", next((m["mode"] for m in modes if m["sum_ux"] >= .9 and m["sum_uy"] >= .9), modes[-1]["mode"]), "etabs_csv")
             self._set("modal.modal_data", modes, "etabs_csv")
-            self._set("table.modal.periods_mass_part", modes, "etabs_csv:02_Modal_Mass_Ratios.csv", "Mode/Period/UX/UY", "all modal rows")
 
     def _process_story_forces(self, rows: list[dict[str, Any]], file: str) -> None:
         if not rows: return
@@ -629,7 +706,8 @@ class ContextBuilder:
             self._set("modal.empirical_period_s", self._fmt("modal.empirical_period_s", raw * factor), "computed: config/seismic_formulas.yaml")
             self._set("modal.empirical_period_amplification_factor", factor, "computed: config/seismic_formulas.yaml")
         data = self._get("modal.modal_data", [])
-        self._compute_rayleigh_from_csv()
+        self._resolve_codes()
+        self._build_loop_tables()
         self._compute_shared_report_values()
         t_emp = self._get("modal.empirical_period_s"); t_ray = self._get("modal.rayleigh_period_s")
         if t_emp and t_ray:
@@ -674,17 +752,6 @@ class ContextBuilder:
             emp = self._get("modal.empirical_period_s")
             if emp is not None:
                 self._set("modal.selected_period_method", "empirical" if float(emp) <= float(rayleigh_y) else "rayleigh", "computed: config/seismic_formulas.yaml", "empirical_period_s/rayleigh_period_s", "lower of empirical and governing Rayleigh period")
-        masses = self._csv_rows.get("09_Centers_Mass_Rigid.csv", [])
-        elevations = self._get("building.story_elevations_m", {})
-        k = self._get("seismic.distribution_exponent_k") or 1.0
-        if masses and elevations:
-            wi = sum((self._number(r, "MassX") or 0.0) * 1000.0 for r in masses)
-            wik = sum((self._number(r, "MassX") or 0.0) * 1000.0 * float(elevations.get(r.get("Story"), 0.0)) ** float(k) for r in masses)
-            self._set("totals.wi_kg", wi, "computed: tables/09_Centers_Mass_Rigid.csv", "MassX", "all story rows; tonnes converted to kg")
-            self._set("totals.wi_hik", wik, "computed: tables/09_Centers_Mass_Rigid.csv + $STORYDATA", "MassX, StoryHt", "all matched story rows; k=seismic.distribution_exponent_k")
-        base = self._get("modal.base_shear_etabs")
-        if base is not None:
-            self._set("totals.fi", base, "computed: tables/03_Base_Reactions.csv", "FX/FY", "EQX-ULS/EQY-ULS governing base reaction")
         site = self.formulas.get("site_parameters", {})
         for key in ("zone_factor_z", "importance_factor_i", "soil_class"):
             if self._get(f"seismic.{key}") is None and site.get(key) is not None:
@@ -760,63 +827,272 @@ class ContextBuilder:
         else:
             self._unresolved("analysis.mass_irregularity_result requires consecutive story masses")
 
-    def _compute_rayleigh_from_csv(self) -> None:
-        masses = self._csv_rows.get("09_Centers_Mass_Rigid.csv", [])
-        forces = self._csv_rows.get("05_Story_Forces.csv", []) or self._csv_rows.get("10_Story_Stiffness.csv", [])
-        disps = self._csv_rows.get("33_Story_Max_Avg_Displacements.csv", [])
-        if not (masses and forces and disps):
-            self._unresolved("Rayleigh period requires 09_Centers_Mass_Rigid.csv, 05_Story_Forces.csv/10_Story_Stiffness.csv, and 33_Story_Max_Avg_Displacements.csv")
-            return
+    # ------------------------------------------------------------------ T1: loop tables and totals
+    LOOP_TABLE_FORMATS = {
+        # field -> python format spec; layout follows the sample report's tables
+        "vertical_force_dist": {"wi": ",.2f", "hi": ".3f", "hik": ".4f", "wi_hik": ",.2f", "fi": ".2f", "shear": ".2f"},
+        "rayleigh": {"wi": ",.2f", "di_mm": ".3f", "di_m": ".6f", "di2": ".3E", "fi": ".2f", "fi_di": ".4f", "wi_di2": ".4f"},
+    }
+
+    def _seismic_patterns(self) -> dict[str, dict[str, Any]]:
+        """ULS auto-seismic load pattern per direction from the ULS .e2k: case name, step of the
+        zero-eccentricity direction (DIR "X X+ECC X-ECC" -> step 1) and the height exponent k ETABS used."""
+        found: dict[str, dict[str, Any]] = {}
+        patterns = [p for p in self._e2k_data.get("load_patterns", []) if p.get("DIR")]
         for direction in ("X", "Y"):
-            mass_col, shear_col = "Mass" + direction, "V" + direction
-            if not any(mass_col in r for r in masses) or not any(shear_col in r or "Shear" + direction in r for r in forces):
-                self._unresolved(f"Rayleigh {direction}: missing {mass_col} or shear column")
+            cands = [p for p in patterns if str(p["DIR"]).split()[0].upper() == direction]
+            if len(cands) != 1:
+                found[direction] = {"error": f"expected exactly one seismic load pattern with DIR starting '{direction}' "
+                                             f"in the ULS .e2k, found {[p.get('LoadPat') for p in cands]}"}
                 continue
-            mass = {r.get("Story"): self._number(r, mass_col) for r in masses}
-            shear_rows = [r for r in forces if str(r.get("OutputCase", "")).upper() == f"EQ{direction}-ULS" and str(r.get("StepNumber", "1")) in ("", "1", "1.0")]
-            shear: dict[str, float] = {}
-            for r in shear_rows:
-                value = self._number(r, shear_col, "Shear" + direction)
-                if value is not None: shear[r.get("Story")] = max(shear.get(r.get("Story"), 0.0), abs(value))
-            ordered = list(self._get("building.story_elevations_m", {}).keys())
-            ordered = [s for s in ordered if s in mass and s in shear]
-            if not ordered: ordered = [s for s in mass if s in shear]
-            ordered.sort(key=lambda s: float(self._get("building.story_elevations_m", {}).get(s, 0)))
-            disp = {r.get("Story"): self._number(r, "Average") for r in disps if str(r.get("OutputCase", "")).upper() == f"EQ{direction}-ULS" and str(r.get("Direction", "")).upper() == direction and str(r.get("StepNumber", "1")) in ("", "1", "1.0")}
-            ordered = [s for s in ordered if mass[s] is not None and disp.get(s) is not None]
-            if len(ordered) < 2:
-                self._unresolved(f"Rayleigh {direction}: insufficient complete story rows")
+            pat = cands[0]
+            tokens = [t.upper() for t in str(pat["DIR"]).split()]
+            if direction not in tokens or pat.get("HEIGHTEXPONENT") in (None, ""):
+                found[direction] = {"error": f"seismic pattern {pat.get('LoadPat')}: DIR {pat['DIR']!r} has no "
+                                             f"zero-eccentricity '{direction}' step or no HEIGHTEXPONENT"}
                 continue
-            fi = {s: (shear[s] - shear[ordered[i + 1]] if i + 1 < len(ordered) else shear[s]) for i, s in enumerate(ordered)}
-            # CSV mass is in tonne-equivalent units; Wi is converted to kN and
-            # displacement remains in metres, exactly as exported.
-            g = float(self.formulas.get("rayleigh_period", {}).get("gravity_m_s2", 9.80665))
-            num = sum(float(mass[s]) * g * float(disp[s]) ** 2 for s in ordered)
-            den = g * sum(float(fi[s]) * float(disp[s]) for s in ordered)
-            if den <= 0:
-                self._unresolved(f"Rayleigh {direction}: denominator is not positive")
+            found[direction] = {"case": pat["LoadPat"], "step": tokens.index(direction) + 1,
+                                "k": float(pat["HEIGHTEXPONENT"]),
+                                "filter": f"OutputCase={pat['LoadPat']}; StepNumber={tokens.index(direction) + 1} "
+                                          f"(DIR \"{pat['DIR']}\" in the ULS .e2k)"}
+        return found
+
+    def _etabs_units_ok(self) -> str | None:
+        """Return an error text unless the extraction manifest says kN-m-C (eUnits 6)."""
+        if self._tables_dir is None:
+            return "ETABS tables directory not read"
+        manifest = self._tables_dir / "extraction_manifest.json"
+        if not manifest.exists():
+            return f"{self._repo_path(manifest)} not found: CSV units cannot be confirmed"
+        units = json.loads(manifest.read_text(encoding="utf-8", errors="replace")).get("present_units_enum")
+        if units != ETABS_UNITS_KN_M_C:
+            return f"{self._repo_path(manifest)} present_units_enum={units!r}; only {ETABS_UNITS_KN_M_C} (kN-m-C) is supported"
+        return None
+
+    def _story_levels(self) -> tuple[list[tuple[str, float]], str | None]:
+        """[(story, elevation m)] top-down from 12_Story_Definitions.csv (heights accumulated from Base = 0)."""
+        rows = self._csv_rows.get("12_Story_Definitions.csv", [])
+        if not rows:
+            return [], "tables/12_Story_Definitions.csv missing or empty"
+        if not {"Story", "Height"} <= set(rows[0]):
+            return [], f"12_Story_Definitions.csv needs columns Story, Height; has {sorted(rows[0])}"
+        levels, elevation = [], 0.0
+        for row in reversed(rows):  # ETABS lists stories top-down
+            height = self._number(row, "Height")
+            if height is None:
+                return [], f"12_Story_Definitions.csv: non-numeric Height for {row.get('Story')}"
+            elevation += height
+            levels.append((row["Story"], elevation))
+        return list(reversed(levels)), None
+
+    def _fmt_row(self, table: str, row: dict[str, float]) -> dict[str, Any]:
+        specs = self.LOOP_TABLE_FORMATS[table]
+
+        def one(value: Any, spec: str) -> str:
+            text = format(value, spec)
+            # scientific notation as in the sample (6.914E-4, not 6.914E-04)
+            return re.sub(r"E([+-])0*(\d)", lambda m: "E" + ("-" if m.group(1) == "-" else "") + m.group(2), text) if "E" in spec else text
+
+        return {k: (one(v, specs[k]) if k in specs and isinstance(v, (int, float)) else v) for k, v in row.items()}
+
+    def _build_loop_tables(self) -> None:
+        """Template loop tables (TASKS T1) with real data, and their totals rows."""
+        loops = ("table.seismic.vertical_force_dist.rows", "table.modal.rayleigh_x.rows",
+                 "table.modal.rayleigh_y.rows")
+        error = self._etabs_units_ok()
+        levels, level_error = self._story_levels()
+        error = error or level_error
+        masses = self._csv_rows.get("09_Centers_Mass_Rigid.csv", [])
+        forces = self._csv_rows.get("05_Story_Forces.csv", [])
+        disps = self._csv_rows.get("33_Story_Max_Avg_Displacements.csv", [])
+        if not error:
+            for name, rows, cols in (("09_Centers_Mass_Rigid.csv", masses, ("Story", "MassX", "MassY")),
+                                     ("05_Story_Forces.csv", forces, ("Story", "OutputCase", "StepNumber", "Location", "VX", "VY")),
+                                     ("33_Story_Max_Avg_Displacements.csv", disps, ("Story", "OutputCase", "StepNumber", "Direction", "Average"))):
+                if not rows:
+                    error = f"tables/{name} missing or empty"
+                    break
+                missing = [c for c in cols if c not in rows[0]]
+                if missing:
+                    error = f"tables/{name} lacks column(s) {missing}; has {sorted(rows[0])}"
+                    break
+        patterns = self._seismic_patterns() if not error else {}
+        if error:
+            for key in loops + ("totals.wi_kg", "totals.wi_hik", "totals.fi", "totals.fi_di_x", "totals.wi_di2_x",
+                                "totals.fi_di_y", "totals.wi_di2_y", "modal.rayleigh_period_x_s", "modal.rayleigh_period_y_s"):
+                self._unresolve_key(key, error)
+        else:
+            g = self.formulas.get("rayleigh_period", {}).get("gravity_m_s2")
+            if g is None:
+                raise ValueError("config/seismic_formulas.yaml rayleigh_period.gravity_m_s2 is required")
+            g = float(g)
+            per_dir: dict[str, dict[str, Any]] = {}
+            for direction in ("X", "Y"):
+                pat = patterns[direction]
+                if "error" in pat:
+                    per_dir[direction] = {"error": pat["error"]}
+                    continue
+                mass = {r["Story"]: self._number(r, f"Mass{direction}") for r in masses}
+                shear = {r["Story"]: abs(self._number(r, f"V{direction}"))
+                         for r in forces if r["OutputCase"] == pat["case"] and r.get("Location") == "Top"
+                         and self._number(r, "StepNumber") == pat["step"] and self._number(r, f"V{direction}") is not None}
+                disp = {r["Story"]: self._number(r, "Average")
+                        for r in disps if r["OutputCase"] == pat["case"] and str(r["Direction"]).upper() == direction
+                        and self._number(r, "StepNumber") == pat["step"]}
+                gaps = [f"{story}: {what}" for story, _ in levels
+                        for what, table in (("Mass" + direction, mass), ("V" + direction, shear), ("Average", disp))
+                        if table.get(story) is None]
+                if gaps:
+                    per_dir[direction] = {"error": f"incomplete ETABS rows for {pat['filter']}: missing {gaps}"}
+                    continue
+                rows, above = [], 0.0
+                for story, elevation in levels:  # top-down: Fi = V(story) - V(story above)
+                    fi = shear[story] - above
+                    above = shear[story]
+                    rows.append({"level": story, "elevation": elevation, "mass_t": mass[story], "fi": fi,
+                                 "shear": shear[story], "d": disp[story]})
+                per_dir[direction] = {"rows": rows, "pattern": pat}
+
+            src = "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv"
+            for direction in ("X", "Y"):
+                d = direction.lower()
+                info = per_dir[direction]
+                keys = (f"table.modal.rayleigh_{d}.rows", f"totals.fi_di_{d}", f"totals.wi_di2_{d}", f"modal.rayleigh_period_{d}_s")
+                if "error" in info:
+                    for key in keys:
+                        self._unresolve_key(key, info["error"])
+                    continue
+                rows = info["rows"]
+                out, sum_fd, sum_wd2 = [], 0.0, 0.0
+                for r in rows:
+                    wi = r["mass_t"] * g
+                    fd, wd2 = r["fi"] * r["d"], wi * r["d"] ** 2
+                    sum_fd += fd
+                    sum_wd2 += wd2
+                    out.append(self._fmt_row("rayleigh", {"level": r["level"], "wi": wi, "di_mm": r["d"] * 1000.0,
+                                                          "di_m": r["d"], "di2": r["d"] ** 2, "fi": r["fi"],
+                                                          "fi_di": fd, "wi_di2": wd2}))
+                filt = info["pattern"]["filter"] + f"; Wi = Mass{direction} x g (g = {g} from config/seismic_formulas.yaml)"
+                self._set(f"table.modal.rayleigh_{d}.rows", out, src, f"Mass{direction}, V{direction} (Top), Average", filt)
+                self._set(f"totals.fi_di_{d}", self._fmt(f"totals.fi_di_{d}", sum_fd), src, "sum Fi*di", filt)
+                self._set(f"totals.wi_di2_{d}", self._fmt(f"totals.wi_di2_{d}", sum_wd2), src, "sum Wi*di^2", filt)
+                if sum_fd <= 0:
+                    self._unresolve_key(f"modal.rayleigh_period_{d}_s", f"Rayleigh {direction}: sum Fi*di is not positive")
+                else:
+                    period = 2 * math.pi * math.sqrt(sum_wd2 / (g * sum_fd))
+                    self._set(f"modal.rayleigh_period_{d}_s", self._fmt(f"modal.rayleigh_period_{d}_s", period), src,
+                              "T = 2*pi*sqrt(sum(Wi*di^2) / (g*sum(Fi*di)))", filt)
+
+            # Vertical distribution (X direction, the table's ULS Fi column); Wi in kg = Mass x 1000.
+            x = per_dir["X"]
+            if "error" in x:
+                for key in ("table.seismic.vertical_force_dist.rows", "totals.wi_kg", "totals.wi_hik", "totals.fi"):
+                    self._unresolve_key(key, x["error"])
+            else:
+                k = x["pattern"]["k"]
+                out, sum_w, sum_whk, sum_f = [], 0.0, 0.0, 0.0
+                for r in x["rows"]:
+                    w = r["mass_t"] * 1000.0
+                    hk = r["elevation"] ** k
+                    sum_w += w
+                    sum_whk += w * hk
+                    sum_f += r["fi"]
+                    out.append(self._fmt_row("vertical_force_dist", {"level": r["level"], "wi": w, "hi": r["elevation"],
+                                                                     "hik": hk, "wi_hik": w * hk, "fi": r["fi"],
+                                                                     "shear": r["shear"]}))
+                filt = x["pattern"]["filter"] + f"; k = HEIGHTEXPONENT {k} of that pattern; hi from 12_Story_Definitions.csv"
+                vsrc = src.replace(" + tables/33_Story_Max_Avg_Displacements.csv", " + tables/12_Story_Definitions.csv")
+                self._set("table.seismic.vertical_force_dist.rows", out, vsrc, "MassX, VX (Top), Height", filt)
+                self._set("totals.wi_kg", self._fmt("totals.wi_kg", sum_w), vsrc, "sum MassX x 1000", filt)
+                self._set("totals.wi_hik", self._fmt("totals.wi_hik", sum_whk), vsrc, "sum Wi*hi^k", filt)
+                self._set("totals.fi", self._fmt("totals.fi", sum_f), vsrc, "sum Fi (X)", filt)
+                y = per_dir["Y"]
+                if "rows" in y:
+                    sum_fy = sum(r["fi"] for r in y["rows"])
+                    if abs(sum_fy - sum_f) > 1e-6 * max(1.0, abs(sum_f)):
+                        self.conflicts.append(f"totals.fi: X total {sum_f:.4f} kN differs from Y total {sum_fy:.4f} kN; "
+                                              "the template prints one totals.fi in all three tables (X shown)")
+
+        modal = self._csv_rows.get("02_Modal_Mass_Ratios.csv", [])
+        cols = ("Case", "Mode", "Period", "UX", "UY", "SumUX", "SumUY")
+        if not modal or any(c not in modal[0] for c in cols):
+            self._unresolve_key("table.modal.periods_mass_part.rows",
+                                f"tables/02_Modal_Mass_Ratios.csv missing or lacks columns {list(cols)}")
+        else:
+            # ETABS values are printed as exported (the sample prints ETABS' own formatting).
+            rows = [{"case": r["Case"], "mode": r["Mode"], "period": r["Period"], "ux": r["UX"], "uy": r["UY"],
+                     "sum_ux": r["SumUX"], "sum_uy": r["SumUY"]} for r in modal]
+            self._set("table.modal.periods_mass_part.rows", rows, "etabs_csv:tables/02_Modal_Mass_Ratios.csv",
+                      ", ".join(cols), "all modal rows, verbatim")
+
+    # ------------------------------------------------------------------ T1: code clauses and limits
+    def _resolve_codes(self) -> None:
+        registry = self._load_yaml(REGISTRY).get("items") or []
+        for entry in registry:
+            key = str(entry.get("key", ""))
+            if key.startswith("codes.clauses."):
+                clause = entry.get("target_clause_2025")
+                if clause:
+                    self._set(key, str(clause), "config:config/placeholder_registry.yaml", "target_clause_2025",
+                              f"mapping_status={entry.get('mapping_status')}")
+                else:
+                    self._unresolve_key(key, "no target_clause_2025 in config/placeholder_registry.yaml")
+        limits = (self._load_yaml(CODE_LIMITS).get("limits") or {})
+        for key, spec in limits.items():
+            if "from" in spec:
+                file, _, path = str(spec["from"]).partition("#")
+                value: Any = self._load_yaml(ROOT / "config" / file)
+                for part in path.split("."):
+                    value = value.get(part) if isinstance(value, dict) else None
+                origin = f"config/{file} {path}"
+            else:
+                value = spec.get("value")
+                origin = f"config/code_limits.yaml (sample text para {spec.get('sample_text', {}).get('paragraph')})"
+            clause = self._get(str(spec.get("clause_key", "")))
+            if value is None:
+                self._unresolve_key(key, f"config/code_limits.yaml: {spec.get('from') or 'value'} not found")
                 continue
-            period = 2 * math.pi * math.sqrt(num / den)
-            self._set(f"modal.rayleigh_period_{direction.lower()}_s", self._fmt("modal.rayleigh_period_s", period), f"computed: {self._repo_path(ROOT / 'tables/09_Centers_Mass_Rigid.csv')} + {self._repo_path(ROOT / 'tables/05_Story_Forces.csv')} + {self._repo_path(ROOT / 'tables/33_Story_Max_Avg_Displacements.csv')}", "MassX/MassY, VX/VY, Average", "Story matched; OutputCase=EQX-ULS/EQY-ULS; StepNumber=1")
-            self._set(f"totals.fi_di_{direction.lower()}", sum(fi[s] * float(disp[s]) for s in ordered), "computed: Rayleigh rows", "Fi*di", "all matched stories")
-            self._set(f"totals.wi_di2_{direction.lower()}", num, "computed: Rayleigh rows", "Wi*di²", "all matched stories")
-            self._set(f"table.modal.rayleigh_{direction.lower()}", [{"level": s, "wi_kn": float(mass[s]) * g, "di_mm": float(disp[s]) * 1000, "di_m": float(disp[s]), "di": float(disp[s]) ** 2, "uls_fi_kn": fi[s], "fi_di": fi[s] * float(disp[s]), "wi_di": float(mass[s]) * g * float(disp[s]) ** 2} for s in ordered], "computed: Rayleigh rows")
+            self._set(key, self._fmt(key, float(value)), f"config:{origin}", "value",
+                      f"clause {clause} ({spec.get('clause_key')})")
+
+    # ------------------------------------------------------------------ T1: every registry key resolved or marked
+    def _ensure_registry_coverage(self) -> None:
+        entries = self._load_yaml(REGISTRY).get("items") or []
+        for key in self.deferred:
+            self._put(key, DEFERRED_MARKER)
+            self.source_details[key] = {"source": "deferred", "file": "config/deferred.yaml", "column": "",
+                                        "filter": self.deferred[key].get("reason", "")}
+        for entry in entries:
+            key = entry.get("key")
+            if not key or key in self.deferred or self._raw_get(key) is not None or entry.get("alias_of"):
+                continue
+            source = str(entry.get("source", ""))
+            if entry.get("type") == "image":
+                self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
+                self.key_reasons[key] = ("user-supplied image not given (workbook Figures sheet); "
+                                         "results images become data tables in TASKS T7 (D12)")
+                continue
+            if key in self._excel_missing:
+                reason = self._excel_missing[key]
+            elif source == "excel":
+                reason = "no row for this key in the workbook inputs/Project_Input.xlsx (TASKS T2)"
+            else:
+                task = next((t for prefix, t in PENDING_TASKS if key.startswith(prefix)), PENDING_DEFAULT)
+                reason = f"not computed yet, pending {task}; registry source: {source}"
+            self._unresolve_key(key, reason)
+        for entry in entries:  # keys that print the same quantity as another key
+            alias, target = entry.get("key"), entry.get("alias_of")
+            if alias and target and self._raw_get(alias) is None:
+                value = self._raw_get(target)
+                if value not in (None, UNRESOLVED_VALUE):
+                    self._set(alias, value, f"alias of {target}", target, self.sources.get(target, ""))
+                elif value == UNRESOLVED_VALUE:
+                    self._unresolve_key(alias, f"same quantity as {target}, which is UNRESOLVED: {self.key_reasons.get(target, '')}")
 
     def _build_table_contexts(self) -> None:
         h = self._get("building.total_height_m")
         if h is not None:
             self._set("table.seismic.empirical_period", [{"height": h, "unamplified": self._get("modal.empirical_period_unamplified_s"), "amplified": self._get("modal.empirical_period_s")}], "computed: config/seismic_formulas.yaml")
-        elevations = self._get("building.story_elevations_m", {})
-        masses = self._csv_rows.get("09_Centers_Mass_Rigid.csv", [])
-        if elevations and masses:
-            k = float(self._get("seismic.distribution_exponent_k", 1.0))
-            rows = []
-            for r in masses:
-                story = r.get("Story"); wi = self._number(r, "MassX")
-                if story in elevations and wi is not None:
-                    hi = float(elevations[story]); rows.append({"level": story, "wi_kg": wi * 1000, "elevation_hi_m": hi, "hi_k": hi ** k, "wi_hi_k": wi * 1000 * hi ** k})
-            if rows:
-                self._set("table.seismic.vertical_force_dist", rows, "computed: 09_Centers_Mass_Rigid.csv + story elevations")
         uls = self._csv_rows.get("33_Story_Max_Avg_Displacements.csv", [])
         sls = self._csv_rows.get("S14_Story_Max_Avg_Displacements.csv", [])
         if uls:
@@ -831,21 +1107,6 @@ class ContextBuilder:
             self._set("table.drift.uls_story_drift_figures_x_y", [{"direction": r.get("Direction"), "story": r.get("Story"), "drift_ratio": self._number(r, "Drift") * rmu if self._number(r, "Drift") is not None else "UNRESOLVED", "limit": self.config.get("limits", {}).get("uls_drift_ratio"), "status": "Ok" if self._number(r, "Drift") is not None and self._number(r, "Drift") * rmu <= float(self.config.get("limits", {}).get("uls_drift_ratio", .025)) else "Not Ok"} for r in udr if str(r.get("OutputCase", "")).upper() in {"EQX-ULS", "EQY-ULS"}], "etabs_csv:04_Story_Drifts.csv")
         if sdr:
             self._set("table.drift.sls_story_drift_figures_x_y", [{"direction": r.get("Direction"), "story": r.get("Story"), "drift_ratio": self._number(r, "Drift"), "limit": self.config.get("limits", {}).get("sls_drift_ratio"), "status": "Ok" if self._number(r, "Drift") is not None and self._number(r, "Drift") <= float(self.config.get("limits", {}).get("sls_drift_ratio", .006)) else "Not Ok"} for r in sdr if str(r.get("OutputCase", "")).upper() in {"EQX-SLS", "EQY-SLS"}], "etabs_csv:S01_Story_Drifts.csv")
-
-    def _ensure_registry_coverage(self) -> None:
-        registry_path = ROOT / "config" / "placeholder_registry.yaml"
-        entries = (self._load_yaml(registry_path).get("items") or [])
-        for entry in entries:
-            source = str(entry.get("source", ""))
-            key = entry.get("key")
-            if source not in {"etabs_api", "e2k", "computed"} or not key or self._get(key) is not None:
-                continue
-            reason = entry.get("condition") or f"no resolved {source} source value was found in the available ETABS exports"
-            parts = key.split("."); d = self.ctx
-            for part in parts[:-1]: d = d.setdefault(part, {})
-            d[parts[-1]] = f"UNRESOLVED: {reason}"
-            self.source_details[key] = {"source": source, "file": "", "column": "", "filter": reason}
-            self._unresolved(f"{key}: {reason}")
 
     def _spectrum_coefficient(self, soil: str, period: float) -> float | None:
         entry = self.spectrum.get("soil_classes", {}).get(soil.upper())

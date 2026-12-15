@@ -54,8 +54,8 @@ formats:
   design.beam.min_limit_pct: {decimals: 2}
 
   # Totals
-  totals.wi_kg: {decimals: 2}
-  totals.wi_hik: {decimals: 2}
+  totals.wi_kg: {decimals: 2, spec: ",.2f"}
+  totals.wi_hik: {decimals: 2, spec: ",.2f"}
   totals.fi: {decimals: 2}
   totals.fi_di_x: {decimals: 3}
   totals.wi_di2_x: {decimals: 4}

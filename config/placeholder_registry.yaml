@@ -4313,3 +4313,65 @@ items:
   example: Civil “A” Category
   inventory_item_indices:
   - 41
+# --- Added in TASKS T1: template references that had no registry entry (inserted by tools/make_template.py).
+- key: client.designer_name
+  description: Structural designer name (cover table T0 cell 4,2)
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: excel
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: Mr. Anij Bhandari
+- key: building.storeys_count_numeric
+  description: Number of storeys above grade, numeric cell of table T2 (cell 1,2)
+  type: number
+  unit: storey
+  format:
+    decimals: 0
+  source: e2k
+  required: true
+  condition: Same quantity as building.storeys_above_grade.
+  alias_of: building.storeys_above_grade
+  inventory_item_index: 195
+  example: 3
+  etabs_table_or_e2k_section: $STORYDATA
+- key: seismic.importance_factor_i_table
+  description: Importance factor I shown in the seismic coefficient table (T12 cell 9,2)
+  type: number
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: Same quantity as seismic.importance_factor_i.
+  alias_of: seismic.importance_factor_i
+  inventory_item_index: 414
+  example: 1
+  etabs_table_or_e2k_section: null
+- key: design.beam.max_status
+  description: Beam maximum reinforcement check status
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: 486
+  example: Ok
+  etabs_table_or_e2k_section: null
+- key: design.beam.min_status
+  description: Beam minimum reinforcement check status
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: 488
+  example: Ok
+  etabs_table_or_e2k_section: null
