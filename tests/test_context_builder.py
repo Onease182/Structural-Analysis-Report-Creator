@@ -143,13 +143,20 @@ class ContextBuilderTests(unittest.TestCase):
         builder = ContextBuilder()
         with tempfile.TemporaryDirectory() as tmp:
             ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
-        self.assertAlmostEqual(float(ctx["modal"]["rayleigh_period_x_s"]), 0.602, places=3)
-        self.assertAlmostEqual(float(ctx["modal"]["rayleigh_period_y_s"]), 0.531, places=3)
-        self.assertAlmostEqual(float(ctx["drift"]["uls_max_x_mm"]), 122.296, places=3)
-        self.assertAlmostEqual(float(ctx["drift"]["uls_max_y_mm"]), 74.744, places=3)
-        self.assertAlmostEqual(float(ctx["irregularity"]["torsion_x_ratio"]), 1.469, places=3)
-        self.assertAlmostEqual(float(ctx["irregularity"]["torsion_y_ratio"]), 1.032, places=3)
-        self.assertEqual(ctx["seismic"]["spectral_coefficient_cd"], 0.1458)
+        # Expected values are recomputed from the CSVs (TASKS T3), never copied from the sample report.
+        sys.path.insert(0, str(ROOT / "tests"))
+        import pandas as pd
+        from test_consistency import check_rayleigh, check_torsion
+        check_rayleigh(ctx, ROOT / "tables")
+        check_torsion(ctx, ROOT / "tables")
+        disp = pd.read_csv(ROOT / "tables" / "33_Story_Max_Avg_Displacements.csv")
+        rmu = float(ctx["seismic"]["response_modification_factor_rmu"])
+        for direction in ("X", "Y"):
+            rows = disp[(disp.OutputCase == f"EQ{direction}-ULS") & (disp.Direction == direction)]
+            self.assertAlmostEqual(float(ctx["drift"][f"uls_max_{direction.lower()}_mm"]),
+                                   rows.Maximum.abs().max() * 1000 * rmu, places=6)
+        e2k_cd = {float(x) for x in __import__("re").findall(r"SHEARCOEFF\s+([\d.]+)", REAL_ULS.read_text(encoding="utf-8", errors="replace"))}
+        self.assertEqual({ctx["seismic"]["spectral_coefficient_cd"]}, e2k_cd)
         self.assertTrue(ctx["table"]["modal"]["rayleigh_x"])
         self.assertTrue(ctx["table"]["drift"]["sls_story_drift_figures_x_y"])
 

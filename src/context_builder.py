@@ -443,8 +443,8 @@ class ContextBuilder:
                     self._process_sections(rows, path.name)
                 elif name == "21_materials":
                     self._process_materials(rows, path.name)
-            except Exception as exc:
-                self.conflicts.append(f"Error reading {path.name}: {exc}")
+            except Exception as exc:  # no silent fallback (CLAUDE.md section 3): stop with the file named
+                raise RuntimeError(f"error processing ETABS table {self._repo_path(path)}: {exc}") from exc
 
     def _process_modal_mass(self, rows: list[dict[str, Any]], file: str) -> None:
         if not rows or not self._require(rows, ("Mode", "Period", "UX", "UY"), file): return
@@ -529,28 +529,42 @@ class ContextBuilder:
             self._unresolved(f"{file}: shared column reinforcement ladder is unavailable")
             return
         selected: list[tuple[float, float, float, str]] = []
+        uncovered: list[str] = []
         for row in rows:
-            required_pct = self._number(row, ratio)
-            if required_pct is None:
-                continue
-            required_pct = required_pct if required_pct > 1 else required_pct * 100
-            required_pct = max(required_pct, float(self.config.get("limits", {}).get("min_column_steel_pct", 1.0)))
+            text = str(row.get(ratio, "")).strip()
+            # ETABS 19 prints the ratio as a percentage with a "%" sign (docs/etabs_csv_columns.md); any other form
+            # is ambiguous (fraction or percent) and stops the build instead of being guessed.
+            if not text.endswith("%"):
+                raise ValueError(f"{file}: {ratio}={text!r} for {row.get('Story')}/{row.get('Label')} is not a "
+                                 "percentage with a '%' sign; refusing to guess the unit")
+            required_pct = float(text[:-1].strip())
+            required_pct = max(required_pct, float(self.config["limits"]["min_column_steel_pct"]))
             section = str(row.get("DesignSect", ""))
             dims = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", section)]
             if not dims:
-                continue
+                raise ValueError(f"{file}: DesignSect {section!r} has no dimensions")
             width = dims[0]
             depth = dims[1] if len(dims) > 1 else width
             area = width * depth
             pick = select_ladder_area(required_pct / 100.0 * area, DEFAULT_COLUMN_LADDER)
-            if pick is not None:
+            if pick is None:
+                uncovered.append(f"{row.get('Story')}/{row.get('Label')} {row.get('Location')} ({required_pct:g} %)")
+            else:
                 selected.append((pick[1] / area * 100.0, pick[1], area, section))
+        if uncovered:
+            reason = (f"{len(uncovered)} column design rows need more steel than the largest bar set of the ladder "
+                      f"in generate_sls_drift_report.py: {', '.join(uncovered[:5])}")
+            for key in ("design.column.max_provided_pct", "design.column.min_provided_pct", "design.column.max_status",
+                        "design.column.min_status", "design.column.max_rebar_area_mm2"):
+                self._unresolve_key(key, reason)
+            self._unresolved(f"{file}: {reason}")
+            return
         if selected:
             max_provided, max_area, max_section_area, max_section = max(selected, key=lambda x: x[0])
             min_provided = min(item[0] for item in selected)
             self._set("design.column.max_provided_pct", max_provided, f"computed: {file}", f"{ratio} + DesignSect + shared ladder", "maximum selected ladder area / gross section area")
             self._set("design.column.min_provided_pct", min_provided, f"computed: {file}", f"{ratio} + DesignSect + shared ladder", "minimum selected ladder area / gross section area")
-            max_limit = float(self.config.get("limits", {}).get("max_column_steel_pct", 4.0)); min_limit = float(self.config.get("limits", {}).get("min_column_steel_pct", 1.0))
+            max_limit = float(self.config["limits"]["max_column_steel_pct"]); min_limit = float(self.config["limits"]["min_column_steel_pct"])
             self._set("design.column.max_limit_pct", max_limit, "computed: config/formats.yaml", "limits.max_column_steel_pct", "configured maximum")
             self._set("design.column.min_limit_pct", min_limit, "computed: config/formats.yaml", "limits.min_column_steel_pct", "configured minimum")
             self._set("design.column.max_status", "Ok" if max_provided <= max_limit else "Not Ok", "computed: config/formats.yaml", "status_words", "max selected column ladder steel check")
@@ -618,11 +632,8 @@ class ContextBuilder:
             cases = self._get("analysis.case_names", {})
             drift_path = next((p for p in (directory / "S01_Story_Drifts.csv", directory / "04_Story_Drifts.csv") if p.exists()), None)
             if isinstance(cases, dict) and cases and drift_path is not None:
-                try:
-                    tidy = tidy_story_drifts(pd.read_csv(drift_path), cases)
-                    self._set("drift.sls_story_data", tidy.to_dict(orient="records"), "generate_sls_drift_report.py")
-                except Exception as exc:
-                    self._unresolved(f"shared SLS drift normalizer failed: {exc}")
+                tidy = tidy_story_drifts(pd.read_csv(drift_path), cases)
+                self._set("drift.sls_story_data", tidy.to_dict(orient="records"), "generate_sls_drift_report.py")
         paths = sorted(directory.glob("*.csv"), key=lambda p: (0 if "s14" in p.name.lower() else 1, p.name))
         for path in paths:
             try:
@@ -635,8 +646,8 @@ class ContextBuilder:
                     self._process_sls_displacements(rows, path.name)
                 elif "torsion" in name or "max_avg" in name:
                     self._process_torsion(rows, path.name)
-            except Exception as exc:
-                self.conflicts.append(f"Error reading SLS {path.name}: {exc}")
+            except Exception as exc:  # no silent fallback (CLAUDE.md section 3): stop with the file named
+                raise RuntimeError(f"error processing SLS table {self._repo_path(path)}: {exc}") from exc
 
     def _process_mass(self, rows: list[dict[str, Any]], file: str) -> None:
         if rows and self._require(rows, ("Story", "MassX", "MassY"), file):

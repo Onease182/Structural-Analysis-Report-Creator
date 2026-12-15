@@ -1,113 +1,280 @@
+"""Consistency of the builder's context with independent pandas recomputations from the ETABS CSVs (TASKS T3).
+
+Every check takes a context and a tables folder and raises AssertionError on a mismatch. The plain tests run
+the checks on the real build; the mutation tests perturb one CSV value in a temp copy and show that (1) the
+rebuilt context changes and (2) the check, run with the unchanged context against the perturbed tables, fails.
+No expected value is taken from the sample report.
+"""
 from __future__ import annotations
+
 import math
+import shutil
 import sys
+import tempfile
 from pathlib import Path
+
 import pandas as pd
+import pytest
 import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from generate_sls_drift_report import bar_area, parse_ladder
-FORMULAS = yaml.safe_load((ROOT / "config/seismic_formulas.yaml").read_text())
-FORMATS = yaml.safe_load((ROOT / "config/formats.yaml").read_text())
 
-def csv(name):
-    return pd.read_csv(ROOT / "tables" / name)
+from generate_sls_drift_report import DEFAULT_COLUMN_LADDER, select_ladder_area  # noqa: E402
+from src.context_builder import ContextBuilder  # noqa: E402
 
-def section_dims(text):
-    import re
-    m = re.search(r"(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)", str(text), re.I)
-    assert m, text
-    return float(m.group(1)), float(m.group(2))
+TABLES = ROOT / "tables"
+E2K_NAME = "Chatra Bahadur Ramel_ULS.e2k"
+FORMULAS = yaml.safe_load((ROOT / "config/seismic_formulas.yaml").read_text(encoding="utf-8"))
+G = float(FORMULAS["rayleigh_period"]["gravity_m_s2"])
+CASES = {"X": "EQX-ULS", "Y": "EQY-ULS"}
 
-def test_esm_base_shear_matches_cd_times_real_mass():
-    mass = csv("09_Centers_Mass_Rigid.csv")
-    reactions = csv("03_Base_Reactions.csv")
-    W_kn = mass.MassX.sum() * 9.80665
-    cd = 0.1458
-    base = abs(reactions.loc[reactions.OutputCase.eq("EQX-ULS"), "FX"].iloc[0])
-    assert math.isclose(cd * W_kn, base, rel_tol=0.005)
 
-def test_story_force_distribution_sums_to_base_shear():
-    f = csv("05_Story_Forces.csv")
-    f = f[(f.OutputCase == "EQX-ULS") & (f.StepNumber == 1) & (f.Location == "Top")]
-    by_story = f.set_index("Story").VX.abs().to_dict()
-    ordered = ["Story1", "Story2", "Story3"]
-    fi = [by_story[ordered[0]] - by_story[ordered[1]], by_story[ordered[1]] - by_story[ordered[2]], by_story[ordered[2]]]
-    base = abs(csv("03_Base_Reactions.csv").loc[lambda d: d.OutputCase.eq("EQX-ULS"), "FX"].iloc[0])
-    assert math.isclose(sum(fi), base, abs_tol=1e-6)
+# ---------------------------------------------------------------------------------------------- helpers
+def build(tables: Path) -> dict:
+    b = ContextBuilder()
+    with tempfile.TemporaryDirectory() as td:
+        b.build(tables, ROOT / "sls_tables", tables / E2K_NAME, ROOT / "inputs" / "Project_Input.xlsx", Path(td))
+    return b.ctx
 
-def test_uls_displacement_and_torsion_are_recomputed_from_export():
-    d = csv("33_Story_Max_Avg_Displacements.csv")
-    for direction in ("X", "Y"):
-        rows = d[(d.Direction == direction) & (d.OutputCase == f"EQ{direction}-ULS") & (d.StepNumber == 1)]
-        assert not rows.empty
-        assert rows.Maximum.abs().max() > 0
-        expected_ratio = (rows.Maximum.abs() / rows.Average.abs()).max()
-        assert math.isclose(expected_ratio, rows.Ratio.max(), abs_tol=0.001)
-        assert rows.Maximum.abs().max() * 1000 * 4.0 > 0
 
-def test_drift_uses_story_height_and_export_displacement_data():
-    drifts = csv("04_Story_Drifts.csv")
-    stories = pd.read_csv(ROOT / "tables/12_Story_Definitions.csv")
-    heights = {str(r.Story): float(r.Height) for r in stories.itertuples() if str(r.Story) != "Base"}
-    assert heights and all(math.isclose(v, 3.175, abs_tol=1e-6) for v in heights.values())
-    # Independently verify every ETABS story drift is dimensionless and bounded
-    # by the code limit; the displacement difference source is the ETABS joint
-    # drift export, not ContextBuilder output.
-    limit = float(FORMATS["limits"]["uls_drift_ratio"])
-    rows = drifts[(drifts.OutputCase.str.endswith("-ULS")) & (drifts.StepNumber == 1)]
-    assert (rows.Drift.abs() <= limit).all()
-    assert (rows.Drift.abs() >= 0).all()
+def get(ctx: dict, key: str):
+    value = ctx
+    for part in key.split("."):
+        value = value[part]
+    return value
 
-def test_rayleigh_period_recomputed_independently():
-    mass = csv("09_Centers_Mass_Rigid.csv").set_index("Story")
-    force = csv("05_Story_Forces.csv")
-    disp = csv("33_Story_Max_Avg_Displacements.csv")
-    elevations = {"Story1": 3.175, "Story2": 6.35, "Story3": 9.525}
-    for direction in ("X", "Y"):
-        sh = force[(force.OutputCase == f"EQ{direction}-ULS") & (force.StepNumber == 1) & (force.Location == "Top")].groupby("Story")[f"V{direction}"].first().abs()
-        di = disp[(disp.OutputCase == f"EQ{direction}-ULS") & (disp.Direction == direction) & (disp.StepNumber == 1)].groupby("Story").Average.first()
-        names = [x for x in ("Story1", "Story2", "Story3") if x in sh.index and x in di.index]
-        fi = {s: sh[s] - sh[names[i + 1]] if i + 1 < len(names) else sh[s] for i, s in enumerate(names)}
-        g = 9.80665
-        numerator = sum(mass.loc[s, f"Mass{direction}"] * g * di[s] ** 2 for s in names)
-        denominator = g * sum(fi[s] * di[s] for s in names)
+
+def num(text) -> float:
+    return float(str(text).replace(",", ""))
+
+
+def read(tables: Path, name: str) -> pd.DataFrame:
+    return pd.read_csv(tables / name)
+
+
+def stories_bottom_up(tables: Path) -> list[tuple[str, float]]:
+    """(story, height) from the base up; 12_Story_Definitions lists the top story first."""
+    s = read(tables, "12_Story_Definitions.csv")
+    return [(str(r.Story), float(r.Height)) for r in s.iloc[::-1].itertuples()]
+
+
+def story_shears(tables: Path, direction: str) -> dict[str, float]:
+    f = read(tables, "05_Story_Forces.csv")
+    f = f[(f.OutputCase == CASES[direction]) & (f.StepNumber == 1) & (f.Location == "Top")]
+    return f.groupby("Story")[f"V{direction}"].first().abs().to_dict()
+
+
+def story_forces(tables: Path, direction: str) -> dict[str, float]:
+    shear = story_shears(tables, direction)
+    names = [s for s, _ in stories_bottom_up(tables)]
+    return {s: shear[s] - (shear[names[i + 1]] if i + 1 < len(names) else 0.0) for i, s in enumerate(names)}
+
+
+def joint_story_drifts(tables: Path, case: str, component: str) -> list[float]:
+    """Story drift per (step, story) from joint displacements: max |u_top - u_below| / h over joints that have a
+    joint at the same label on the level below (base joints = restrained joints, displacement 0)."""
+    j = read(tables, "32_Joint_Displacements.csv")
+    base_labels = set(read(tables, "20_Joint_Restraints.csv").Label.astype(str))
+    order = stories_bottom_up(tables)
+    out = []
+    for step in sorted(j[j.OutputCase == case].StepNumber.unique()):
+        p = j[(j.OutputCase == case) & (j.StepNumber == step)].pivot_table(index="Label", columns="Story", values=component)
+        p.index = p.index.astype(str)
+        for i, (story, h) in enumerate(order):
+            top = p[story].dropna()
+            if i == 0:
+                below = pd.Series(0.0, index=[l for l in top.index if l in base_labels])
+            else:
+                below = p[order[i - 1][0]].dropna()
+            common = top.index.intersection(below.index)
+            out.append(float(((top[common] - below[common]).abs() / h).max()))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- checks
+def check_base_shear(ctx: dict, tables: Path) -> None:
+    reactions = read(tables, "03_Base_Reactions.csv")
+    mass = read(tables, "09_Centers_Mass_Rigid.csv")
+    for direction, force in (("X", "FX"), ("Y", "FY")):
+        etabs = abs(float(reactions.loc[reactions.OutputCase.eq(CASES[direction]), force].iloc[0]))
+        assert math.isclose(float(get(ctx, f"modal.base_shear_etabs_{direction.lower()}")), etabs, rel_tol=1e-9)
+        # ESM base shear = Cd x W, Cd = Ch x Z x I / (Rmu x Omega_u) from the context's inputs
+        cd = (float(get(ctx, "seismic.spectral_shape_factor_cht")) * float(get(ctx, "seismic.zone_factor_z"))
+              * float(get(ctx, "seismic.importance_factor_i"))
+              / (float(get(ctx, "seismic.response_modification_factor_rmu")) * float(get(ctx, "design.overstrength_ultimate"))))
+        assert math.isclose(float(get(ctx, "seismic.spectral_coefficient_cd")), round(cd, 4), abs_tol=5e-5)
+        weight = mass[f"Mass{direction}"].sum() * G
+        assert math.isclose(cd * weight, etabs, rel_tol=0.005), (cd * weight, etabs)
+
+
+def check_story_forces(ctx: dict, tables: Path) -> None:
+    rows = {r["level"]: r for r in get(ctx, "table.seismic.vertical_force_dist.rows")}
+    fi = story_forces(tables, "X")
+    shear = story_shears(tables, "X")
+    mass = read(tables, "09_Centers_Mass_Rigid.csv").set_index("Story")
+    assert set(rows) == set(fi)
+    for story, force in fi.items():
+        assert math.isclose(num(rows[story]["fi"]), force, abs_tol=0.005), story
+        assert math.isclose(num(rows[story]["shear"]), shear[story], abs_tol=0.005), story
+        assert math.isclose(num(rows[story]["wi"]), mass.loc[story, "MassX"] * G * 1000 / G, abs_tol=0.005), story
+    base = abs(float(read(tables, "03_Base_Reactions.csv").loc[lambda d: d.OutputCase.eq("EQX-ULS"), "FX"].iloc[0]))
+    assert math.isclose(sum(num(r["fi"]) for r in rows.values()), base, abs_tol=0.02)
+
+
+def check_uls_displacements(ctx: dict, tables: Path) -> None:
+    rmu = float(get(ctx, "seismic.response_modification_factor_rmu"))
+    d = read(tables, "33_Story_Max_Avg_Displacements.csv")
+    d = d[d.OutputCase.isin(CASES.values())]
+    expected = sorted(round(v * 1000 * rmu, 6) for v in d.Maximum.abs())
+    actual = sorted(round(float(r["maximum_mm"]), 6) for r in get(ctx, "table.drift.uls_displacement_figures_x_y"))
+    assert actual == expected
+
+
+def check_uls_drifts(ctx: dict, tables: Path) -> None:
+    """Context drift = Rmu x story drift; story drift recomputed from joint displacements / story height."""
+    rmu = float(get(ctx, "seismic.response_modification_factor_rmu"))
+    expected = sorted(joint_story_drifts(tables, "EQX-ULS", "Ux") + joint_story_drifts(tables, "EQY-ULS", "Uy"))
+    actual = sorted(float(r["drift_ratio"]) / rmu for r in get(ctx, "table.drift.uls_story_drift_figures_x_y"))
+    assert len(actual) == len(expected)
+    for a, e in zip(actual, expected):
+        assert math.isclose(a, e, abs_tol=2e-6), (a, e)  # CSVs carry 6 decimals
+    assert math.isclose(float(get(ctx, "drift.uls_raw_x")), max(joint_story_drifts(tables, "EQX-ULS", "Ux")), abs_tol=2e-6)
+    assert math.isclose(float(get(ctx, "drift.uls_raw_y")), max(joint_story_drifts(tables, "EQY-ULS", "Uy")), abs_tol=2e-6)
+
+
+def check_torsion(ctx: dict, tables: Path) -> None:
+    d = read(tables, "33_Story_Max_Avg_Displacements.csv")
+    for direction, case in CASES.items():
+        rows = d[(d.OutputCase == case) & (d.Direction == direction)]
+        ratio = (rows.Maximum.abs() / rows.Average.abs()).max()
+        assert math.isclose(float(get(ctx, f"irregularity.torsion_{direction.lower()}_ratio")), ratio, abs_tol=0.0015)
+
+
+def check_rayleigh(ctx: dict, tables: Path) -> None:
+    mass = read(tables, "09_Centers_Mass_Rigid.csv").set_index("Story")
+    disp = read(tables, "33_Story_Max_Avg_Displacements.csv")
+    for direction, case in CASES.items():
+        fi = story_forces(tables, direction)
+        di = disp[(disp.OutputCase == case) & (disp.Direction == direction) & (disp.StepNumber == 1)].groupby("Story").Average.first()
+        numerator = sum(mass.loc[s, f"Mass{direction}"] * G * di[s] ** 2 for s in fi)
+        denominator = G * sum(fi[s] * di[s] for s in fi)
         period = 2 * math.pi * math.sqrt(numerator / denominator)
-        assert period > 0
-        assert math.isclose(period, 0.602 if direction == "X" else 0.531, abs_tol=0.002)
+        assert math.isclose(float(get(ctx, f"modal.rayleigh_period_{direction.lower()}_s")), round(period, 3), abs_tol=1e-9)
 
-def test_empirical_period_and_limits_are_configured():
-    H = 9.525
-    raw = FORMULAS["empirical_period"]["Ct"] * H ** 0.75
-    amplified = raw * FORMULAS["empirical_period"]["amplification_factor"]
-    assert math.isclose(raw, 0.407, abs_tol=0.001)
-    assert math.isclose(amplified, 0.508, abs_tol=0.001)
-    assert FORMATS["limits"]["sls_drift_ratio"] == 0.006
-    assert FORMATS["limits"]["uls_drift_ratio"] == 0.025
-    assert FORMATS["limits"]["torsional_ratio"] == 1.5
-    assert FORMATS["limits"]["torsional_extreme"] == 1.8
 
-def test_ladder_selected_reinforcement_covers_required_csv_steel():
-    ladder = parse_ladder("4-16+4-12,8-16,4-20+4-16,8-20,4-25+4-20,8-25")
-    columns = csv("07_Column_Design.csv")
+def check_empirical_period(ctx: dict, tables: Path) -> None:
+    height = sum(h for _, h in stories_bottom_up(tables))
+    cfg = FORMULAS["empirical_period"]
+    raw = cfg["Ct"] * height ** 0.75
+    assert math.isclose(float(get(ctx, "building.height_period_m")), height, abs_tol=1e-9)
+    assert math.isclose(float(get(ctx, "modal.empirical_period_unamplified_s")), round(raw, 3), abs_tol=1e-9)
+    assert math.isclose(float(get(ctx, "modal.empirical_period_s")), round(raw * cfg["amplification_factor"], 3), abs_tol=1e-9)
+
+
+def check_column_steel(ctx: dict, tables: Path) -> None:
+    columns = read(tables, "07_Column_Design.csv")
+    lo, hi = float(get(ctx, "design.column.min_limit_pct")), float(get(ctx, "design.column.max_limit_pct"))
+    provided = []
     for row in columns.itertuples():
-        b, d = section_dims(row.DesignSect)
-        required_pct = max(float(str(row.RatioRebar).replace('%', '').strip()), 1.0)
-        required = required_pct / 100 * b * d
-        selected = next(area for parts, area in ladder if area >= required)
-        assert selected >= required
-        provided_pct = selected / (b * d) * 100
-        assert 1.0 <= provided_pct <= 4.0
-    beams = csv("08_Beam_Design.csv")
-    beam_ladder = parse_ladder("3-12,2-16+1-12,3-16,2-20+1-16,3-20,2-20+2-16,4-20,5-20,6-20,3-25,4-25,5-25")
-    for row in beams.itertuples():
-        if "hidden" in str(row.DesignSect).lower():
-            continue
-        b, depth = section_dims(row.DesignSect)
-        for required_m2 in (row.AsTop, row.AsBot):
-            if pd.isna(required_m2):
-                continue
-            required = float(required_m2) * 1_000_000
-            selected = next(area for parts, area in beam_ladder if area >= required)
-            assert selected >= required
-            assert 0.26 <= selected / (b * (depth - 30)) * 100 <= 2.5
+        b, d = (float(x) for x in str(row.DesignSect).lower().replace("column", "").split("x"))
+        assert str(row.RatioRebar).strip().endswith("%")
+        required = max(float(str(row.RatioRebar).strip()[:-1]), lo)
+        pick = select_ladder_area(required / 100 * b * d, DEFAULT_COLUMN_LADDER)
+        assert pick is not None and pick[1] >= required / 100 * b * d
+        provided.append(pick[1] / (b * d) * 100)
+    assert math.isclose(float(get(ctx, "design.column.max_provided_pct")), max(provided), rel_tol=1e-9)
+    assert math.isclose(float(get(ctx, "design.column.min_provided_pct")), min(provided), rel_tol=1e-9)
+    assert get(ctx, "design.column.max_status") == ("Ok" if max(provided) <= hi else "Not Ok")
+    assert get(ctx, "design.column.min_status") == ("Ok" if min(provided) >= lo else "Not Ok")
+
+
+CHECKS = [check_base_shear, check_story_forces, check_uls_displacements, check_uls_drifts, check_torsion,
+          check_rayleigh, check_empirical_period, check_column_steel]
+
+
+# ---------------------------------------------------------------------------------------------- tests
+@pytest.fixture(scope="module")
+def ctx() -> dict:
+    return build(TABLES)
+
+
+@pytest.mark.parametrize("check", CHECKS, ids=lambda c: c.__name__)
+def test_context_matches_independent_recomputation(ctx, check):
+    check(ctx, TABLES)
+
+
+def perturbed(tmp: Path, name: str, mutate) -> Path:
+    """Copy of tables/ with one CSV changed by mutate(DataFrame) -> DataFrame."""
+    dst = tmp / "tables"
+    shutil.copytree(TABLES, dst)
+    df = pd.read_csv(dst / name)
+    mutate(df).to_csv(dst / name, index=False)
+    return dst
+
+
+def scale(column: str, factor: float, **where):
+    def mutate(df: pd.DataFrame) -> pd.DataFrame:
+        mask = pd.Series(True, index=df.index)
+        for col, value in where.items():
+            mask &= df[col] == value
+        assert mask.sum() >= 1, where
+        df.loc[mask, column] = df.loc[mask, column] * factor
+        return df
+    return mutate
+
+
+MUTATIONS = [
+    # (file, mutation, context key that must change or None, checks that must fail with the unchanged context,
+    #  checks that must fail with the rebuilt context because the builder copies a value the other data contradict)
+    ("33_Story_Max_Avg_Displacements.csv", scale("Maximum", 1.2, Story="Story2", OutputCase="EQX-ULS"),
+     "table.drift.uls_displacement_figures_x_y", [check_uls_displacements, check_torsion], [check_torsion]),
+    ("33_Story_Max_Avg_Displacements.csv", scale("Ratio", 1.3, Story="Story2", OutputCase="EQX-ULS"),
+     "irregularity.torsion_x_ratio", [], [check_torsion]),
+    ("33_Story_Max_Avg_Displacements.csv", scale("Average", 1.1, Story="Story3", OutputCase="EQX-ULS", StepNumber=1),
+     "modal.rayleigh_period_x_s", [check_rayleigh], []),
+    ("09_Centers_Mass_Rigid.csv", scale("MassX", 1.1, Story="Story2"), "modal.rayleigh_period_x_s",
+     [check_rayleigh, check_story_forces], []),
+    ("05_Story_Forces.csv", scale("VX", 1.1, Story="Story3", OutputCase="EQX-ULS"), "table.seismic.vertical_force_dist.rows",
+     [check_story_forces, check_rayleigh], []),
+    ("04_Story_Drifts.csv", scale("Drift", 1.5, Story="Story2", OutputCase="EQX-ULS"), "table.drift.uls_story_drift_figures_x_y",
+     [], [check_uls_drifts]),  # the check reads joint displacements, not 04: only the rebuilt context disagrees
+    ("32_Joint_Displacements.csv", scale("Ux", 1.5, Story="Story2", OutputCase="EQX-ULS"), None, [check_uls_drifts], []),
+    ("03_Base_Reactions.csv", scale("FX", 1.1, OutputCase="EQX-ULS"), "modal.base_shear_etabs_x", [check_base_shear],
+     [check_base_shear]),
+    ("07_Column_Design.csv", lambda df: df.assign(RatioRebar=df.RatioRebar.where(df.index != 0, "2.1 %")),
+     "design.column.max_provided_pct", [check_column_steel], []),
+]
+
+
+@pytest.mark.parametrize("name,mutate,key,stale_checks,fresh_checks", MUTATIONS,
+                         ids=[f"{m[0]}:{m[2]}" for m in MUTATIONS])
+def test_mutation_changes_context_and_fails_checks(ctx, name, mutate, key, stale_checks, fresh_checks):
+    assert stale_checks or fresh_checks
+    with tempfile.TemporaryDirectory() as td:
+        tables = perturbed(Path(td), name, mutate)
+        mutated = build(tables)
+        if key is not None:
+            assert get(mutated, key) != get(ctx, key), f"{key} did not react to the change in {name}"
+        for check in stale_checks:
+            with pytest.raises(AssertionError):
+                check(ctx, tables)
+        for check in fresh_checks:
+            with pytest.raises(AssertionError):
+                check(mutated, tables)
+
+
+def test_column_ratio_without_percent_sign_stops_the_build():
+    with tempfile.TemporaryDirectory() as td:
+        tables = perturbed(Path(td), "07_Column_Design.csv", lambda df: df.assign(RatioRebar="0.8"))
+        with pytest.raises(RuntimeError, match="refusing to guess"):
+            build(tables)
+
+
+def test_column_beyond_the_ladder_is_unresolved_not_dropped():
+    with tempfile.TemporaryDirectory() as td:
+        tables = perturbed(Path(td), "07_Column_Design.csv",
+                           lambda df: df.assign(RatioRebar=df.RatioRebar.where(df.index != 0, "6 %")))
+        mutated = build(tables)
+    assert get(mutated, "design.column.max_provided_pct") == "UNRESOLVED"
+    assert get(mutated, "design.column.max_status") == "UNRESOLVED"
