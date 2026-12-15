@@ -1,9 +1,8 @@
 # CLAUDE.md - Structural Analysis Report Creator
 
 Repo: https://github.com/Onease182/Structural-Analysis-Report-Creator.git (default branch `main`).
-Machine: Windows, Python 3.12, **ETABS 2022 (v20.x) and Microsoft Word installed**. The committed sample
-fixtures (`tables/`, `sls_tables/`, the `.e2k` files) were extracted with **ETABS 19.0.0**, so the code
-must work with both exports. Quote paths (the owner's folder `E:\Apps\structural report` contains a space).
+Machine: Windows, Python 3.12, **ETABS 19 (v19.0.0, the only supported version) and Microsoft Word installed**. The committed
+sample fixtures (`tables/`, `sls_tables/`, the `.e2k` files) come from the same ETABS 19.0.0. No ETABS 2022/v20 work. Quote paths (the owner's folder `E:\Apps\structural report` contains a space).
 
 ## 1. Purpose
 
@@ -23,10 +22,11 @@ the real data are authoritative. The sample is never edited.
 
 ## 2. Working mode (read carefully)
 
-You run **autonomously**. Do not ask questions. Execute `docs/TASKS.md` in order.
+You run **semi-autonomously**: work on your own inside a task, but stop at the checkpoint after every task and at the
+gates below, and ask the owner. Execute `docs/TASKS.md` in order.
 
 1. Work on branch `autonomous-run` (create it from `main` if missing). Commit after every task and
-   `git push origin autonomous-run`. When all tasks are done, open a pull request into `main`
+   `git push origin autonomous-run`. When all tasks are done, ask the owner (gate g), then open a pull request into `main`
    (`gh pr create` if `gh` exists, otherwise leave the pushed branch and say so).
 2. Keep `docs/PROGRESS.md` current: one line per task with status (TODO / IN PROGRESS / DONE), the
    commit hash and the date. **At the start of every session, read `docs/PROGRESS.md` and resume at the
@@ -34,9 +34,29 @@ You run **autonomously**. Do not ask questions. Execute `docs/TASKS.md` in order
 3. Every decision you make that the task list does not specify goes in `docs/decisions_taken.md`
    (date, task, decision, alternatives, "needs engineer review: yes/no"). Use the safest option:
    prefer `UNRESOLVED` with a reason over a guess.
-4. Stop only for a **hard blocker** (no way forward after the self-healing steps below). Then write the
-   blocker, what you tried and what is needed to `docs/BLOCKERS.md`, commit, push and finish with a clear
-   message. Everything that is not a hard blocker you solve yourself.
+4. **Checkpoint after every task (stop here).** When a task's acceptance criteria are met: commit, push, update
+   `docs/PROGRESS.md`, then STOP and send a summary of at most 10 lines: task, commit hash, test counts from the
+   last pytest run, decisions logged that need engineer review, and the next task. Wait for the owner to say
+   `continue` (or give changes). Do not start the next task before that. The owner may open a new session
+   between tasks; `docs/PROGRESS.md` is the resume point.
+5. **Gates: ask before you act.** One short message, at most 4 questions, each with options and your recommended
+   option first; then wait. Ask when:
+   - (a) a value, limit, clause number or formula with engineering consequence is needed and is not in `config/`,
+     the ETABS data, the workbook or the sample's fixed text (never write a guess; offer UNRESOLVED as an option);
+   - (b) two sources disagree and the choice changes a number printed in the report;
+   - (c) you would delete, move or rename a tracked file, rewrite history, force-push, or touch the sample docx or
+     the fixtures;
+   - (d) a test must change in a way that alters what it asserts, or a tolerance would change;
+   - (e) the work needs something outside the task list: a new engineering check, a new dependency, an ETABS
+     version other than 19, or anything under "Deferred" in `docs/TASKS.md`;
+   - (f) a failure is still unfixed after 5 attempts (section 3): ask instead of looping;
+   - (g) before tagging, opening the pull request, or pushing to any branch other than `autonomous-run`
+     (never push to `main`).
+   Everything else (naming, refactors inside a task, wording, added tests, generated docs) you decide yourself and
+   log in `docs/decisions_taken.md`.
+6. If a gate is unanswered, do only work that does not depend on the answer; if nothing is left, stop. A hard
+   blocker (no way forward even after asking) goes to `docs/BLOCKERS.md`; commit, push and finish with a clear
+   message.
 
 ## 3. Self-healing rules (apply on every failure)
 
@@ -72,6 +92,13 @@ When any command, test, contract check, round-trip, build or script fails:
   `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported` (non-zero exit, no report).
 - **Equivalent static method only.** The models have no response-spectrum case. The ESM-vs-modal scale
   factor is "not applicable"; any scale-factor text becomes conditional and is omitted.
+- **Foundation work is halted (decision D18).** No foundation design or foundation checks for now: no footing/raft/pile
+  design, no bearing-capacity or soil-pressure check, no foundation support-condition wording, no `foundation.*`
+  workbook inputs, no `config/foundation_rules.yaml`, no SAFE export. Do not delete or extend foundation code that
+  already exists; just do not call it from the new builder. Template placeholders and paragraphs that depend on it
+  become `DEFERRED` (TASKS T1): the report shows a visible `[[DEFERRED: foundation]]` marker, `docs/deferred.md` is
+  generated, and the contract test accepts only foundation keys as deferred. The **seismic site soil class** of
+  NBC 105 (Table 4-2, needed for Tc and Ch) is not foundation work and stays in scope.
 - Do not rely on memory for NBC 105:2025 or IS 456 numbers that are not in `config/` or the sample's fixed
   text. If you must use one, put it in `config/` with the clause and mark "needs engineer review".
 - ULS and SLS models: the **ULS model is the reference** for geometry, sections, materials, loads, mass
@@ -102,37 +129,50 @@ When any command, test, contract check, round-trip, build or script fails:
   `build/`, `__pycache__`.
 - **Never overwrite `tables/`, `sls_tables/`, the committed `.e2k` files or the sample docx.** They are the
   sample project's fixtures. New extractions go to `projects/<name>/tables`, `projects/<name>/sls_tables`.
-- **ETABS version compatibility (19 fixtures, 2022 target machine).** Detect the running ETABS version and
-  record it in every extraction manifest and in `docs/context_sources.json`. Look up database tables by
-  name against the tables the running ETABS reports as available; if a table or column differs from
-  `docs/etabs_csv_columns.md`, fail with a clear message listing what exists (never guess a column).
-  The `.e2k` parser must accept both v19 and v20 exports: unknown sections or fields are listed as
-  unparsed with a reason, never a crash. The committed v19 fixtures remain the reference for tests. Results
-  re-extracted with ETABS 2022 may differ slightly from the v19 results (solver/version differences):
-  report such differences as informational, and warn in QA when the fixture version differs from the machine
-  version. Do not "fix" fixtures to match a new version.
+- **ETABS 19 only.** Record the running ETABS version in every extraction manifest and in
+  `docs/context_sources.json`; if it is not 19.x, warn loudly and ask the owner (gate e) before continuing. Look up
+  database tables by name against the tables the running ETABS reports as available; if a table or column differs
+  from `docs/etabs_csv_columns.md`, fail with a clear message listing what exists (never guess a column). Do not add
+  ETABS 2022/v20 handling. The `.e2k` parser handles the v19 format; unknown sections or fields are listed as
+  unparsed with a reason, never a crash.
 - Windows: CRLF in `.e2k` files; open text with `encoding="utf-8", errors="replace"`. Paths in docs are
   repo-relative. Close Word/ETABS instances you start; work on temp copies for COM.
+
+## 5b. Token discipline
+
+- Read only what the task needs: sections 2-4 of this file plus the task you are on; do not re-read all of
+  `docs/TASKS.md` every turn.
+- Keep command output short: `python -m pytest -q 2>&1 | tail -30`; `head`, `tail`, `wc -l` for CSVs; never `cat` a
+  CSV, xlsx, json inventory or the sample docx. Large generated files (`docs/registry_review_full.md`,
+  `docs/template_inventory.json`, `docs/roundtrip_diff.csv`) are opened only by a task that needs them, with
+  `grep`/`head`.
+- While iterating run only the failing test; run the full suite once at the end of each task and the fresh-clone
+  evidence script once per task.
+- Do not start subagents unless the owner asks. Prefer small edits over rewriting whole files.
 
 ## 6. Owner decisions (binding)
 
 | # | Decision |
 |---|---|
-| D1 | Autonomous run; decisions logged; stop only on hard blockers. |
-| D2 | Work on branch `autonomous-run`, push, open a PR. |
-| D3 | Machine has Windows + ETABS 2022 (v20) + Word: use real ETABS extraction and Word COM for fields and PDF. Fixtures are ETABS 19; support both (see section 5). |
+| D1 | Semi-autonomous: autonomous inside a task; stop at the checkpoint after every task and at the gates in section 2; decisions logged. |
+| D2 | Work on branch `autonomous-run` and push it. Tag and pull request only after the owner approves (gate g). |
+| D3 | Machine has Windows + ETABS 19 + Word: use real ETABS extraction and Word COM for fields and PDF. ETABS 19 is the only supported version (D19). |
 | D4 | No second-project test is required. Do not restore other projects. |
 | D5 | Scope is limited to T < Tc (see scope guard). |
 | D6 | Equivalent static only; scale factor not applicable. |
 | D7 | Irregularities: compute soft storey / mass / torsion from ETABS data; thresholds must be the ones stated in the sample report's fixed text or in `config/` with a clause. In-plane discontinuity, re-entrant corner and out-of-plane offset are engineer declarations in the workbook. Never emit a default "none observed". |
-| D8 | Foundation support wording: computed from `foundation.type` and `foundation.soil_class` through `config/foundation_rules.yaml` (see TASKS T4); flagged for engineer review. |
+| D8 | HALTED: foundation support wording and rules are out of scope for now (see D18). |
 | D9 | Beam deflection check implemented per IS 456:2000 Cl. 23.2 (see TASKS T5); flagged for engineer review. |
 | D10 | Provided steel: keep the bar-selection ladder in `generate_sls_drift_report.py` and report what it gives. |
-| D11 | Torsion wording: irregular when ratio > 1.5 (NBC 105:2025 cl. 5.4.2.1), extreme when > 1.8 (cl. 5.4.2.2). Fix any script text that says otherwise. |
+| D11 | Torsion wording: irregular when ratio > 1.5 (NBC 105:2025 cl. 5.4.2.1), extreme when > 2.5 (cl. 5.4.2.2): extreme torsional irregularity is not permitted, the configuration must be revised. Single source of the limits: `config/nbc105_drift.yaml` (the earlier value 1.8 was wrong). Fix any script, config or template text that says otherwise. |
 | D12 | Results images (drift, displacement, torsion, reinforcement, reactions, modal, etc.) become data tables from the CSVs. Site map, architectural plans, cover and other non-ETABS images remain user-supplied image slots with a visible `[[MISSING: key]]` marker. When unsure, keep the image slot. |
 | D13 | T15 slab design sheet is computed per IS 456 (see TASKS T6). |
 | D14 | **The final deliverable is a PDF only**, produced through Word. DOCX files are intermediates in `build/` (not committed, not the product). |
 | D15 | Done criteria are in `docs/TASKS.md` (T14). |
+| D16 | `nbc105_drift.py`, `config/nbc105_drift.yaml`, `inputs/building_separation.example.yaml` and `docs/drift_separation_verification.md` are owner-approved work (clauses 5.5.1-5.5.3, 5.4.2, 5.6, 6.5). Keep and integrate them (TASKS T4g); do not rewrite them from memory. Their `needs_engineer_review` flags (building separation, clause 5.5.2) carry through to the report and the QA. |
+| D17 | The sample fixtures (`tables/`, `sls_tables/`, the ULS/SLS `.e2k` files) are required test data. If they are missing from the working tree, restore them from git history, commit `d8c3cdd` (TASKS T0) before anything else; never regenerate them and never delete them. |
+| D18 | **Foundation design and checks are halted.** No work on footing/raft/pile design, bearing or soil-pressure checks, foundation support wording, `foundation.*` inputs or SAFE (see section 4). Resume only when the owner lifts the halt. |
+| D19 | **ETABS 19 only.** No ETABS 2022/v20 compatibility work, no v20 `.e2k` handling. |
 
 Accepted differences: SLS values may differ from the sample by up to 0.2 % relative (the SLS model is
 regenerated). ULS values are computed from ETABS exports with no tolerance games.
@@ -143,7 +183,10 @@ Hypothetical project "Chatra Bahadur Ramtel", Damak. 3 storeys x 3175 mm (H = 9.
 beams 250 x 430, slab 125, M20 concrete, HYSD500 steel, Z = 0.35, I = 1, Soil C, Rmu = 4, Omega_u = 1.5,
 Omega_s = 1.25, empirical Ta = 0.075 H^0.75 = 0.407 s, x1.25 = 0.508 s, Cd = 0.1458, ESM base shear
 240.02 kN, Rayleigh T about 0.602 s (X) / 0.531 s (Y). Case names: EQX-ULS, EQY-ULS, EQX-SLS, EQY-SLS.
-Fixtures: `tables/` (ULS CSV + `Chatra Bahadur Ramel_ULS.e2k`), `sls_tables/` (SLS CSV + generated SLS e2k).
+Fixtures: `tables/` (ULS CSV and `Chatra Bahadur Ramel_ULS.e2k`, the file the tests use), `sls_tables/` (SLS CSV and
+`Chatra Bahadur Ramel_SLS.e2k`), `e2k_models/Chatra_bdr_ULS.e2k` (owner-supplied copy of the same model, ETABS 19.0.0; it differs
+from the `tables/` copy only in the header line, one empty section heading and the saved-as lines). Restore point in git history:
+commit `d8c3cdd` (CSV and `.e2k` files only, no solver files). Do not use `a1a68eb`: its tables belong to a different 2-storey model.
 CSV headers are listed in `docs/etabs_csv_columns.md`.
 
 ## 8. Commands

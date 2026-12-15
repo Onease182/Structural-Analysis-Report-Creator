@@ -1,0 +1,5 @@
+Material,Type,SymType,Grade,Color,GUID,Notes
+A416Gr270,Tendon,Uniaxial,Grade 270,Gray8Dark,87d1c64d-e914-4833-930d-0ab239ad2a26,
+A992Fy50,Steel,Isotropic,Grade 50,Magenta,15cb8477-35de-4935-85f4-5c62f2ea111f,
+HYSD500,Rebar,Uniaxial,Unknown,Cyan,ce79635b-78fc-44bc-a62e-861eddf4ad34,
+M20,Concrete,Isotropic,Unknown,Blue,69021f80-161c-4075-a238-e55d32aad23b,
