@@ -18,7 +18,7 @@ Completion: 11 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T10 Format round-trip | DONE | 9b0d615 | 2026-12-16 | structural mode 0 unexpected (rules derived from make_template); format comparison 58 -> 51 pages, 0 unexplained; pytest 296 passed |
 | T11 QA report | DONE | 143757d | 2026-12-16 | qa.py: sample red 2 (extreme torsion), amber 63, green 38; all consistency lines green; pytest 315 passed |
 | T12 Orchestration | DONE | 6587f9d | 2026-12-16 | main.py + run_report.bat, resumable steps, init-project; end-to-end run on a throw-away project with own ETABS; pytest 331 passed |
-| T13 Documentation | DONE | see git log (`T13:` commit) | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
+| T13 Documentation | DONE | 496b49d | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
 | T14 Final acceptance | TODO | | | |
 
 ## T0 log
