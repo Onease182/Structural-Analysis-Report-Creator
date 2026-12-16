@@ -19,7 +19,7 @@ Completion: 11 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T11 QA report | DONE | 143757d | 2026-12-16 | qa.py: sample red 2 (extreme torsion), amber 63, green 38; all consistency lines green; pytest 315 passed |
 | T12 Orchestration | DONE | 6587f9d | 2026-12-16 | main.py + run_report.bat, resumable steps, init-project; end-to-end run on a throw-away project with own ETABS; pytest 331 passed |
 | T13 Documentation | DONE | 496b49d | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
-| T14 Final acceptance | IN PROGRESS | f403728 / 291fa3a | 2026-12-16 | tools/record_acceptance.py; first fresh-clone run 7/8 PASS (criterion 2: parser defect, fixed in 291fa3a); rerun after T7 |
+| T14 Final acceptance | DONE | f403728 / 291fa3a / 801849d | 2026-12-16 | acceptance on a fresh clone of 801849d (after T7): 8/8 PASS (docs/acceptance_report.md); first run 7/8 (criterion 2 parser, fixed 291fa3a); rerun after T7 7/8 (criterion 8: 13 T7 decision lines in a labelled format, fixed 801849d). QA of the sample is RED by design (extreme torsion 2.58 > 2.5) |
 
 ## T0 log
 
