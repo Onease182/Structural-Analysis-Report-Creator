@@ -1703,6 +1703,19 @@ def _station_col(df: pd.DataFrame, exclude=()) -> str | None:
     return None
 
 
+def _zone_col(df: pd.DataFrame, exclude=()) -> pd.Series:
+    """'end' / 'mid' per row from an ETABS text location column (values End-I, End-J, Middle), else NaN.
+    ETABS 19 concrete beam design envelopes give the required steel at these three points only (no numeric station)."""
+    for c in df.columns:
+        if c in exclude or _is_num(df[c]):
+            continue
+        v = df[c].astype(str).str.strip().str.lower().str.replace(r"[\s_]", "-", regex=True)
+        zone = v.map(lambda x: "end" if x in ("end-i", "end-j", "endi", "endj") else ("mid" if x in ("middle", "mid") else None))
+        if zone.notna().any() and (zone == "end").any() and (zone == "mid").any():
+            return zone
+    return pd.Series(float("nan"), index=df.index, dtype=object)
+
+
 def _parse_beam_flexure(df: pd.DataFrame, lab: str, st: str, sect: str | None) -> tuple[pd.DataFrame | None, str]:
     """Standardise a beam flexure table to Story, Label, Sect, Station, Top, Bot (mm2).
     Handles a wide layout (top / bottom area columns) and a long layout (a Top/Bot location column + one area column)."""
@@ -1716,6 +1729,7 @@ def _parse_beam_flexure(df: pd.DataFrame, lab: str, st: str, sect: str | None) -
         sta = _station_col(df)
         k = _area_scale(df[top[0]], df[bot[0]])
         out = pd.DataFrame({**base, "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
+                            "Zone": _zone_col(df, exclude=(lab, st, sect)),
                             "Top": pd.to_numeric(df[top[0]], errors="coerce").abs() * k,
                             "Bot": pd.to_numeric(df[bot[0]], errors="coerce").abs() * k})
         return out, ""
@@ -1780,13 +1794,21 @@ def read_beam_shear(uls_dir: Path) -> tuple[pd.DataFrame | None, str]:
     msg = "" if cols else "08c_Beam_Shear_Env has no VRebar; using analysis shear only for capacity-design shear"
     return pd.DataFrame({"Story": df[st].map(sid), "Label": df[lab].map(sid),
                          "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
+                         "Zone": _zone_col(df, exclude=(lab, st)),
                          "AvS": avs, "Vu": vu}), msg
 
 
 def _mark_ends(df: pd.DataFrame, frac_end: float) -> pd.DataFrame:
-    """End = within frac_end of either support along the beam; Mid = the rest. Without stations every row is both."""
+    """End = within frac_end of either support along the beam; Mid = the rest. Without numeric stations, an ETABS
+    location label (End-I / End-J -> End, Middle -> Mid; column 'Zone') is used. Without either every row is both."""
     df = df.copy()
     df["End"], df["Mid"] = True, True
+    if "Zone" in df and df["Zone"].notna().any() and not ("Station" in df and df["Station"].notna().any()):
+        z = df["Zone"]
+        known = z.notna()
+        df.loc[known, "End"] = z[known] == "end"
+        df.loc[known, "Mid"] = z[known] == "mid"
+        return df
     if "Station" in df and df["Station"].notna().any():
         g = df.groupby(["Label", "Story"])["Station"]
         span = g.transform("max") - g.transform("min")
@@ -1903,7 +1925,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
 
     def restricted_ladder(lad, b, db_allow):
         """Ladder limited to bars <= db_allow (and >= 12 mm, cl. 4.1.2a). Extra n x dia options are added so that more,
-        smaller bars can replace fewer, larger ones; n is limited by the beam width (single layer, clear spacing >= max(db, 25 mm),
+        smaller bars can replace fewer, larger ones; n is limited by the beam width (single layer, clear spacing per IS 456 cl. 26.3.2,
         25 mm clear cover + stirrup)."""
         sizes = sorted({dd for pp, _ in lad for _, dd in pp if 12 <= dd <= db_allow + 1e-9})
         if not sizes:
@@ -1915,6 +1937,27 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                 pp = [(n, dd)]
                 out.setdefault(tuple(map(tuple, pp)), (pp, bar_area(pp)))
         return sorted(out.values(), key=lambda t: t[1])
+
+    def pick_extra(req, through_parts):
+        """Smallest EXTRA bar set n x dia (n >= 1) whose area covers `req` and that fits in ONE layer together with the
+        through bars (clear spacing per max_bars_per_layer). Diameters are those of the current ladder (>= 12 mm,
+        cl. 4.1.2a). Ties: fewer bars, then the smaller diameter. None if no single-layer set covers `req`
+        (the caller then falls back to the full ladder and the two-layer warning applies)."""
+        n_th = sum(n for n, _ in through_parts)
+        d_th = max(dd for _, dd in through_parts)
+        sizes = sorted({dd for pp, _ in cur["lad"] for _, dd in pp if dd >= 12})
+        best = None
+        for dd in sizes:
+            room = max_bars_per_layer(b, max(dd, d_th), dias[0]) - n_th
+            for n in range(1, room + 1):
+                pp = [(n, dd)]
+                a = bar_area(pp)
+                if a >= req:
+                    key = (a, n, dd)
+                    if best is None or key < best[0]:
+                        best = (key, (pp, a))
+                    break
+        return best[1] if best else None
 
     def pick_through_extra(through_req, total_req, ast_min_v, cap_v):
         """Pick THROUGH bars (continuous along the whole beam, marked 'Th.') and EXTRA bars
@@ -1935,7 +1978,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         if th[1] >= total_req:
             return {"through": th[0], "through_area": th[1], "extra": [], "extra_area": 0, "ok": True}
         ex_req = total_req - th[1]
-        ex = pick(ex_req)
+        ex = pick_extra(ex_req, th[0]) or pick(ex_req)
         if ex is None:
             return {"through": th[0], "through_area": th[1], "extra": None, "extra_area": None,
                     "ok": False, "reason": f"no ladder combination meets the extra requirement ({ex_req:.0f} mm2)"}
@@ -1963,6 +2006,15 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         mx = lambda s: float(s.max()) if s.notna().any() else 0.0
         t_end, t_mid = mx(g.loc[g["End"], "Top"]), mx(g.loc[g["Mid"], "Top"])
         b_end, b_mid = mx(g.loc[g["End"], "Bot"]), mx(g.loc[g["Mid"], "Bot"])
+        # Blank mid-span steel in ETABS (no design at Middle): do not read it as zero; size the through bars for the
+        # support demand instead (conservative: no extra bars for that face).
+        for face in ("Top", "Bot"):
+            if not g.loc[g["Mid"], face].notna().any() and g.loc[g["End"], face].notna().any():
+                info.append(f"{lab}/{st}: no mid-span {face.lower()} steel in ETABS; through bars sized for the support demand")
+                if face == "Top":
+                    t_mid = t_end
+                else:
+                    b_mid = b_end
         ast_min = 0.24 * math.sqrt(cfg.fck) / cfg.fy_long * b * d
         n_ext = ext_map.get((sid(st), sid(lab))) if ext_map is not None else None
         ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
@@ -2263,11 +2315,34 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             "cantilever_note": cant_note}, ""
 
 
+_BAR_GAP_RULE: dict | None = None
+
+
+def bar_gap_rule() -> dict:
+    """IS 456:2000 cl. 26.3.2 clear-spacing rule from config/is456_detailing.yaml (no default: a missing key is an error)."""
+    global _BAR_GAP_RULE
+    if _BAR_GAP_RULE is None:
+        path = Path(__file__).resolve().parent / "config" / "is456_detailing.yaml"
+        rule = yaml.safe_load(path.read_text(encoding="utf-8"))["bar_clear_spacing"]
+        for key in ("nominal_max_aggregate_mm", "aggregate_margin_mm", "clause"):
+            if rule.get(key) is None:
+                raise SystemExit(f"{path.name}: bar_clear_spacing.{key} is missing")
+        _BAR_GAP_RULE = rule
+    return _BAR_GAP_RULE
+
+
+def min_clear_gap(dia: float) -> float:
+    """Minimum horizontal clear distance between parallel main bars, IS 456:2000 cl. 26.3.2:
+    max(diameter of the larger bar, nominal maximum aggregate size + 5 mm)."""
+    r = bar_gap_rule()
+    return max(float(dia), float(r["nominal_max_aggregate_mm"]) + float(r["aggregate_margin_mm"]))
+
+
 def max_bars_per_layer(b: float, dia: float, stir_dia: float, clear_cover: float = 25.0) -> int:
     """Most bars of diameter `dia` that fit in ONE layer of a beam of width b: 25 mm clear cover + stirrup on each side,
-    clear spacing between bars >= max(dia, 25 mm)."""
+    clear spacing between bars >= min_clear_gap(dia) (IS 456:2000 cl. 26.3.2)."""
     off = clear_cover + stir_dia + dia / 2
-    return max(2, int((b - 2 * off) // (dia + max(dia, 25))) + 1)
+    return max(2, int((b - 2 * off) // (dia + min_clear_gap(dia))) + 1)
 
 
 def _expand_bars(parts) -> list[int]:
@@ -2277,7 +2352,7 @@ def _expand_bars(parts) -> list[int]:
 def layout_face(through, extra, b: float, D: float, stir_dia: float, top: bool, clear_cover: float = 25.0) -> list[tuple]:
     """Bar centres (x, y, dia, kind) in mm for one face; origin = top-left of the section, y downward.
     Through bars take the corner positions first, extra bars fill in between; bars that do not fit in one layer
-    (clear spacing >= max(dia, 25 mm)) go into a second layer."""
+    (clear spacing >= min_clear_gap, IS 456 cl. 26.3.2) go into a second layer."""
     bars = [(dd, "th") for dd in sorted(_expand_bars(through), reverse=True)] + \
            [(dd, "ex") for dd in sorted(_expand_bars(extra), reverse=True)]
     if not bars:
