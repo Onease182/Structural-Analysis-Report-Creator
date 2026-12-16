@@ -20,7 +20,7 @@ Completion: 11 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T12 Orchestration | DONE | 6587f9d | 2026-12-16 | main.py + run_report.bat, resumable steps, init-project; end-to-end run on a throw-away project with own ETABS; pytest 331 passed |
 | T13 Documentation | DONE | 496b49d | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
 | T14 Final acceptance | DONE | f403728 / 291fa3a / 801849d | 2026-12-16 | acceptance on a fresh clone of 801849d (after T7): 8/8 PASS (docs/acceptance_report.md); first run 7/8 (criterion 2 parser, fixed 291fa3a); rerun after T7 7/8 (criterion 8: 13 T7 decision lines in a labelled format, fixed 801849d). QA of the sample is RED by design (extreme torsion 2.58 > 2.5) |
-| T15 Footing design | IN PROGRESS | - | 2026-12-16 | D18 lifted for footings (owner); engine, extraction (37_Joint_Reactions_Cases), workbook sheets, report tables, QA (h), tests |
+| T15 Footing design | DONE | a9768b1 | 2026-12-16 | D18 lifted for footings (owner); src/foundation_design.py (isolated / combined / strap, IS 456 + owner workbook method); 37_Joint_Reactions_Cases export (ETABS 19 probe, sample_reextract re-extracted, superposition = 11_Joint_Reactions within 0.0002); workbook Foundation / Property Line; template 1.2.0; QA (h); contract 276 refs (OK 232, UNRESOLVED 29, IMAGE_MISSING 14, DEFERRED 1); round-trips PASS; PDF 58->47, 0 unexplained; pytest 381 passed (fresh clone). Fix log: Ld failing at every depth -> plan enlarged step by step; legacy round-trip leaked key names of guarded tables -> missing-data form |
 
 ## T0 log
 
