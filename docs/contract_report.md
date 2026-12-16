@@ -44,16 +44,16 @@ Contract: **PASS** (0 violation(s)).
 - `foundation.support_condition` (DEFERRED): Support-condition wording derived from foundation type and soil (C.5): halted (D8, D18).
 - `foundation.type` (DEFERRED): Type of foundation (Table 3, Structural System & Foundation): foundation design is halted (D18).
 - `table.elements.foundation_desc` (DEFERRED): Foundation row of the structural elements table: foundation design is halted (D18).
-- `figure.design.slab_sheet` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.drift.displacement` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.elements.rebar_story2` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.irregularity.acc_eccentricity` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.irregularity.in_plane` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.irregularity.soft_story_panel_b` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.loads.live_first` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.project.mass_sources_b` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.project.report_figure` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
-- `figure.staircase.design_c` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.design.slab_sheet` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.drift.displacement` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.elements.rebar_story2` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.irregularity.acc_eccentricity` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.irregularity.in_plane` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.irregularity.soft_story_panel_b` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.loads.live_first` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.project.mass_sources_b` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.project.report_figure` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
+- `figure.staircase.design_c` (IMAGE_MISSING): image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16
 - `table.design.beam_ast_prov` (UNRESOLVED): Provided steel from the bar-selection ladder of generate_sls_drift_report.py (D10, TASKS T5).
 - `table.design.beam_ast_req` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api
 - `table.design.beam_basic_ld_ratio` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed

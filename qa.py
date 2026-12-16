@@ -502,6 +502,7 @@ def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing
     review_items(res)
     deferred(res, ctx)
     meta = {"report": build.docx.name, "pdf": build.pdf.name if build.pdf else "not built (--no-word)",
+            "template version": br.template_version(build.docx),
             "commit": br._git("rev-parse", "--short", "HEAD")}
     res.html = out / "qa_report.html"
     res.html.write_text(render_html(res, meta), encoding="utf-8")

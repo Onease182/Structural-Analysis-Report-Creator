@@ -1,0 +1,67 @@
+# Known limitations
+
+What the tool does not do, and what the responsible engineer must check before a report is issued. The live
+lists for a project are in its QA report (`build/<NAME>/qa_report.html`, sections (f) and (g)) and in
+`build/<NAME>/context/unresolved.md`.
+
+## Scope
+
+- **Period below the spectral corner: T < Tc.** Only the constant (plateau) branch of the NBC 105:2025 spectrum is
+  implemented (soil C: Tc = 1.0 s, Ch = 2.5). If the design period is T >= Tc of the soil class, the build stops
+  with `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported`. The equation of the decay branch
+  (cl. 4.1(2)) needs the engineer's reading of the printed code first.
+- **Equivalent static method only.** The models have no response-spectrum case; the ESM-vs-modal scale factor
+  does not apply and its text is left out. Modal mass participation is reported for information.
+- **RC moment-frame buildings** as in the sample report (format of `Chatra Bahadur Ramtel.docx`). Braces, walls
+  and circular sections have no pinned ETABS 19 table yet: the extraction stops if the model has them.
+- **ETABS 19 only** (19.0.0 tested). Other versions are refused (extraction) or flagged red (QA). No ETABS 2022 /
+  v20 support. ETABS units are fixed to kN-m-C.
+- **Windows with Microsoft Word.** Fields, table of contents and the PDF are produced by Word; the PDF is the
+  deliverable, the DOCX is an intermediate.
+- **ULS model is the reference.** The SLS model is generated from it (stiffness modifiers NBC 105:2025 Table 3-1,
+  SLS coefficient 0.20 C(T)/Omega_s) and used only for serviceability drift and displacement. ULS/SLS model
+  differences are listed as warnings, never used as design data.
+
+## Deferred or skipped work
+
+- **Foundation design and checks are halted** (owner decision D18): no footing/raft/pile design, no bearing or
+  soil-pressure check, no foundation support wording. The report prints `[[DEFERRED: foundation]]`; the list is
+  `docs/deferred.md`. The seismic site soil class (NBC 105 Table 4-2) is in scope.
+- **Beam deflection check (IS 456 cl. 23.2) skipped** (TASKS T5): its 12 table values are UNRESOLVED, so
+  `--strict` refuses to build the sample.
+- **Slab design sheet (IS 456) skipped** (TASKS T6): the sample's slab table is replaced by an image slot.
+- **Results images are not converted to data tables** (TASKS T7 skipped).
+- **No image input yet.** Image slots (cover figure, site and plan figures, reinforcement and design sheets) print
+  `[[MISSING: figure.…]]`; there is no workbook sheet or folder from which the tool takes pictures.
+- **Centres of rigidity** cannot be switched on from a script in ETABS 19; automated extractions leave XCR/YCR
+  blank (the report does not use them).
+
+## IS 456 / detailing simplifications
+
+- Provided reinforcement comes from the bar-selection ladder of `generate_sls_drift_report.py` (decision D10),
+  not from a full detailing design; beams use through bars plus extra bars at supports.
+- The beam steel percentage is computed on the gross section (b x D) of the governing beam.
+- Column and beam steel limits (1-4 %, 0.26-2.5 %) are the values stated in the sample's text; the beam minimum
+  has no confirmed clause.
+
+## Items that need engineer review
+
+These carry `needs engineer review: yes` in `docs/decisions_taken.md` or `needs_engineer_review: true` in
+`config/`; each appears in section (f) of the QA report:
+
+- soft storey per NBC 105:2025 cl. 5.4.1.2 (storey above only, 70 % / average of three above, 80 %);
+- mass irregularity: difference measured against the smaller of the two storey masses (cl. 5.4.1.5 is silent);
+- re-entrant corner (15 %), diaphragm opening and stiffness (50 %) limits taken from the sample's text;
+- beam minimum steel 0.26 % (no clause in the sample);
+- building separation (cl. 5.5.2): the SRSS form is taken from the structure of the clause because the equation
+  is illegible in the source text;
+- kd (cl. 6.5) is off by default; switching it on scales ESM deflections only;
+- irregularities that need drawings (in-plane discontinuity, re-entrant corner, out-of-plane offset, diaphragm
+  discontinuity) are the engineer's declarations in the workbook.
+
+## The sample project
+
+`Chatra Bahadur Ramtel` is a hypothetical project used as format reference and test data. Its model has an
+**extreme torsional irregularity** (delta_max/delta_min = 2.58 > 2.5 in X at Story2), which NBC 105:2025
+cl. 5.4.2.2 does not permit; the QA report is red for it. The sample's printed numbers are informational; the
+values computed from its ETABS data are authoritative.

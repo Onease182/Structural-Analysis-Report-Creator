@@ -1428,7 +1428,7 @@ class ContextBuilder:
             source = str(entry.get("source", ""))
             if entry.get("type") == "image":
                 self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
-                self.key_reasons[key] = ("user-supplied image not given (workbook Figures sheet); "
+                self.key_reasons[key] = ("image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); "
                                          "TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16")
                 continue
             if key in self._excel_missing:

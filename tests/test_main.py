@@ -252,3 +252,32 @@ def test_inputs_step_runs_before_the_config_is_filled(project_name, capsys):
     assert "workbook cells need a value" in out and "cases.uls.X" not in out
     assert main.main(["context", "--project", project_name]) == 2
     assert "cases.uls.X" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------------------------- T13 version stamp, docs
+def test_template_carries_the_version_stamp_into_the_report(tmp_path):
+    from docx import Document
+    from tools import make_template as mt
+    tpl = Document(str(br.TEMPLATE)).core_properties
+    assert tpl.version == mt.TEMPLATE_VERSION and mt.TEMPLATE_VERSION in tpl.comments
+    res = br.build("sample", out_root=tmp_path, use_word=False)
+    assert br.template_version(res.docx) == mt.TEMPLATE_VERSION
+    assert f"version {mt.TEMPLATE_VERSION}" in res.log.read_text(encoding="utf-8")
+    # the changelog lists the current template version
+    assert f"| {mt.TEMPLATE_VERSION} |" in (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
+
+
+def test_documentation_links_and_commands_exist():
+    import re
+    docs = ["README.md", "docs/USER_GUIDE.md", "docs/DEVELOPER_GUIDE.md", "docs/KNOWN_LIMITATIONS.md",
+            "docs/CHANGELOG.md"]
+    for name in docs:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(([^)#]+)\)", text):
+            assert (ROOT / name).parent.joinpath(link).exists(), (name, link)
+        for path in re.findall(r"`((?:tools|src|config|tests)/[\w./-]+\.(?:py|yaml))`", text):
+            assert (ROOT / path).exists(), (name, path)
+    # every main.py subcommand the guides use exists
+    guide = (ROOT / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
+    for cmd in set(re.findall(r"python main\.py ([a-z-]+)", guide)):
+        assert cmd in ("init-project",) + main.STEPS + ("all",), cmd

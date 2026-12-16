@@ -490,6 +490,12 @@ def load_build(name: str, out_root: Path = BUILD) -> BuildResult:
     return result
 
 
+def template_version(docx: Path = TEMPLATE) -> str:
+    """Version stamp of a template or report (docx core property `version`, set by tools/make_template.py)."""
+    from docx import Document
+    return Document(str(docx)).core_properties.version or "not stamped"
+
+
 def write_log(result: BuildResult, builder: ContextBuilder, ctx: dict[str, Any], status: dict[str, list[str]],
               paths: ProjectPaths, strict: bool) -> None:
     rel = lambda p: str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)  # noqa: E731
@@ -503,7 +509,8 @@ def write_log(result: BuildResult, builder: ContextBuilder, ctx: dict[str, Any],
              f"- Mode: {'strict' if strict else 'lenient'}",
              f"- Inputs: {rel(paths.tables)}, {rel(paths.sls_tables)}, {rel(paths.e2k)}, {rel(paths.workbook)}",
              f"- ETABS version (.e2k): {ctx.get('analysis', {}).get('etabs_version', 'UNRESOLVED')}",
-             f"- Template: {rel(TEMPLATE)} sha256 {sha}, last commit {_git('log', '-1', '--format=%h', '--', rel(TEMPLATE))}",
+             f"- Template: {rel(TEMPLATE)} version {template_version()}, sha256 {sha}, last commit "
+             f"{_git('log', '-1', '--format=%h', '--', rel(TEMPLATE))}",
              f"- Word version: {info.get('word_version', 'not run')}",
              f"- Intermediate DOCX: {rel(result.docx)}",
              f"- PDF (deliverable): {rel(result.pdf) if result.pdf else 'not produced'}",
