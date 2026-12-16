@@ -196,6 +196,8 @@ python -m pytest -q                          # full suite
 python -m src.context_builder --tables tables --sls-tables sls_tables --e2k "tables/Chatra Bahadur Ramel_ULS.e2k" --input inputs/Project_Input.xlsx --output <dir>
 python tools/make_template.py                # rebuild templates/master_template.docx from the sample
 python tools/roundtrip.py                    # format round-trip
+python tools/roundtrip.py --structural       # T10 structural round-trip (docs/roundtrip_structure.md)
+python tools/roundtrip.py --format-pdf       # T10 sample vs generated PDF through Word (docs/format_comparison.md)
 python tools/check_contract.py               # template/context contract
 python -m src.build_report --project sample [--strict]   # context -> DOCX -> Word fields -> PDF in build/sample/
 ```

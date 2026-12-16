@@ -2866,8 +2866,8 @@ items:
   sentence_template: As per the clause {{ codes.clauses.torsional_irregularity }}
     of {{ codes.edition }}, torsion irregularity is considered to exist when the maximum
     horizontal displacement of any floor in the direction of the lateral force, applied
-    at the centre of mass, at one end of the storey is more than {{ codes.limits.torsional_disp_ratio
-    }} times its minimum horizontal displacement at the far end of the same storey
+    at the centre of mass, at one end of the story is more than {{ codes.limits.torsional_disp_ratio
+    }} times its minimum horizontal displacement at the far end of the same story
     in that direction.
   inventory_item_indices:
   - 623
@@ -2939,7 +2939,7 @@ items:
     before use.
   inventory_item_index: 633
   example: '70'
-  sentence_template: As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition
+  sentence_template: As per the clause {{ codes.clauses.soft_storey
     }}, a soft story is the one whose stiffness of the lateral force resisting system
     is less than {{ codes.limits.soft_storey_adj_pct }}% of the lateral force resisting
     system stiffness in an adjacent story above or below, or less than {{ codes.limits.soft_storey_avg_pct
@@ -2959,7 +2959,7 @@ items:
     before use.
   inventory_item_index: 633
   example: '80'
-  sentence_template: As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition
+  sentence_template: As per the clause {{ codes.clauses.soft_storey
     }}, a soft story is the one whose stiffness of the lateral force resisting system
     is less than {{ codes.limits.soft_storey_adj_pct }}% of the lateral force resisting
     system stiffness in an adjacent story above or below, or less than {{ codes.limits.soft_storey_avg_pct
@@ -3036,7 +3036,7 @@ items:
   inventory_item_index: 647
   example: '50'
   sentence_template: If there is a difference of more than {{ codes.limits.mass_irregularity_diff_pct
-    }}% between the effective masses of two consecutive storeys, then there will be
+    }}% between the effective masses of two consecutive storys, then there will be
     the existence of mass irregularity in the structural system of the building as
     per the clause {{ codes.clauses.mass_irregularity }} of {{ codes.edition }}. However,
     for such checks, light roofs, penthouse and mezzanine floors are not to be considered.

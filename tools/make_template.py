@@ -329,14 +329,12 @@ def scrub_sample_literals(doc) -> None:
     }
     elements = [doc.element]
     for section in doc.sections:
-        elements.extend([
-            section.header._element,
-            section.first_page_header._element,
-            section.even_page_header._element,
-            section.footer._element,
-            section.first_page_footer._element,
-            section.even_page_footer._element,
-        ])
+        # Only parts the sample has: reading ._element of a linked part makes python-docx create an empty
+        # header/footer, which changes the section's headers (TASKS T10 structural round-trip).
+        for part in (section.header, section.first_page_header, section.even_page_header,
+                     section.footer, section.first_page_footer, section.even_page_footer):
+            if not part.is_linked_to_previous:
+                elements.append(part._element)
     seen: set[int] = set()
     for element in elements:
         if id(element) in seen:
@@ -383,9 +381,45 @@ def merge_same_format_runs(p_element) -> None:
             merged.append((run, rpr_key))
 
 
+def _field_head(p_element):
+    """(children up to and including the last field end, their text) for a paragraph with a field
+    (caption SEQ numbers, PAGE, REF ...), or None. Text after the field can be rewritten; the field itself
+    must not be (TASKS T10: captions keep their auto-numbering)."""
+    children = [c for c in p_element if c.tag in (f"{{{W_NS}}}r", f"{{{W_NS}}}fldSimple", f"{{{W_NS}}}hyperlink")]
+    last = None
+    for i, c in enumerate(children):
+        if c.tag == f"{{{W_NS}}}fldSimple" or any(
+                f.get(f"{{{W_NS}}}fldCharType") == "end" for f in c.iter(f"{{{W_NS}}}fldChar")):
+            last = i
+    if last is None:
+        return None
+    head = children[:last + 1]
+    return head, "".join(t.text or "" for c in head for t in c.iter(f"{{{W_NS}}}t"))
+
+
 def replace_paragraph_text_with_placeholder(p_element, placeholder: str) -> None:
     """Replace all text in a paragraph with a single placeholder string,
-    keeping the first run's formatting."""
+    keeping the first run's formatting. In a paragraph with a field, the runs up to the last field end are
+    kept and only the text after it is replaced; a new text that changes the field part is an error."""
+    field = _field_head(p_element)
+    if field is not None:
+        head, head_text = field
+        if not placeholder.startswith(head_text):
+            raise RuntimeError(f"rewrite would destroy a field: paragraph starts {head_text!r}, new text "
+                               f"{placeholder[:60]!r}")
+        tail = [c for c in p_element if c.tag == f"{{{W_NS}}}r" and c not in head]
+        style_src = tail[0] if tail else head[-1]
+        new_r = etree.Element(f"{{{W_NS}}}r")
+        rpr = style_src.find(f"{{{W_NS}}}rPr") if style_src.tag == f"{{{W_NS}}}r" else None
+        if rpr is not None:
+            new_r.append(copy.deepcopy(rpr))
+        t = etree.SubElement(new_r, f"{{{W_NS}}}t")
+        t.text = placeholder[len(head_text):]
+        t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        for r in tail:
+            p_element.remove(r)
+        head[-1].addnext(new_r)
+        return
     runs = list(p_element.findall(f"{{{W_NS}}}r"))
     if not runs:
         # Create a new run
@@ -604,6 +638,8 @@ T4_TEXT_RULES: list[tuple[str, str | None, str]] = [
     ("the building is said to have out of plane irregularity", "clause 5.5.2.4 of NBC 105:2020",
      "clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}"),
     # 4c soft storey: NBC 105:2025 cl. 5.4.1.2 compares with the storey above only
+    ("a soft story is the one whose stiffness", "{{ codes.clauses.soft_storey }},",
+     "{{ codes.clauses.soft_storey }} of {{ codes.edition }},"),
     ("a soft story is the one whose stiffness", "in an adjacent story above or below,", "in the story above,"),
     ("a soft story is the one whose stiffness", "of the three storys above or below.", "of the three storeys above."),
     # 4c conclusions chosen from the computed / declared result
@@ -617,6 +653,53 @@ T4_TEXT_RULES: list[tuple[str, str | None, str]] = [
      "which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, "
      "and Modal Response Spectrum Analysis is not required.", "{{ analysis.esm_applicability_statement }}"),
 ]
+
+
+# Table rewrites (module level so tools/roundtrip.py derives the expected structure from the same rules).
+# Data-driven loop tables: T9, T10, T11, T14
+# Structure: header row(s) + for-row + template-row + endfor-row + footer row(s)
+# Footer rows (Total, Rayleigh result) are restored with placeholders.
+LOOP_TABLE_COLUMNS: dict[int, list[str]] = {
+    9: ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"],
+    10: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
+    11: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
+    14: ["case", "mode", "period", "ux", "uy", "sum_ux", "sum_uy"],
+}
+LOOP_TABLE_HEADER_ROWS: dict[int, int] = {
+    9: 1, 10: 1, 11: 1, 14: 2,
+}
+# Context key path for each loop table (dotted path to the {"rows": [...]} dict)
+LOOP_TABLE_CTX_KEYS: dict[int, str] = {
+    9: "table.seismic.vertical_force_dist",
+    10: "table.modal.rayleigh_x",
+    11: "table.modal.rayleigh_y",
+    14: "table.modal.periods_mass_part",
+}
+# Footer rows: (table_index, row_index_in_original, placeholder_map)
+# placeholder_map: {col_index: registry_key}
+LOOP_TABLE_FOOTERS: dict[int, list[dict]] = {
+    9: [
+        {"row_idx": 5, "cells": {1: "totals.wi_kg", 4: "totals.wi_hik", 5: "totals.fi"}, "label_col": 0, "label": "Total"},
+    ],
+    10: [
+        {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_x", 7: "totals.wi_di2_x"}, "label_col": 0, "label": "Total"},
+        {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
+    ],
+    11: [
+        {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_y", 7: "totals.wi_di2_y"}, "label_col": 0, "label": "Total"},
+        {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
+    ],
+    14: [],  # No footer rows for modal periods table
+}
+
+# Sample tables the template drops, by sample table index, with the paragraph placeholder that replaces each.
+# Owner decision: T15 (slab design, 88x8) becomes the image slot figure.design.slab_sheet (T6 of TASKS skipped).
+REPLACED_TABLES: dict[int, str] = {15: "{{ figure.design.slab_sheet }}"}
+# Paragraphs the template adds that the sample does not have (whole-paragraph placeholders only).
+INSERTED_PARAGRAPHS: dict[str, str] = {
+    "{{ figure.design.slab_sheet }}": "replaces sample table T15 (slab design sheet)",
+    "{{ analysis.torsional_irregularity_result }}": "TASKS T4: torsion conclusion after the torsion figure caption",
+}
 
 
 def apply_t4_engineering_text(body, logger: "ReplacementLogger") -> None:
@@ -1093,8 +1176,9 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
     # --- T15: Replace slab design table with image placeholder ---
     # Per owner decision: T15 (slab design, 88×8) → image placeholder
     # figure.design.slab_sheet (user_supplied).
-    if len(doc.tables) > 15:
-        tbl15 = doc.tables[15]
+    (_t15_idx, _t15_placeholder), = REPLACED_TABLES.items()
+    if len(doc.tables) > _t15_idx:
+        tbl15 = doc.tables[_t15_idx]
         tbl15_element = tbl15._tbl
         # Get the paragraph before the table (caption)
         prev = tbl15_element.getprevious()
@@ -1102,7 +1186,7 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         replacement_p = etree.Element(f"{{{W_NS}}}p")
         replacement_r = etree.SubElement(replacement_p, f"{{{W_NS}}}r")
         replacement_t = etree.SubElement(replacement_r, f"{{{W_NS}}}t")
-        replacement_t.text = "{{ figure.design.slab_sheet }}"
+        replacement_t.text = _t15_placeholder
         replacement_t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
         tbl15_element.addprevious(replacement_p)
         tbl15_element.getparent().remove(tbl15_element)
@@ -1175,42 +1259,6 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                     logger.log("hard-coded clause in table cell", cell_text[:60], new_text[:60])
 
     # --- Process table entries (data-driven tables get row templates) ---
-    # Data-driven loop tables: T9, T10, T11, T14
-    # Structure: header row(s) + for-row + template-row + endfor-row + footer row(s)
-    # Footer rows (Total, Rayleigh result) are restored with placeholders.
-    LOOP_TABLE_COLUMNS: dict[int, list[str]] = {
-        9: ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"],
-        10: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
-        11: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
-        14: ["case", "mode", "period", "ux", "uy", "sum_ux", "sum_uy"],
-    }
-    LOOP_TABLE_HEADER_ROWS: dict[int, int] = {
-        9: 1, 10: 1, 11: 1, 14: 2,
-    }
-    # Context key path for each loop table (dotted path to the {"rows": [...]} dict)
-    LOOP_TABLE_CTX_KEYS: dict[int, str] = {
-        9: "table.seismic.vertical_force_dist",
-        10: "table.modal.rayleigh_x",
-        11: "table.modal.rayleigh_y",
-        14: "table.modal.periods_mass_part",
-    }
-    # Footer rows: (table_index, row_index_in_original, placeholder_map)
-    # placeholder_map: {col_index: registry_key}
-    LOOP_TABLE_FOOTERS: dict[int, list[dict]] = {
-        9: [
-            {"row_idx": 5, "cells": {1: "totals.wi_kg", 4: "totals.wi_hik", 5: "totals.fi"}, "label_col": 0, "label": "Total"},
-        ],
-        10: [
-            {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_x", 7: "totals.wi_di2_x"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
-        ],
-        11: [
-            {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_y", 7: "totals.wi_di2_y"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
-        ],
-        14: [],  # No footer rows for modal periods table
-    }
-
     for tbl_idx, col_names in LOOP_TABLE_COLUMNS.items():
         if tbl_idx >= len(doc.tables):
             continue
