@@ -200,6 +200,7 @@ python tools/roundtrip.py --structural       # T10 structural round-trip (docs/r
 python tools/roundtrip.py --format-pdf       # T10 sample vs generated PDF through Word (docs/format_comparison.md)
 python tools/check_contract.py               # template/context contract
 python -m src.build_report --project sample [--strict]   # context -> DOCX -> Word fields -> PDF in build/sample/
+python qa.py --project sample [--no-word] [--strict]      # QA report build/sample/qa_report.html (T11)
 ```
 
 (The orchestration command `main.py` is created in TASKS T12.)

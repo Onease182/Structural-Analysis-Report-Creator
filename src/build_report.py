@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -249,8 +250,22 @@ def word_update_and_export(docx: Path, pdf: Path) -> dict[str, Any]:
         if proc.returncode != 0 or not info_path.exists():
             raise RuntimeError(f"Word step failed (exit {proc.returncode}):\n{proc.stderr.strip()[-2000:]}")
         info = json.loads(info_path.read_text(encoding="utf-8"))
-    info["word_pids_left"] = sorted(word_pids() - before)
+    info["word_pids_left"] = sorted(_wait_for_exit(before))
     return info
+
+
+WORD_EXIT_WAIT_S = 30
+
+
+def _wait_for_exit(before: set[int]) -> set[int]:
+    """Word processes that appeared during the step and are still running after WORD_EXIT_WAIT_S. Quit() returns
+    before WINWORD.EXE has exited, so an immediate check can see a process that is shutting down (T11 log)."""
+    deadline = time.monotonic() + WORD_EXIT_WAIT_S
+    left = word_pids() - before
+    while left and time.monotonic() < deadline:
+        time.sleep(0.5)
+        left = word_pids() - before
+    return left
 
 
 def _update_and_export(doc: Any, pdf: Path) -> dict[str, Any]:

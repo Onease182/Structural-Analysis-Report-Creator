@@ -171,3 +171,17 @@ def test_strict_cli_refuses_sample_with_unresolved_keys(tmp_path):
 def test_unknown_project_is_a_clear_error():
     with pytest.raises(FileNotFoundError, match="no_such_project"):
         br.project_paths("no_such_project")
+
+
+def test_word_exit_wait_sees_a_slow_quit_as_closed(monkeypatch):
+    """Quit() returns before WINWORD.EXE has exited: a process that ends within the wait is not a leftover."""
+    seen = iter([{1, 77}, {1, 77}, {1}])
+    monkeypatch.setattr(br, "word_pids", lambda: next(seen, {1}))
+    monkeypatch.setattr(br.time, "sleep", lambda s: None)
+    assert br._wait_for_exit({1}) == set()
+
+
+def test_word_exit_wait_reports_a_process_that_stays(monkeypatch):
+    monkeypatch.setattr(br, "word_pids", lambda: {1, 77})
+    monkeypatch.setattr(br, "WORD_EXIT_WAIT_S", 0.01)
+    assert br._wait_for_exit({1}) == {77}
