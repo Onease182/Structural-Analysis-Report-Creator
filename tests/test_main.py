@@ -306,3 +306,15 @@ def test_tracked_file_scan_and_decision_flags(tmp_path):
         encoding="utf-8")
     n, missing, review = ra.decision_flags(tmp_path)
     assert n == 3 and len(missing) == 1 and missing[0].startswith("- 2026-12-16 | T3") and len(review) == 1
+
+
+def test_unresolved_keys_are_matched_to_owner_skipped_tasks():
+    """Reads the real sample build (made by the build test above if missing) and the real PROGRESS.md."""
+    from tools import record_acceptance as ra
+    if not (ROOT / "build" / "sample" / "context" / "unresolved.md").exists():
+        br.build("sample", use_word=False)
+    items = ra.unresolved_owner_items(ROOT, ra.skipped_tasks(ROOT))
+    assert items and all(reason for _, reason, _ in items)
+    assert all(owner for _, _, owner in items), [k for k, _, o in items if not o]
+    # a task that was not skipped does not count as an owner decision
+    assert not any(owner for _, _, owner in ra.unresolved_owner_items(ROOT, ["T99"]))

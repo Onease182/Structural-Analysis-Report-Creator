@@ -124,7 +124,7 @@ def unresolved_owner_items(clone: Path, skipped: list[str]) -> list[tuple[str, s
     ctx = json.loads((clone / "build" / "sample" / "context" / "context.json").read_text(encoding="utf-8"))
     reasons = {}
     for line in (clone / "build" / "sample" / "context" / "unresolved.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"- `([^`]+)`[^:]*: (.*)", line)
+        m = re.match(r"- UNRESOLVED: ([\w.]+): (.*)", line)
         if m:
             reasons[m.group(1)] = m.group(2)
     keys = json.loads(run([sys.executable, "-c",
@@ -200,7 +200,7 @@ def main() -> int:
     failed = re.search(r"(\d+) (failed|error)", tail)
     skip_lines = [l for l in tests.stdout.splitlines() if l.startswith("SKIPPED")]
     bad_skips = [l for l in skip_lines if "etabs" not in l.lower()]
-    contract_line = next((l for l in contract.stdout.splitlines() if l.startswith("References")), "")
+    contract_line = next((l for l in contract.stdout.splitlines() if l.lower().startswith("references")), "")
     counts = {k: sum(c["status"] == k for c in qa.get("checks", [])) for k in ("red", "amber", "green")}
     crit = [
         ("pytest on the fresh clone: 0 failures, only etabs-marked skips",
@@ -214,7 +214,7 @@ def main() -> int:
         ("format comparison generated (docs/format_comparison.md)", fmt.returncode == 0 and fmt_doc,
          fmt.stdout.strip().splitlines()[-1] if fmt.stdout.strip() else ""),
         ("main.py all --project sample produces the PDF and qa_report.html", all(outputs.values()),
-         f"exit {everything.returncode} (QA status decides the exit code); " +
+         f"exit {everything.returncode}; " +
          ", ".join(f"{k}: {'yes' if v else 'NO'}" for k, v in outputs.items())),
         ("no sample-specific hard-coding in project code", not [h for h in hits if not h["expected"]],
          f"{len(hits)} sample literal(s) in code tokens, {sum(1 for h in hits if h['expected'])} expected by design"),
