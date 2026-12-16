@@ -13,7 +13,7 @@ Completion: 6 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T5 Beam deflection IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
 | T6 Slab design IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
 | T7 Images to tables | SKIPPED | | 2026-12-16 | owner: skip; images stay as image slots with `[[MISSING: key]]` markers; figure plan not rebuilt |
-| T8 Report builder (Word, PDF only) | DONE | see git log (`T8:` commit) | 2026-12-16 | sample -> 51-page PDF (Word 16.0), 0 check failures; --strict exit 1 on 12 T5 keys; pytest 240 passed |
+| T8 Report builder (Word, PDF only) | DONE | 6f970a1 | 2026-12-16 | sample -> 51-page PDF (Word 16.0), 0 check failures; --strict exit 1 on 12 T5 keys; pytest 240 passed |
 | T9 ETABS extraction integration | TODO | | | `etabs_extract_tables.py:42` hard-codes case names; no `docs/hardcode_audit.md` |
 | T10 Format round-trip | TODO | | | no `docs/format_comparison.md` |
 | T11 QA report | TODO | | | no `qa_report.html` generator |
