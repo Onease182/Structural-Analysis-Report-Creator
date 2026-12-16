@@ -2460,6 +2460,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:reaction_figures (07_joint_reaction.png)
 - key: figure.foundation.design_main
+  retired: 'TASKS T15: foundation design sheet a is the table table.foundation.pads'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2480,6 +2481,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_b
+  retired: 'TASKS T15: foundation design sheet b is the table table.foundation.bearing'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2500,6 +2502,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_c
+  retired: 'TASKS T15: foundation design sheet c is the table table.foundation.pad_checks'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2520,6 +2523,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_d
+  retired: 'TASKS T15: foundation design sheet d is the table table.foundation.property_line'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -3447,8 +3451,8 @@ items:
   sentence_template: '{{ building.has_staircase }}'
   inventory_item_indices: []
 - key: foundation.type
-  description: Foundation type chosen in Phase 2.5 from column loads, q_a, and the
-    boundary answer.
+  description: Designed footing types (TASKS T15, src/foundation_design.py; property-line
+    columns get the cheaper of a combined and a strap footing).
   type: text
   unit: null
   source: computed
@@ -4043,7 +4047,7 @@ items:
   example: Reinforced Concrete Moment Resisting Frame
   etabs_table_or_e2k_section: Frame Section Assignments + Connectivity
 - key: table.elements.foundation_desc
-  description: Foundation description
+  description: Foundation description (designed footing types)
   type: text
   unit: null
   format:
@@ -4053,14 +4057,17 @@ items:
   condition: null
   inventory_item_index: null
   example: Combined Footing
-  etabs_table_or_e2k_section: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, TASKS T15)
 - key: foundation.soil_bearing
-  description: Soil bearing capacity (kN/m2)
+  description: Soil bearing capacity statement (from workbook foundation.sbc_kn_m2)
   type: text
   unit: null
   format:
     decimals: null
-  source: excel
+  source: computed
+  generator: src/context_builder.py _build_foundation (TASKS T15)
+  etabs_table_or_e2k_section: null
   required: true
   condition: null
   inventory_item_index: null
@@ -5058,6 +5065,7 @@ items:
   inventory_item_index: null
   etabs_table_or_e2k_section: $ MATERIAL PROPERTIES vs config/figure_slots.yaml ld_table
 - key: figure.foundation.footing_schedule
+  retired: 'TASKS T15: the footing schedule is the table table.foundation.schedule'
   description: Combined footing reinforcement schedule image (Design Summary)
   type: image
   unit: null
@@ -5069,3 +5077,128 @@ items:
   inventory_item_index: null
   figure_origin: user_supplied
   generator: null
+- key: table.foundation.pads
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.pads.available %} guard; else the UNRESOLVED reason of table.foundation.pads.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.pads.footing
+    header: Footing
+  - key: table.foundation.pads.column
+    header: Column (mm)
+  - key: table.foundation.pads.size
+    header: L x B (m)
+  - key: table.foundation.pads.depth
+    header: Depth D (mm)
+  - key: table.foundation.pads.bars_x
+    header: Bottom bars along X
+  - key: table.foundation.pads.bars_y
+    header: Bottom bars along Y
+- key: table.foundation.bearing
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.bearing.available %} guard; else the UNRESOLVED reason of table.foundation.bearing.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.bearing.footing
+    header: Footing
+  - key: table.foundation.bearing.q_gravity
+    header: q max DL+LL (kN/m²)
+  - key: table.foundation.bearing.q_allow_gravity
+    header: Allowable (kN/m²)
+  - key: table.foundation.bearing.q_eq
+    header: q max with EL (kN/m²)
+  - key: table.foundation.bearing.q_allow_eq
+    header: Allowable with EL (kN/m²)
+  - key: table.foundation.bearing.q_min
+    header: q min (kN/m²)
+  - key: table.foundation.bearing.combo
+    header: Governing combination
+- key: table.foundation.pad_checks
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.pad_checks.available %} guard; else the UNRESOLVED reason of table.foundation.pad_checks.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.pad_checks.footing
+    header: Footing
+  - key: table.foundation.pad_checks.mu
+    header: Mu max (kN m)
+  - key: table.foundation.pad_checks.one_way
+    header: One-way shear τv / τc (MPa)
+  - key: table.foundation.pad_checks.punching
+    header: Punching τv / τc (MPa)
+  - key: table.foundation.pad_checks.ld
+    header: Ld required / available (mm)
+  - key: table.foundation.pad_checks.result
+    header: Result
+- key: table.foundation.property_line
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.property_line.available %} guard; else the UNRESOLVED reason of table.foundation.property_line.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.property_line.column
+    header: Column
+  - key: table.foundation.property_line.option
+    header: Option
+  - key: table.foundation.property_line.size
+    header: Footing L x B x D (m)
+  - key: table.foundation.property_line.bars
+    header: Reinforcement
+  - key: table.foundation.property_line.concrete
+    header: Concrete (m³)
+  - key: table.foundation.property_line.steel
+    header: Steel (kg)
+  - key: table.foundation.property_line.choice
+    header: Proposed
+- key: table.foundation.schedule
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.schedule.available %} guard; else the UNRESOLVED reason of table.foundation.schedule.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.schedule.footing
+    header: Footing
+  - key: table.foundation.schedule.type
+    header: Type
+  - key: table.foundation.schedule.size
+    header: L x B x D (m)
+  - key: table.foundation.schedule.bars
+    header: Reinforcement

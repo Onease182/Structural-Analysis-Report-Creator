@@ -46,6 +46,7 @@ SECTIONS = {
     "e": "ETABS version",
     "f": "Items needing engineer review",
     "g": "DEFERRED items",
+    "h": "Footing design (TASKS T15, recomputed from 37_Joint_Reactions_Cases)",
 }
 
 
@@ -410,6 +411,66 @@ def etabs_version(res: QAResult, paths: br.ProjectPaths) -> None:
 
 
 # --------------------------------------------------------------------------------- (f) review, (g) deferred
+# --------------------------------------------------------------------------------- (h) footings
+def footings(res: QAResult, ctx: dict[str, Any], paths: br.ProjectPaths) -> None:
+    """Service pressure under DL + LL recomputed from the per-case reactions with pandas (independent of
+    src/foundation_design.py) for every printed pad, plus the design-check results the report prints."""
+    tab = ctx.get("table", {}).get("foundation", {})
+    pads = tab.get("pads", {})
+    if not pads.get("available"):
+        res.add("h", "Footing design", "amber", str(pads.get("rows")), "", "context table.foundation.pads",
+                "UNRESOLVED: see docs/unresolved.md")
+        return
+    fcfg = _yaml("foundation_design.yaml")
+    sw = float(fcfg["loads"]["self_weight_factor"]["value"])
+    t = paths.tables
+    pat = _csv(t, "24_Load_Patterns.csv")
+    cases = _csv(t, "25_Load_Cases.csv")
+    react = _csv(t, "37_Joint_Reactions_Cases.csv")
+    types = set(fcfg["loads"]["dead_types"]) | set(fcfg["loads"]["live_types"])
+    gravity_pat = set(pat.loc[pat["Type"].isin(types), "Name"].astype(str))
+    loads = cases[cases["LoadType"] == "Load"]
+    gravity_cases = [c for c, g in loads.groupby("Name") if set(g["LoadName"].astype(str)) <= gravity_pat]
+    sub = react[react["OutputCase"].isin(gravity_cases)].groupby(react["Label"].astype(str))[["FZ", "MX", "MY"]].sum()
+    sbc = float(ctx["foundation"]["sbc_kn_m2"])
+    bearing = {r["footing"]: r for r in tab["bearing"]["rows"]}
+    worst, mism = 0.0, []
+    for row in pads["rows"]:
+        label = row["footing"].removeprefix("F-")
+        lx, ly = (float(v) for v in row["size"].split(" x "))
+        P, mx, my = float(sub.loc[label, "FZ"]), float(sub.loc[label, "MX"]), float(sub.loc[label, "MY"])
+        q = sw * P / (lx * ly) * (1 + 6 * abs(my) / P / lx + 6 * abs(mx) / P / ly)
+        worst = max(worst, q / sbc)
+        if not _same(q, _num(bearing[row["footing"]]["q_gravity"]), 1):
+            mism.append(f"{row['footing']}: recomputed {q:.1f}, printed {bearing[row['footing']]['q_gravity']}")
+    res.add("h", "Soil pressure DL + LL (recomputed)", "green" if worst <= 1 + 1e-9 and not mism else "red",
+            f"max {worst * sbc:.1f} kN/m2 over {len(pads['rows'])} pads" + (f"; mismatch {mism}" if mism else ""),
+            f"<= SBC {sbc:g} kN/m2", "37_Joint_Reactions_Cases.csv, 24/25, config/foundation_design.yaml")
+    eq = [r for r in tab["bearing"]["rows"] if r["q_eq"] != "-"]
+    over = [r["footing"] for r in eq if _num(r["q_eq"]) > _num(r["q_allow_eq"])]
+    res.add("h", "Soil pressure with EL (report)", "green" if not over else "red",
+            f"max {max((_num(r['q_eq']) for r in eq), default=0):.1f} kN/m2", "allowable increased per IS 1893 Table 1",
+            "table.foundation.bearing", ", ".join(over))
+    neg = [r["footing"] for r in tab["bearing"]["rows"] if _num(r["q_min"]) < 0]
+    res.add("h", "No tension under footings (report)", "green" if not neg else "red",
+            f"min {min(_num(r['q_min']) for r in tab['bearing']['rows']):.1f} kN/m2", ">= 0", "table.foundation.bearing",
+            ", ".join(neg))
+    bad = [r["footing"] for r in tab["pad_checks"]["rows"] if r["result"] != "OK"]
+    res.add("h", "Pad flexure / shear / anchorage (report)", "green" if not bad else "red",
+            f"{len(tab['pad_checks']['rows']) - len(bad)} of {len(tab['pad_checks']['rows'])} OK", "IS 456",
+            "table.foundation.pad_checks", ", ".join(bad))
+    summ = ctx["foundation"].get("design_summary", {})
+    if isinstance(summ, dict):
+        res.add("h", "Overlapping isolated footings", "green" if not summ.get("overlaps") else "amber",
+                str(summ.get("overlaps", 0)), "0", "src/foundation_design.py overlaps", "see docs/conflicts.md")
+        chk = summ.get("superposition_check")
+        if chk:
+            res.add("h", "Case superposition vs 11_Joint_Reactions", "green", f"max difference {chk['max_difference']:.4f}",
+                    f"{chk['rows_checked']} rows", "11_Joint_Reactions.csv")
+    if ctx["foundation"].get("type") == "UNRESOLVED":
+        res.add("h", "Type of foundation", "amber", "UNRESOLVED", "", "foundation.type", "see docs/unresolved.md")
+
+
 def review_items(res: QAResult) -> None:
     n = 0
     for line in DECISIONS.read_text(encoding="utf-8").splitlines():
@@ -418,7 +479,7 @@ def review_items(res: QAResult) -> None:
             n += 1
             res.add("f", f"Decision {cells[0].lstrip('- ').strip()} {cells[1]}", "amber", cells[2][:300], "",
                     "docs/decisions_taken.md")
-    for file in ("code_limits.yaml", "nbc105_drift.yaml"):
+    for file in ("code_limits.yaml", "nbc105_drift.yaml", "foundation_design.yaml"):
         text = yaml.safe_load((CONFIG / file).read_text(encoding="utf-8"))
         for path, node in _walk_review(text):
             n += 1
@@ -497,6 +558,7 @@ def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing
     integrity(res, build, use_word)
     contract(res, ctx, build.docx, context_json)
     engineering(res, ctx, paths, cfg)
+    footings(res, ctx, paths)
     model_consistency(res, paths)
     etabs_version(res, paths)
     review_items(res)

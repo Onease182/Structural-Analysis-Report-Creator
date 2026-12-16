@@ -48,8 +48,9 @@ PENDING_TASKS = (
     ("table.design.slab_design_output", "TASKS T6 (slab design per IS 456:2000), skipped by the owner on 2026-12-15"),
     ("table.seismic.design_parameters", "an owner decision: the column schema of sample Table 12 needs owner review "
                                         "(registry condition); the template prints Table 12 through the individual seismic.* keys"),
-    ("analysis.foundation_reaction_combination", "an owner decision: foundation-reaction caption, foundation work is halted "
-                                                 "(D18); Figure 17 is the reaction table table.t7.support_reactions (TASKS T7)"),
+    ("analysis.foundation_reaction_combination", "an owner decision: the sample's foundation-reaction caption is replaced by "
+                                                 "the reaction table table.t7.support_reactions, one group per extracted "
+                                                 "combination (owner decision T7)"),
     ("figure.", "user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml)"),
 )
 PENDING_DEFAULT = "TASKS T4 (engineering rules and remaining computable keys, 4h)"
@@ -188,7 +189,7 @@ class ContextBuilder:
             self._unresolved(f"{key}: source {source} supplied no value")
             return
         if key in self.deferred:
-            self.deferred_ignored.append(f"{key}: value from {source} ignored, foundation work is halted (D18)")
+            self.deferred_ignored.append(f"{key}: value from {source} ignored, this foundation item stays halted (D8/D18)")
             return
         if self._raw_get(key) == UNRESOLVED_VALUE:
             self.key_reasons.pop(key, None)
@@ -845,6 +846,7 @@ class ContextBuilder:
         self._compute_building_separation()
         self._build_table_contexts()
         self._build_t7_tables()
+        self._build_foundation()
         self._set("qa.blocking_issues", list(self.qa_blocking) or ["none"], "computed: src/context_builder.py",
                   "blocking findings", "extreme torsional irregularity and other not-permitted configurations")
 
@@ -1534,6 +1536,111 @@ class ContextBuilder:
                       **{name: [fmt(r, cols) for r in g[name]] for name, cols in group_cols.items()}} for g in rows]
         self._set(f"{key}.available", True, source, "data present", cfg.get("source", ""))
         self._set(f"{key}.{field_name}", value, source, field_name, cfg.get("source", ""))
+
+    # ------------------------------------------------------------------ T15: footing design
+    FOUNDATION_TABLES = ("table.foundation.pads", "table.foundation.bearing", "table.foundation.pad_checks",
+                         "table.foundation.property_line", "table.foundation.schedule")
+
+    def _build_foundation(self) -> None:
+        """Footings per IS 456 with the owner's workbook method (TASKS T15, src/foundation_design.py)."""
+        import src.foundation_design as fd
+        src = "computed: src/foundation_design.py + config/foundation_design.yaml (TASKS T15)"
+        sbc = self._get("foundation.sbc_kn_m2")
+        if sbc is not None and sbc != UNRESOLVED_VALUE:
+            self._set("foundation.soil_bearing", f"Soil Bearing Capacity is taken as {float(sbc):g} kN/m2",
+                      "computed: workbook foundation.sbc_kn_m2", "foundation.sbc_kn_m2", "sample wording of Table 3")
+        else:
+            self._unresolve_key("foundation.soil_bearing", "foundation.sbc_kn_m2 (safe bearing capacity) is empty")
+        try:
+            res = self._design_foundation(fd)
+        except fd.Unresolved as exc:
+            reason = f"footing design (TASKS T15): {exc}"
+            for key in ("foundation.type", "table.elements.foundation_desc"):
+                self._unresolve_key(key, reason)
+            for key in self.FOUNDATION_TABLES:
+                self._t7_put_table(key, None, src, reason)
+            self._unresolved(reason)
+            return
+        self.foundation_result = res
+        for u in res["unresolved"]:
+            self._unresolved(f"footing design: {u['element']}: {u['reason']}")
+        for o in res["overlaps"]:
+            self.conflicts.append(f"WARNING: isolated footings {o['a']} and {o['b']} overlap by {o['overlap_x']:.2f} x "
+                                  f"{o['overlap_y']:.2f} m: combine them (engineer, TASKS T15)")
+        rows = fd.report_rows(res)
+        for key in self.FOUNDATION_TABLES:
+            self._t7_put_table(key, rows[key], src, "no footing designed")
+        text, why = fd.foundation_type(res)
+        for key in ("foundation.type", "table.elements.foundation_desc"):
+            if text is None:
+                self._unresolve_key(key, why)
+            else:
+                self._set(key, text, src, "designed footings", why)
+        self._set("foundation.design_summary", {"footings": len(res["isolated"]), "property_line": len(res["property_line"]),
+                                                "overlaps": len(res["overlaps"]), "unresolved": len(res["unresolved"]),
+                                                "ld_failures": [r["label"] for r in res["isolated"] if not r["ld_ok"]],
+                                                "superposition_check": res.get("superposition_check")},
+                  src, "result", "QA input")
+
+    def _design_foundation(self, fd: Any) -> dict[str, Any]:
+        tables = getattr(self, "_tables_dir", None)
+        if tables is None:
+            raise fd.Unresolved("ETABS tables directory missing")
+        cfg = fd.load_config()
+        inputs = getattr(self, "_excel_inputs", {}) or {}
+        f_in = inputs.get("foundation") or {}
+        for need in ("sbc_kn_m2", "clear_cover_mm", "bar_diameters_mm"):
+            if f_in.get(need) in (None, ""):
+                raise fd.Unresolved(f"workbook foundation.{need} is empty")
+        try:
+            bars = [float(b) for b in str(f_in["bar_diameters_mm"]).replace(";", ",").split(",") if b.strip()]
+        except ValueError:
+            raise fd.Unresolved(f"workbook foundation.bar_diameters_mm {f_in['bar_diameters_mm']!r} is not a list of numbers") from None
+        rows = f_in.get("property_line_columns") or []
+        pl = [{"label": str(r.get("Base joint label", "")).removesuffix(".0"), "side": r.get("Property line side"),
+               "edge_to_face_mm": r.get("Footing edge to column outer face (mm)")} for r in rows]
+        if any(v is None or v == "" for r in pl for v in r.values()):
+            raise fd.Unresolved("Property Line sheet: a row has an empty cell")
+        inc = f_in.get("sbc_increase_eq_pct")
+        site = fd.SiteInputs(float(f_in["sbc_kn_m2"]), None if inc in (None, "") else float(inc),
+                             float(f_in["clear_cover_mm"]), bars,
+                             None if f_in.get("concrete_rate_per_m3") in (None, "") else float(f_in["concrete_rate_per_m3"]),
+                             None if f_in.get("steel_rate_per_kg") in (None, "") else float(f_in["steel_rate_per_kg"]), pl)
+        load = fd.LoadModel.from_tables(fd._csv(tables, "24_Load_Patterns"), fd._csv(tables, "25_Load_Cases"),
+                                        fd._csv(tables, "26_Load_Combinations"), cfg)
+        react = fd.Reactions(fd._csv(tables, "37_Joint_Reactions_Cases"))
+        check = None
+        if (tables / "11_Joint_Reactions.csv").exists():
+            check = fd.crosscheck(load, react, fd._csv(tables, "11_Joint_Reactions"),
+                                  float(fd._v(cfg["loads"]["superposition_tolerance"])))
+        cols = fd.base_columns(tables)
+        if not cols:
+            raise fd.Unresolved("no column stands on a restrained Base joint (20_Joint_Restraints)")
+        fck, fy = self._footing_materials(cols, fd)
+        res = fd.design_project(cols, load, react, fd.Materials(fck, fy, cfg), site, cfg)
+        res["superposition_check"] = check
+        return res
+
+    def _footing_materials(self, cols: dict[str, Any], fd: Any) -> tuple[float, float]:
+        """fck and fy of the base columns (.e2k section material and longitudinal rebar material)."""
+        e2k = self._e2k_data or {}
+        units = re.search(r'^\s*UNITS\s+"(\w+)"\s+"(\w+)"', self._e2k_text or "", re.M)
+        if not e2k or not units:
+            raise fd.Unresolved("ULS .e2k (materials) missing")
+        mpa = self.E2K_FORCE_TO_N[units.group(1).upper()] / self.E2K_LENGTH_TO_MM[units.group(2).upper()] ** 2
+        mats = {m["Material"]: m for m in e2k.get("materials", [])}
+        frame = {f["Section"]: f for f in e2k.get("frame_sections", [])}
+        conc = {f["Section"]: f for f in e2k.get("concrete_sections", [])}
+        fck, fy = set(), set()
+        for c in cols.values():
+            if c.section not in frame or c.section not in conc:
+                raise fd.Unresolved(f"column section {c.section!r}: no FRAMESECTION / concrete data in the .e2k")
+            fck.add(round(float(mats[frame[c.section]["Material"]]["FC"]) * mpa, 3))
+            fy.add(round(float(mats[conc[c.section]["LONGBARMATERIAL"]]["FY"]) * mpa, 3))
+        if len(fck) != 1 or len(fy) != 1:
+            raise fd.Unresolved(f"base columns use several materials (fck {sorted(fck)}, fy {sorted(fy)}): one footing "
+                                "grade per project is supported")
+        return fck.pop(), fy.pop()
 
     def _t7_csv(self, name: str) -> list[dict[str, Any]]:
         return self._csv_rows.get(name, [])

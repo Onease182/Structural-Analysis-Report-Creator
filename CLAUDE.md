@@ -92,13 +92,15 @@ When any command, test, contract check, round-trip, build or script fails:
   `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported` (non-zero exit, no report).
 - **Equivalent static method only.** The models have no response-spectrum case. The ESM-vs-modal scale
   factor is "not applicable"; any scale-factor text becomes conditional and is omitted.
-- **Foundation work is halted (decision D18).** No foundation design or foundation checks for now: no footing/raft/pile
-  design, no bearing-capacity or soil-pressure check, no foundation support-condition wording, no `foundation.*`
-  workbook inputs, no `config/foundation_rules.yaml`, no SAFE export. Do not delete or extend foundation code that
-  already exists; just do not call it from the new builder. Template placeholders and paragraphs that depend on it
-  become `DEFERRED` (TASKS T1): the report shows a visible `[[DEFERRED: foundation]]` marker, `docs/deferred.md` is
-  generated, and the contract test accepts only foundation keys as deferred. The **seismic site soil class** of
-  NBC 105 (Table 4-2, needed for Tc and Ch) is not foundation work and stays in scope.
+- **Foundation design: halt lifted for TASKS T15 (decision D18, 2026-12-16).** In scope: isolated pad footings,
+  combined footings and eccentric (strap-beam) footings designed per IS 456:2000 with the method of the owner's
+  footing workbook (`Chatra (All Complete Excell ).xlsx`, sheets "Isolated Footing (3)", "Com1", "Eccentric footing")
+  corrected to IS 456 where they differ; bearing check on service reactions with the Indian working-stress practice
+  (seismic combinations against the increased allowable pressure of IS 1893 (Part 1):2016, increase entered by the
+  engineer); `foundation.*` workbook inputs; values and formulas in `config/foundation_design.yaml` with clauses.
+  Still halted: raft and pile design, SAFE export, the foundation support-condition wording rule (D8). Keys that
+  stay halted remain `DEFERRED` (`config/deferred.yaml`, `[[DEFERRED: foundation]]` in the report). The **seismic
+  site soil class** of NBC 105 (Table 4-2, needed for Tc and Ch) is not foundation work and stays in scope.
 - Do not rely on memory for NBC 105:2025 or IS 456 numbers that are not in `config/` or the sample's fixed
   text. If you must use one, put it in `config/` with the clause and mark "needs engineer review".
 - ULS and SLS models: the **ULS model is the reference** for geometry, sections, materials, loads, mass
@@ -161,7 +163,7 @@ When any command, test, contract check, round-trip, build or script fails:
 | D5 | Scope is limited to T < Tc (see scope guard). |
 | D6 | Equivalent static only; scale factor not applicable. |
 | D7 | Irregularities: compute soft storey / mass / torsion from ETABS data; thresholds must be the ones stated in the sample report's fixed text or in `config/` with a clause. In-plane discontinuity, re-entrant corner and out-of-plane offset are engineer declarations in the workbook. Never emit a default "none observed". |
-| D8 | HALTED: foundation support wording and rules are out of scope for now (see D18). |
+| D8 | HALTED: foundation support-condition wording and rules are out of scope for now (D18 lifted only for T15 footing design). |
 | D9 | Beam deflection check implemented per IS 456:2000 Cl. 23.2 (see TASKS T5); flagged for engineer review. |
 | D10 | Provided steel: keep the bar-selection ladder in `generate_sls_drift_report.py` and report what it gives. |
 | D11 | Torsion wording: irregular when ratio > 1.5 (NBC 105:2025 cl. 5.4.2.1), extreme when > 2.5 (cl. 5.4.2.2): extreme torsional irregularity is not permitted, the configuration must be revised. Single source of the limits: `config/nbc105_drift.yaml` (the earlier value 1.8 was wrong). Fix any script, config or template text that says otherwise. |
@@ -171,8 +173,9 @@ When any command, test, contract check, round-trip, build or script fails:
 | D15 | Done criteria are in `docs/TASKS.md` (T14). |
 | D16 | `nbc105_drift.py`, `config/nbc105_drift.yaml`, `inputs/building_separation.example.yaml` and `docs/drift_separation_verification.md` are owner-approved work (clauses 5.5.1-5.5.3, 5.4.2, 5.6, 6.5). Keep and integrate them (TASKS T4g); do not rewrite them from memory. Their `needs_engineer_review` flags (building separation, clause 5.5.2) carry through to the report and the QA. |
 | D17 | The sample fixtures (`tables/`, `sls_tables/`, the ULS/SLS `.e2k` files) are required test data. If they are missing from the working tree, restore them from git history, commit `d8c3cdd` (TASKS T0) before anything else; never regenerate them and never delete them. |
-| D18 | **Foundation design and checks are halted.** No work on footing/raft/pile design, bearing or soil-pressure checks, foundation support wording, `foundation.*` inputs or SAFE (see section 4). Resume only when the owner lifts the halt. |
+| D18 | **Foundation halt lifted for footing design (TASKS T15, owner 2026-12-16):** isolated, combined and strap-beam footings per IS 456 with the owner's workbook method, Indian working-stress bearing practice (IS 1893). Raft, pile, SAFE export and the support-condition wording (D8) stay halted (see section 4). |
 | D19 | **ETABS 19 only.** No ETABS 2022/v20 compatibility work, no v20 `.e2k` handling. |
+| D20 | **Input front end (TASKS T16) is the last task:** one input interface for every user detail (including property-line columns); until then inputs come from the workbook. |
 
 Accepted differences: SLS values may differ from the sample by up to 0.2 % relative (the SLS model is
 regenerated). ULS values are computed from ETABS exports with no tolerance games.

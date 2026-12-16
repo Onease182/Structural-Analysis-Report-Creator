@@ -126,9 +126,37 @@ pt, fs, modification factor, permissible L/d, provided L/d, result.
 - [ ] Ask the owner for approval (gate g). After approval: tag `v0.1.0-rc1`, push branch and tag, open the pull request into `main`.
 - [ ] Final message: commit hash, test counts, contract totals, unresolved keys with reasons, QA summary, list of engineer-review items.
 
+## T15 - Footing design (D18 lifted for footings, owner 2026-12-16)
+Method: the owner's footing workbook (`Chatra (All Complete Excell ).xlsx`: "Isolated Footing (3)", "Com1",
+"Eccentric footing"), corrected to IS 456:2000 where it differs (owner decision): punching perimeter and ks
+(cl. 31.6), Table 19 tau_c by steel percentage, fy from the model, biaxial moments. Every value and formula in
+`config/foundation_design.yaml` with its clause, flagged for engineer review.
+- [x] Extraction: joint reactions per load case (`37_Joint_Reactions_Cases`, ETABS 19 table "Joint Reactions" with only
+  the model's load cases selected); added to the contract like T7's tables; `projects/sample_reextract` re-extracted.
+- [x] Loads: every service and ULS combination rebuilt from `26_Load_Combinations` (Linear Add) and the case reactions;
+  cross-checked with `11_Joint_Reactions` where both exist. Service (bearing): DL + LL (all live cases) at the
+  allowable pressure; seismic working-stress combinations of Indian practice (DL + LL +/- EL, DL +/- EL) at the allowable
+  pressure increased by the engineer's IS 1893 (Part 1):2016 Table 1 percentage. Self-weight: service P x 1.1 (owner's
+  workbook). No tension under a footing (else UNRESOLVED for the engineer).
+- [x] Workbook sheet "Foundation": safe bearing capacity, allowable increase with earthquake (%), clear cover, bar
+  diameters, property-line columns (joint and side); optional unit rates (concrete per m3, steel per kg) for the
+  economic choice.
+- [x] `src/foundation_design.py`: isolated pads (size, depth, flexure, one-way shear, punching, development length);
+  isolated pads that overlap are flagged; a property-line column gets both a combined footing and a strap-beam
+  footing with its nearest interior column, with quantities; the cheaper one (by the unit rates) is proposed,
+  otherwise the choice is UNRESOLVED with both shown.
+- [x] Report: the deferred foundation picture slots become a footing schedule table and a design-check table; Table 3
+  foundation type and the elements-table foundation row filled; deferred list shrinks to the halted items only.
+- [x] QA: every footing check; tests recompute the design independently (pandas + hand formulas), reproduce the
+  workbook's own example numbers where the formulas are the same, and mutation tests.
+
+## T16 - Input front end (last task, owner 2026-12-16)
+One interface for every detail the user must supply (project data, loads, irregularity declarations, foundation
+inputs including property-line columns, images). Scope and technology to be agreed with the owner before starting.
+
 ---
 
 ## Deferred (do not work on these; ask the owner before starting any of them)
-- Foundation design and checks: footing, raft, pile and bearing/soil-pressure design, foundation support wording, `foundation.*` workbook inputs, `config/foundation_rules.yaml`, SAFE export.
+- Raft and pile design, SAFE export, the foundation support-condition wording rule (D8). (Footing design: T15.)
 - ETABS 2022 / v20 compatibility (v20 `.e2k` handling, v20 re-extraction comparison).
 - A second-project test (decision D4).

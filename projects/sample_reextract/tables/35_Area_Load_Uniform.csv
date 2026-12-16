@@ -1,30 +1,30 @@
 Story,Label,UniqueName,LoadPattern,Dir,Load,GUID
-Story2,F1,7,Live,Gravity,2.0,b799ee63-8452-4e1d-a67b-28cdbbb4abb4
-Story2,F2,8,Live,Gravity,2.0,22d910b8-5672-4eaf-bbdb-77a551f7adad
-Story2,F8,10,Live,Gravity,2.0,b116a9f8-d31e-4b43-94d0-d478173f9911
-Story2,F12,9,Live,Gravity,2.0,1a4d7f7c-a93f-47dc-b9a8-a2d4278ee03a
-Story2,F3,12,Live,Gravity,2.0,9bc6a305-2cd4-494b-8091-501acda270ff
-Story1,F8,4,Live,Gravity,2.0,c4a8f249-4f66-4312-86f6-89163fcbfce0
-Story1,F10,5,Live,Gravity,2.0,9369db9a-6d32-40ba-8040-0590035f8f41
-Story1,F4,13,Live,Gravity,2.0,17ff1574-38fe-4faa-8268-e1a1e3c21afe
-Story1,F6,14,Live,Gravity,2.0,2dd3b01c-6d4e-4d7c-9935-df57b3be0eb8
-Story1,F7,1,Live,Gravity,2.0,76313484-ce3e-4e8a-9aa0-5900167a7088
-Story1,F11,15,Live,Gravity,2.0,76c73036-55df-4170-b8df-2a381594567e
-Story1,F15,3,Live,Gravity,2.0,abdf80ce-832b-4da6-9bef-0dc2c131a0ef
-Story1,F5,17,Live,Gravity,2.0,0df83ef2-f408-4b01-aea8-5d8308c6218e
-Story1,F9,2,Live,Gravity,2.0,da9a0c00-7c6c-4182-8823-0d0e624e3427
-Story2,F1,7,Floor Finish,Gravity,0.65,c391687f-394f-4177-b4cf-e3df42df7f7a
-Story2,F2,8,Floor Finish,Gravity,0.65,78b6085f-e96b-42d2-8954-023d3e698429
-Story2,F3,12,Floor Finish,Gravity,0.65,0b0a8e32-8838-4937-aeb4-c380a3ec8396
-Story1,F8,4,Floor Finish,Gravity,0.65,0e064f55-dee4-4d58-ba14-d6c610feb666
-Story1,F10,5,Floor Finish,Gravity,0.65,623fb04c-b981-4859-be02-cc5806342990
-Story1,F4,13,Floor Finish,Gravity,0.65,cafc44ec-eec9-4773-b9f2-6ca7eabdc56d
-Story1,F6,14,Floor Finish,Gravity,0.65,41d3cf0d-f0ee-4758-a8ef-cbb644676656
-Story1,F5,17,Floor Finish,Gravity,0.65,01613de0-4878-4b47-bc91-a005f6a8de8a
-Story3,F14,11,Water Tank,Gravity,1.45,aad2302f-efc7-4eca-ba72-cf456623a6b5
-Story3,F8,6,Roof Live,Gravity,1.5,09a34f5f-ece6-4126-8e6d-8fc808dbf57d
-Story3,F14,11,Roof Live,Gravity,1.5,d8f3a413-0939-4b8b-a4cf-b852bdc2447d
-Story3,F13,16,Roof Live,Gravity,1.5,53fc1de6-988f-4661-9b58-fe73bc455809
-Story2,F1,7,Roof Live,Gravity,1.5,96c18744-8f27-47fb-be4a-e08ca3b4fa60
-Story2,F2,8,Roof Live,Gravity,1.5,8a5da5f7-6e5e-457c-a440-81945fa7876e
-Story2,F3,12,Roof Live,Gravity,1.5,56ea8310-0bbc-4a04-9e74-c52cb746eba0
+Story2,F1,7,Live,Gravity,2.0,e042f4a9-fa0e-4a52-8132-952298f61ab7
+Story2,F2,8,Live,Gravity,2.0,5bd78140-4754-4057-9a26-2de094b56949
+Story2,F8,10,Live,Gravity,2.0,b174b1d8-b6c0-4d2c-9a63-520e9ca9ef0b
+Story2,F12,9,Live,Gravity,2.0,69f10caa-c3f5-446f-b97c-29ebd525da2d
+Story2,F3,12,Live,Gravity,2.0,1f0d1fdd-2dc3-4d36-a4f5-e8b97497ceaa
+Story1,F8,4,Live,Gravity,2.0,345aa334-00c9-4a04-b0f0-861378afdbac
+Story1,F10,5,Live,Gravity,2.0,692e9d57-94da-40d3-9600-5dbbf1922d8d
+Story1,F4,13,Live,Gravity,2.0,d781cb2d-655e-457c-b20a-4d74e5a35af1
+Story1,F6,14,Live,Gravity,2.0,00150e76-6776-463b-b969-9385eb183dd7
+Story1,F7,1,Live,Gravity,2.0,2fb52329-47a9-4a15-a2bf-8790d9916270
+Story1,F11,15,Live,Gravity,2.0,5843897b-54d8-443f-ad26-6eabf2789860
+Story1,F15,3,Live,Gravity,2.0,638920f6-098b-4339-a3a5-a94035126482
+Story1,F5,17,Live,Gravity,2.0,1e69d886-3bd1-48b7-b79a-8a48b9efbe68
+Story1,F9,2,Live,Gravity,2.0,4b621484-d59e-4e4a-b7c7-1eae78e12758
+Story2,F1,7,Floor Finish,Gravity,0.65,c398fa95-958f-49ba-9f20-a4b68c61c95a
+Story2,F2,8,Floor Finish,Gravity,0.65,5a8c8086-b40c-4484-8b8a-3ee939754b6a
+Story2,F3,12,Floor Finish,Gravity,0.65,5576f751-f3c8-4f83-8b4f-652991befdf4
+Story1,F8,4,Floor Finish,Gravity,0.65,89ae71d2-3f5c-455b-b9e2-3e70ac512bcc
+Story1,F10,5,Floor Finish,Gravity,0.65,66400e18-980c-46fd-aa25-380ba01e2eba
+Story1,F4,13,Floor Finish,Gravity,0.65,7664e61f-6d98-4530-82be-752bec1ce738
+Story1,F6,14,Floor Finish,Gravity,0.65,54ace21d-76ab-487e-8eb9-84671ab31ee9
+Story1,F5,17,Floor Finish,Gravity,0.65,dabe067d-b9e2-4313-999a-b491b9b4c551
+Story3,F14,11,Water Tank,Gravity,1.45,178c4096-e448-4858-8567-ef170e767ee5
+Story3,F8,6,Roof Live,Gravity,1.5,6a4c30e8-b16a-4789-95be-0e2ed207a83d
+Story3,F14,11,Roof Live,Gravity,1.5,206b9d58-da79-4968-a222-bb80d70fa2e1
+Story3,F13,16,Roof Live,Gravity,1.5,64c10d69-59d5-4c1e-8009-55e8779bf495
+Story2,F1,7,Roof Live,Gravity,1.5,5b3ae9a9-a97b-49c1-99a3-4003b5c7544e
+Story2,F2,8,Roof Live,Gravity,1.5,b4e38df0-5f22-4df7-8d8d-31cd773f39dc
+Story2,F3,12,Roof Live,Gravity,1.5,e18ac737-b1d8-49ff-ad46-72afba405e91

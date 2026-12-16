@@ -22,8 +22,14 @@ def test_every_excel_registry_entry_is_a_workbook_row_or_an_explained_exclusion(
 
 
 def test_workbook_lists_no_table_code_or_foundation_keys():
-    banned = ("table.", "codes.clauses.", "codes.limits.", "foundation.", "figure.")
+    banned = ("table.", "codes.clauses.", "codes.limits.", "figure.")
     assert [k for k in workbook_keys() if k.startswith(banned)] == []
+    # foundation rows: only the footing-design inputs of TASKS T15 (D18 lifted for footings); the still-halted
+    # support-condition items (D8) never become workbook rows
+    assert {k for k in workbook_keys() if k.startswith("foundation.")} == {
+        "foundation.sbc_kn_m2", "foundation.sbc_increase_eq_pct", "foundation.clear_cover_mm",
+        "foundation.bar_diameters_mm", "foundation.concrete_rate_per_m3", "foundation.steel_rate_per_kg",
+        "foundation.property_line_columns"}
     for key in ("seismic.importance_factor_i", "building.num_basements"):  # derivable
         assert key not in workbook_keys()
 
@@ -39,7 +45,7 @@ def test_workbook_has_required_topic_sheets_and_visual_controls():
         InputWorkbook().generate(path)
         wb = load_workbook(path)
         assert required <= set(wb.sheetnames)
-        assert "Foundation" not in wb.sheetnames
+        assert {"Foundation", "Property Line"} <= set(wb.sheetnames)      # TASKS T15 footing inputs
         assert any(ws.data_validations.dataValidation for ws in wb.worksheets)
         ws = wb["Project & Client"]
         assert ws["C2"].fill.fgColor.rgb in {"00FFFFCC", "FFFFCC"}

@@ -82,6 +82,12 @@ python main.py inputs --project MyHouse
 
 It lists each empty cell by sheet and row.
 
+Footings (TASKS T15) need the sheet "Foundation": safe bearing capacity, the allowable increase with earthquake
+chosen from IS 1893 (Part 1):2016 Table 1, clear cover and bar diameters; the unit rates are optional (without them
+a property-line column shows both the combined and the strap-beam design and the choice stays UNRESOLVED). On the
+sheet "Property Line" list each base joint (ETABS joint label at Base) whose footing cannot cross a property line,
+the side of the line (X-, X+, Y-, Y+) and how far the footing may extend past the column face toward it.
+
 ## 5. Build the report
 
 ```

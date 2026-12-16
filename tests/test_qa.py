@@ -212,7 +212,7 @@ def test_review_items_come_from_the_decision_log(tmp_path, monkeypatch):
 def test_deferred_items_listed(sample_run):
     res, _, _ = sample_run
     keys = [c.name for c in res.checks if c.section == "g"]
-    assert "foundation.type" in keys and all(c.status == "amber" for c in res.checks if c.section == "g")
+    assert "foundation.support_condition" in keys and "foundation.type" not in keys and all(c.status == "amber" for c in res.checks if c.section == "g")
 
 
 # ------------------------------------------------------------------------------------------------- with Word

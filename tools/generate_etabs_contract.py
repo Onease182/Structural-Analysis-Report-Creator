@@ -118,23 +118,31 @@ def add_added_tables(contract: dict) -> None:
     """Tables added after the fixtures (config/etabs19_added_tables.yaml): exact name checked against the sample's
     ETABS 19 table list, exact fields taken from the committed probe of a real ETABS 19 run."""
     added = yaml.safe_load(ADDED.read_text(encoding="utf-8"))
-    probe = json.loads((ROOT / added["probe"]).read_text(encoding="utf-8"))
-    if not str(probe.get("etabs_version", "")).startswith("19."):
-        raise SystemExit(f"{added['probe']}: ETABS version {probe.get('etabs_version')} is not 19")
-    if probe.get("units") != "kN-m-C":
-        raise SystemExit(f"{added['probe']}: units {probe.get('units')} are not kN-m-C")
+
+    def load_probe(rel: str) -> dict:
+        probe = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        if not str(probe.get("etabs_version", "")).startswith("19."):
+            raise SystemExit(f"{rel}: ETABS version {probe.get('etabs_version')} is not 19")
+        if probe.get("units") != "kN-m-C":
+            raise SystemExit(f"{rel}: units {probe.get('units')} are not kN-m-C")
+        return probe
+
     for pkg, (folder, _manifest) in PACKAGES.items():
         available = available_names(folder)
         for name, spec in (added.get(pkg) or {}).items():
+            rel = spec.get("probe", added["probe"])
+            probe = load_probe(rel)
             table = exact_name(spec["etabs_table"], available, f"config/etabs19_added_tables.yaml {name}")
             fields = (probe["tables"].get(table) or {}).get("fields")
             if not fields:
-                raise SystemExit(f"{added['probe']}: no fields recorded for '{table}'")
+                raise SystemExit(f"{rel}: no fields recorded for '{table}'")
             if name in contract["packages"][pkg]["files"]:
                 raise SystemExit(f"{name} is already a fixture table")
-            contract["packages"][pkg]["files"][name] = {
-                "etabs_table": table, "etabs_fields": fields, "csv_header": fields,
-                "added_after_fixtures": f"{added['probe']} (ETABS {probe['etabs_version']}, {probe['date'][:10]})"}
+            entry = {"etabs_table": table, "etabs_fields": fields, "csv_header": fields,
+                     "added_after_fixtures": f"{rel} (ETABS {probe['etabs_version']}, {probe['date'][:10]})"}
+            if spec.get("selection"):
+                entry["selection"] = spec["selection"]
+            contract["packages"][pkg]["files"][name] = entry
 
 
 def doc_section(contract: dict) -> str:

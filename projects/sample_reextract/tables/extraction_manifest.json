@@ -1,6 +1,6 @@
 {
-  "extraction_timestamp": "2026-12-16T18:26:26.163178+05:45",
-  "model_filename": "C:\\Users\\engin\\AppData\\Local\\Temp\\sarc_etabs_72gouhow\\uls\\Chatra Bahadur Ramel_ULS.$et",
+  "extraction_timestamp": "2026-12-16T21:41:18.578609+05:45",
+  "model_filename": "C:\\Users\\engin\\AppData\\Local\\Temp\\sarc_etabs_9jaj8gnv\\uls\\Chatra Bahadur Ramel_ULS.$et",
   "etabs_version": "19.0.0",
   "etabs_version_supported": true,
   "project": "sample_reextract",
@@ -978,6 +978,28 @@
         "ForceA",
         "ForceB",
         "GUID"
+      ],
+      "filter": null
+    },
+    "37_Joint_Reactions_Cases": {
+      "status": "ok",
+      "etabs_table_name": "Joint Reactions",
+      "table_key": "Joint Reactions",
+      "rows": 72,
+      "columns": [
+        "Story",
+        "Label",
+        "UniqueName",
+        "OutputCase",
+        "CaseType",
+        "StepType",
+        "StepNumber",
+        "FX",
+        "FY",
+        "FZ",
+        "MX",
+        "MY",
+        "MZ"
       ],
       "filter": null
     }

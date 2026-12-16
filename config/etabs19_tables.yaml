@@ -966,6 +966,25 @@ packages:
         - GUID
         csv_header: *id002
         added_after_fixtures: docs/etabs19_probe_load_assignments.json (ETABS 19.0.0, 2026-12-16)
+      37_Joint_Reactions_Cases:
+        etabs_table: Joint Reactions
+        etabs_fields: &id003
+        - Story
+        - Label
+        - UniqueName
+        - OutputCase
+        - CaseType
+        - StepType
+        - StepNumber
+        - FX
+        - FY
+        - FZ
+        - MX
+        - MY
+        - MZ
+        csv_header: *id003
+        added_after_fixtures: docs/etabs19_probe_joint_reactions_cases.json (ETABS 19.0.0, 2026-12-16)
+        selection: load_cases_only
     not_in_sample:
       15c_Brace_Connectivity:
         probe_prefix: Brace Object Connectivity

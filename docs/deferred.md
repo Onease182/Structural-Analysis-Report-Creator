@@ -5,14 +5,6 @@ halted (CLAUDE.md decision D18); these template references render as `[[DEFERRED
 
 | Key | Reason |
 |---|---|
-| `figure.foundation.design_b` | Foundation design sheet image (F.7): foundation design is halted (D18). |
-| `figure.foundation.design_c` | Foundation design sheet image (F.7): foundation design is halted (D18). |
-| `figure.foundation.design_d` | Foundation design sheet image (F.7): foundation design is halted (D18). |
-| `figure.foundation.design_main` | Foundation design sheet image (F.7): foundation design is halted (D18). |
-| `figure.foundation.footing_schedule` | Combined footing reinforcement schedule image (Design Summary, TASKS T7 slot footing_schedule): foundation design is halted (D18). |
 | `foundation.point_restraint_cross_check` | .e2k restraint cross-check input of the foundation support-condition rule: halted (D18). |
-| `foundation.soil_bearing` | Soil bearing capacity statement: bearing-capacity checks are halted (D18). |
 | `foundation.soil_class` | Soil class input of the foundation support-condition rule (D8): halted (D18). The seismic site soil class seismic.soil_class is not deferred. |
 | `foundation.support_condition` | Support-condition wording derived from foundation type and soil (C.5): halted (D8, D18). |
-| `foundation.type` | Type of foundation (Table 3, Structural System & Foundation): foundation design is halted (D18). |
-| `table.elements.foundation_desc` | Foundation row of the structural elements table: foundation design is halted (D18). |

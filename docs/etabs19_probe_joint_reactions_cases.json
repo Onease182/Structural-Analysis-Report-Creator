@@ -1,0 +1,41 @@
+{
+  "source_e2k": "tables/Chatra Bahadur Ramel_ULS.e2k",
+  "date": "2026-12-16T21:38:10+05:45",
+  "tables": {
+    "Joint Reactions": {
+      "table_key": "Joint Reactions",
+      "fields": [
+        "Story",
+        "Label",
+        "UniqueName",
+        "OutputCase",
+        "CaseType",
+        "StepType",
+        "StepNumber",
+        "FX",
+        "FY",
+        "FZ",
+        "MX",
+        "MY",
+        "MZ"
+      ],
+      "records": 144
+    }
+  },
+  "etabs_version": "19.0.0",
+  "units": "kN-m-C",
+  "analysed": true,
+  "selection": [
+    "Modal",
+    "Dead",
+    "Live",
+    "Roof Live",
+    "EQX-ULS",
+    "EQY-ULS",
+    "~LLRF"
+  ],
+  "etabs_pids_stopped": [
+    4532
+  ],
+  "note": "T15: Joint Reactions with only the model's load cases selected (--cases-only), after RunAnalysis on a temp .EDB copy"
+}

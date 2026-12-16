@@ -787,6 +787,18 @@ def extract(model, cfg, interactive_cr=True):
                     df = fetch(db, key)
                 finally:
                     select_all_outputs(model)
+            elif ec.table_spec(PACKAGE, sheet).get("selection") == "load_cases_only":
+                # TASKS T15: the same ETABS table with only the model's load cases shown (no combinations);
+                # rows of linear static cases kept (the modal case's per-mode reactions are not loads)
+                select_only_cases(model, list(model.LoadCases.GetNameList()[1] or []))
+                try:
+                    df = fetch(db, key)
+                finally:
+                    select_all_outputs(model)
+                if df is not None:
+                    if "CaseType" not in df.columns:
+                        raise ec.EtabsContractError(f"{sheet}: no CaseType column; fields: {list(df.columns)}")
+                    df = df[df["CaseType"].astype(str) == "LinStatic"].reset_index(drop=True)
             else:
                 df = fetch(db, key)
 

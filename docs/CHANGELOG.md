@@ -10,11 +10,20 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 | Version | Task | Change |
 |---|---|---|
+| 1.2.0 | T15 | The four "Design of Foundations" pictures and the footing-schedule picture become footing tables (pads, bearing, checks, property-line options, schedule); Table 3 foundation type, the elements-table foundation row and the bearing remark are filled from the design. |
 | 1.1.0 | T7 | Results images of the sample become data tables (45 picture slots of `config/figure_slots.yaml`, located by caption/heading text): material, load, load-case, mass-source, reaction, displacement, drift, torsion and reinforcement tables; user-supplied and deferred image slots; sketches kept; Ld table guarded. |
 | 1.0.0 | T13 | First stamped version: the template as of T10 (captions keep their number fields, no empty header/footer parts, sample wording "story/storys" kept, NBC 105:2025 clause wording from the T4 rules). |
 
 ## Tasks
 
+- **T15 Footing design** (D18 lifted for footings, owner 2026-12-16): `src/foundation_design.py` designs isolated
+  pads, and for property-line columns both a combined and a strap-beam footing, per IS 456:2000 with the method of
+  the owner's footing workbook corrected to IS 456 (`config/foundation_design.yaml`, every value with its clause,
+  engineer review). Loads: joint reactions per load case (new ETABS 19 export `37_Joint_Reactions_Cases`, probed on a
+  real ETABS 19 run) superposed with the model's combinations and cross-checked against `11_Joint_Reactions`;
+  bearing by Indian working-stress practice (seismic case / 1.5, allowable increase of IS 1893 Table 1 from the
+  workbook, no tension). Workbook sheets "Foundation" and "Property Line"; QA section (h) recomputes the soil
+  pressures with pandas. The sample fixtures predate the export, so the sample's footing design is UNRESOLVED.
 - **T7 Images to data tables** (resumed by the owner after T13): picture slots located by text
   (`src/figure_slots.py`), applied by `tools/make_template.py`; T7 tables built from the ETABS CSV / `.e2k`
   (`src/context_builder.py`); two ETABS 19 load-assignment tables added to the extraction contract from a real

@@ -98,8 +98,8 @@ def test_every_loop_table_has_data_rows(builder, refs):
     for loop in refs.loops:
         rows = cc.lookup(builder.ctx, loop.path)
         base = loop.path.rsplit(".", 1)[0]
-        if base.startswith("table.t7.") and cc.lookup(builder.ctx, base + ".available") is False:
-            # a T7 table inside {%p if available %} that the data cannot fill: UNRESOLVED with a reason
+        if base + ".available" in refs.conditions and cc.lookup(builder.ctx, base + ".available") is False:
+            # a guarded table (T7 / T15) inside {%p if available %} that the data cannot fill: UNRESOLVED + reason
             assert rows == UNRESOLVED_VALUE and builder.key_reasons.get(loop.path), loop.path
             continue
         assert isinstance(rows, list) and rows, loop.path
@@ -249,9 +249,9 @@ def test_builder_never_gives_a_deferred_key_a_value(builder, deferred_cfg):
         assert cc.lookup(builder.ctx, key) == DEFERRED_MARKER, key
     # a source that supplies a deferred key is ignored and recorded, never stored
     fresh = ContextBuilder()
-    fresh._set("foundation.soil_bearing", "120 kN/m2", "excel")
-    assert fresh._raw_get("foundation.soil_bearing") is None
-    assert fresh.deferred_ignored and fresh.deferred_ignored[0].startswith("foundation.soil_bearing")
+    fresh._set("foundation.support_condition", "fixed supports", "excel")
+    assert fresh._raw_get("foundation.support_condition") is None
+    assert fresh.deferred_ignored and fresh.deferred_ignored[0].startswith("foundation.support_condition")
 
 
 def test_deferred_doc_is_generated_from_the_config(deferred_cfg):

@@ -20,6 +20,7 @@ Completion: 11 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T12 Orchestration | DONE | 6587f9d | 2026-12-16 | main.py + run_report.bat, resumable steps, init-project; end-to-end run on a throw-away project with own ETABS; pytest 331 passed |
 | T13 Documentation | DONE | 496b49d | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
 | T14 Final acceptance | DONE | f403728 / 291fa3a / 801849d | 2026-12-16 | acceptance on a fresh clone of 801849d (after T7): 8/8 PASS (docs/acceptance_report.md); first run 7/8 (criterion 2 parser, fixed 291fa3a); rerun after T7 7/8 (criterion 8: 13 T7 decision lines in a labelled format, fixed 801849d). QA of the sample is RED by design (extreme torsion 2.58 > 2.5) |
+| T15 Footing design | IN PROGRESS | - | 2026-12-16 | D18 lifted for footings (owner); engine, extraction (37_Joint_Reactions_Cases), workbook sheets, report tables, QA (h), tests |
 
 ## T0 log
 

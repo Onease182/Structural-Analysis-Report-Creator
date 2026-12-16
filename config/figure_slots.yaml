@@ -14,7 +14,7 @@
 # action:
 #   keep         generic sketch or formula, the same for every project (owner 2026-12-16)
 #   user         user-supplied image slot: {{ key }} prints [[MISSING: key]] until an image input exists
-#   deferred     foundation work (D18): {{ key }} prints [[DEFERRED: foundation]]
+#   deferred     still-halted foundation work (D8 / D18): {{ key }} prints [[DEFERRED: foundation]]
 #   table        the picture(s) become the data table `table` (guarded: UNRESOLVED marker when the data is missing)
 #   split_table  a sample table of two pictures + two captions becomes table, caption, table, caption
 #   group        the span becomes a loop: per group (storey, load pattern, combination) table(s) + caption(s)
@@ -57,14 +57,14 @@ slots:
      reason: "picture 1 (ldh formula and sketch) is generic; picture 2, the Ld table titled 'For FE 500 and M20', is worked out for the materials below"}
   - {id: reactions, find: {caption: "Figure 17:"}, action: group, table: table.t7.support_reactions, captions: [title],
      replace_caption: true}
-  - {id: foundation_sheet_a, find: {after: "Design of Foundations", nth: 2}, action: deferred,
-     key: figure.foundation.design_main}
-  - {id: foundation_sheet_b, find: {after: "Design of Foundations", nth: 3}, action: deferred,
-     key: figure.foundation.design_b}
-  - {id: foundation_sheet_c, find: {after: "Design of Foundations", nth: 4}, action: deferred,
-     key: figure.foundation.design_c}
-  - {id: foundation_sheet_d, find: {after: "Design of Foundations", nth: 5}, action: deferred,
-     key: figure.foundation.design_d}
+  - {id: foundation_sheet_a, find: {after: "Design of Foundations", nth: 2}, action: table,
+     table: table.foundation.pads}
+  - {id: foundation_sheet_b, find: {after: "Design of Foundations", nth: 3}, action: table,
+     table: table.foundation.bearing}
+  - {id: foundation_sheet_c, find: {after: "Design of Foundations", nth: 4}, action: table,
+     table: table.foundation.pad_checks}
+  - {id: foundation_sheet_d, find: {after: "Design of Foundations", nth: 5}, action: table,
+     table: table.foundation.property_line}
   - {id: stair_sheet_a, find: {after: "Design of Staircases", nth: 1}, action: user, key: figure.staircase.design_main}
   - {id: stair_sheet_b, find: {after: "Design of Staircases", nth: 2}, action: user, key: figure.staircase.design_b}
   - {id: stair_sheet_c, find: {after: "Design of Staircases", nth: 3}, action: user, key: figure.staircase.design_c}
@@ -103,8 +103,8 @@ slots:
      table: table.t7.column_reinforcement}
   - {id: beam_schedule, find: {after: "Design Summary", nth: 2}, action: user, key: figure.summary.design,
      reason: "hand-made beam schedule (provided bars and stirrups): no data source; kept as a slot"}
-  - {id: footing_schedule, find: {after: "Design Summary", nth: 3}, action: deferred,
-     key: figure.foundation.footing_schedule}
+  - {id: footing_schedule, find: {after: "Design Summary", nth: 3}, action: table,
+     table: table.foundation.schedule}
   - {id: member_steel, find: {span: {first: "Figure 32:", last: "Figure 36:"}}, action: group,
      table: table.t7.member_steel, tables_in_group: [beams, columns], captions: [beams_title, columns_title]}
 
@@ -122,6 +122,51 @@ area_load_types:
 # Data tables: columns (field, header) and number formats (python format spec). The template table is built from
 # these headers; the builder formats every numeric field with its spec.
 tables:
+  table.foundation.pads:
+    source: "src/foundation_design.py (TASKS T15): isolated pads from 37_Joint_Reactions_Cases + 26_Load_Combinations"
+    columns:
+      - {field: footing, header: "Footing"}
+      - {field: column, header: "Column (mm)"}
+      - {field: size, header: "L x B (m)"}
+      - {field: depth, header: "Depth D (mm)", format: ".0f"}
+      - {field: bars_x, header: "Bottom bars along X"}
+      - {field: bars_y, header: "Bottom bars along Y"}
+  table.foundation.bearing:
+    source: "src/foundation_design.py (TASKS T15): service soil pressures, Indian working-stress combinations"
+    columns:
+      - {field: footing, header: "Footing"}
+      - {field: q_gravity, header: "q max DL+LL (kN/m²)", format: ".1f"}
+      - {field: q_allow_gravity, header: "Allowable (kN/m²)", format: ".1f"}
+      - {field: q_eq, header: "q max with EL (kN/m²)", format: ".1f"}
+      - {field: q_allow_eq, header: "Allowable with EL (kN/m²)", format: ".1f"}
+      - {field: q_min, header: "q min (kN/m²)", format: ".1f"}
+      - {field: combo, header: "Governing combination"}
+  table.foundation.pad_checks:
+    source: "src/foundation_design.py (TASKS T15): IS 456 flexure, shear and anchorage of the isolated pads"
+    columns:
+      - {field: footing, header: "Footing"}
+      - {field: mu, header: "Mu max (kN m)", format: ".1f"}
+      - {field: one_way, header: "One-way shear τv / τc (MPa)"}
+      - {field: punching, header: "Punching τv / τc (MPa)"}
+      - {field: ld, header: "Ld required / available (mm)"}
+      - {field: result, header: "Result"}
+  table.foundation.property_line:
+    source: "src/foundation_design.py (TASKS T15): combined and strap-beam options of property-line columns"
+    columns:
+      - {field: column, header: "Column"}
+      - {field: option, header: "Option"}
+      - {field: size, header: "Footing L x B x D (m)"}
+      - {field: bars, header: "Reinforcement"}
+      - {field: concrete, header: "Concrete (m³)", format: ".2f"}
+      - {field: steel, header: "Steel (kg)", format: ".0f"}
+      - {field: choice, header: "Proposed"}
+  table.foundation.schedule:
+    source: "src/foundation_design.py (TASKS T15): footing schedule"
+    columns:
+      - {field: footing, header: "Footing"}
+      - {field: type, header: "Type"}
+      - {field: size, header: "L x B x D (m)"}
+      - {field: bars, header: "Reinforcement"}
   table.t7.concrete_materials:
     source: ".e2k $ MATERIAL PROPERTIES (concrete materials used by frame or slab sections)"
     columns:
@@ -273,6 +318,11 @@ tables:
 
 # Registry figure keys that no slot uses after T7, with the reason (listed in docs/figure_plan.md).
 retired_registry_keys:
+  figure.foundation.design_main: "TASKS T15: foundation design sheet a is the table table.foundation.pads"
+  figure.foundation.design_b: "TASKS T15: foundation design sheet b is the table table.foundation.bearing"
+  figure.foundation.design_c: "TASKS T15: foundation design sheet c is the table table.foundation.pad_checks"
+  figure.foundation.design_d: "TASKS T15: foundation design sheet d is the table table.foundation.property_line"
+  figure.foundation.footing_schedule: "TASKS T15: the footing schedule is the table table.foundation.schedule"
   figure.materials.concrete: "Figure 3 is the table table.t7.concrete_materials"
   figure.materials.material_property_rebar: "Figure 4 is the table table.t7.rebar_materials"
   figure.irregularity.eqx_eccentricity: "accidental eccentricity sketch kept as fixed content"

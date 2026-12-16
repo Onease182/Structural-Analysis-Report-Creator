@@ -181,10 +181,10 @@ Total replacements: **217**.
 | 175 | T7 slot column_sheet_b | [picture]  | `{{ figure.elements.columns_design_b }}` |
 | 176 | T7 slot anchorage | [picture 2] | `kept if materials.ld_table.applies, else {{ materials.ld_table.reason }}` |
 | 177 | T7 slot reactions | [2 paragraphs: pictures and captions] | `group table table.t7.support_reactions` |
-| 178 | T7 slot foundation_sheet_a | [picture]  | `{{ figure.foundation.design_main }}` |
-| 179 | T7 slot foundation_sheet_b | [picture]  | `{{ figure.foundation.design_b }}` |
-| 180 | T7 slot foundation_sheet_c | [picture]  | `{{ figure.foundation.design_c }}` |
-| 181 | T7 slot foundation_sheet_d | [picture]  | `{{ figure.foundation.design_d }}` |
+| 178 | T7 slot foundation_sheet_a | [picture] | `table table.foundation.pads` |
+| 179 | T7 slot foundation_sheet_b | [picture] | `table table.foundation.bearing` |
+| 180 | T7 slot foundation_sheet_c | [picture] | `table table.foundation.pad_checks` |
+| 181 | T7 slot foundation_sheet_d | [picture] | `table table.foundation.property_line` |
 | 182 | T7 slot stair_sheet_a | [picture]  | `{{ figure.staircase.design_main }}` |
 | 183 | T7 slot stair_sheet_b | [picture]  | `{{ figure.staircase.design_b }}` |
 | 184 | T7 slot stair_sheet_c | [picture]  | `{{ figure.staircase.design_c }}` |
@@ -203,7 +203,7 @@ Total replacements: **217**.
 | 197 | T7 slot out_of_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
 | 198 | T7 slot column_reinforcement | [picture] | `table table.t7.column_reinforcement` |
 | 199 | T7 slot beam_schedule | [picture]  | `{{ figure.summary.design }}` |
-| 200 | T7 slot footing_schedule | [picture]  | `{{ figure.foundation.footing_schedule }}` |
+| 200 | T7 slot footing_schedule | [picture] | `table table.foundation.schedule` |
 | 201 | T7 slot member_steel | [16 paragraphs: pictures and captions] | `group table table.t7.member_steel` |
 | 202 | T4 text rule | One of the basic virtues of earthquake resistant design of structures is that the structure shall be | `Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}` |
 | 203 | T4 text rule | When lateral load resisting elements are oriented along mutually orthogonal horizontal directions, t | `clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}` |

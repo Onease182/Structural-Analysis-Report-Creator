@@ -104,6 +104,8 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
 
     # Sample table data for loop tables
     sample_tables = read_sample_table_values(sample_doc)
+    slot_tables = set((yaml.safe_load((ROOT / "config" / "figure_slots.yaml").read_text(encoding="utf-8")) or {})
+                      .get("tables") or {})
     loop_tables = {
         9: ("table.seismic.vertical_force_dist", ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"], 1, 1),  # 1 header, 1 footer
         10: ("table.modal.rayleigh_x", ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"], 1, 2),  # 1 header, 2 footers
@@ -140,6 +142,11 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
                     _set(key, {"rows": rows})
                     break
             else:
+                if key in slot_tables:
+                    # a guarded picture-slot table (T7 / T15, config/figure_slots.yaml): as the builder renders it
+                    # when the data is missing ({%p if available %} false, the UNRESOLVED marker), never key names
+                    _set(key, {"available": False, "rows": "UNRESOLVED", "groups": "UNRESOLVED"})
+                    continue
                 cols = entry.get("columns") or []
                 _set(key, {"rows": [{col.get("key", f"c{i}").split(".")[-1]: key for i, col in enumerate(cols)}]})
         elif key.startswith("codes.clauses."):

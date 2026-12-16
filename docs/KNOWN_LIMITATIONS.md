@@ -24,9 +24,14 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
 
 ## Deferred or skipped work
 
-- **Foundation design and checks are halted** (owner decision D18): no footing/raft/pile design, no bearing or
-  soil-pressure check, no foundation support wording. The report prints `[[DEFERRED: foundation]]`; the list is
-  `docs/deferred.md`. The seismic site soil class (NBC 105 Table 4-2) is in scope.
+- **Footing design (TASKS T15) covers isolated, combined and strap-beam footings only.** Raft and pile design, SAFE
+  export and the foundation support-condition wording stay halted (D8, D18): the report prints
+  `[[DEFERRED: foundation]]` for those (`docs/deferred.md`). Limits of the footing engine: uniform-depth footings;
+  one concrete grade (that of the base columns) and Table 19 / bond values only for the grades in
+  `config/foundation_design.yaml` (M20); a column with property lines on two sides (corner) is UNRESOLVED; the
+  combined footing is rectangular; quantities omit laps and hooks; the economic choice needs unit rates in the
+  workbook. Footing design needs `37_Joint_Reactions_Cases.csv`, which the sample fixtures predate (they are never
+  re-extracted, D17): on the sample the footing tables are UNRESOLVED; `projects/sample_reextract` has the table.
 - **Beam deflection check (IS 456 cl. 23.2) skipped** (TASKS T5): its 12 table values are UNRESOLVED, so
   `--strict` refuses to build the sample.
 - **Slab design sheet (IS 456) skipped** (TASKS T6): the sample's slab table is replaced by an image slot.
@@ -35,7 +40,8 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   printed only for M20 / Fe500 models, otherwise its reason is UNRESOLVED. The load-assignment tables (Figures
   6-14) need `35_Area_Load_Uniform` / `36_Frame_Load_Distributed`, which the sample fixtures predate: the sample
   report shows them UNRESOLVED; a new extraction (`main.py extract`) has them. Support reactions are printed for
-  every combination extracted (the sample caption's "1.5DL+1.5LL" is not a combination of the model).
+  every combination extracted. The model does define "1.5DL+1.5LL" (the sample caption's combination), but the
+  extraction's reaction list (`cases.reaction_combo_keywords`) does not include it, so its reactions are not printed.
 - **No image input yet.** Image slots (cover figure, site and plan figures, reinforcement and design sheets) print
   `[[MISSING: figure.…]]`; there is no workbook sheet or folder from which the tool takes pictures.
 - **Centres of rigidity** cannot be switched on from a script in ETABS 19; automated extractions leave XCR/YCR

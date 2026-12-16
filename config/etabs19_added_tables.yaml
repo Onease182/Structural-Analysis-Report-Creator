@@ -1,7 +1,8 @@
 # ETABS 19 tables added to the extraction after the sample fixtures were made (TASKS T7, owner decision 2026-12-16).
 # The fixtures in tables/ are never re-extracted, so these tables are absent from the sample project.
 # Exact table names: from the sample's own ETABS 19.0.0 table list (tables/available_tables.csv).
-# Exact fields: from docs/etabs19_probe_load_assignments.json, written by tools/probe_etabs_tables.py
+# Exact fields: from the probe file of each table (default `probe:` below, or the table's own `probe:`), written by
+# tools/probe_etabs_tables.py
 # (ETABS 19.0.0, its own instance, sample ULS .e2k, units kN-m-C). tools/generate_etabs_contract.py reads the fields
 # from that file; nothing here is typed by hand.
 probe: docs/etabs19_probe_load_assignments.json
@@ -12,3 +13,8 @@ uls:
   36_Frame_Load_Distributed:
     etabs_table: "Frame Loads Assignments - Distributed"
     use: "T7: distributed frame loads per storey and load pattern (Figures 6-8 of the sample report)"
+  37_Joint_Reactions_Cases:
+    etabs_table: "Joint Reactions"
+    probe: docs/etabs19_probe_joint_reactions_cases.json
+    selection: load_cases_only
+    use: "T15: base reactions per linear static load case (and eccentricity step); every service and ULS combination is rebuilt from them with 26_Load_Combinations"

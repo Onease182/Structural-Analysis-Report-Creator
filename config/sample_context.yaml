@@ -128,6 +128,7 @@ table:
   design: '...'
   drift: '...'
   elements: '...'
+  foundation: '...'
   loads: '...'
   modal: '...'
   modifiers: '...'

@@ -30,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--e2k", required=True, type=Path)
     ap.add_argument("--table", action="append", required=True)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--analyse", action="store_true", help="run the analysis first (result tables need it)")
+    ap.add_argument("--cases-only", action="store_true",
+                    help="show only the model's load cases (no patterns, no combinations), as the T15 export does")
     a = ap.parse_args(argv)
     import etabs_extract_tables as uls_x
     work = Path(tempfile.mkdtemp(prefix="sarc_probe_"))
@@ -50,9 +53,16 @@ def main(argv: list[str] | None = None) -> int:
         _ok(model.File.OpenFile(str(model_copy)), f"OpenFile {model_copy.name}")
         _ok(model.SetPresentUnits(uls_x.UNITS_ENUM), "SetPresentUnits kN-m-C")  # same units as the extraction
         info["units"] = "kN-m-C"
+        if a.analyse:
+            # an imported .e2k must be saved as an .EDB in the temp folder before ETABS will analyse it
+            _ok(model.File.Save(str(model_copy.with_suffix(".EDB"))), "Save EDB (temp copy)")
+            _ok(model.Analyze.RunAnalysis(), "RunAnalysis")
+            info["analysed"] = True
         db = model.DatabaseTables
         available = uls_x.available_tables(db)
         uls_x.select_all_outputs(model)
+        if a.cases_only:
+            info["selection"] = uls_x.select_only_cases(model, list(model.LoadCases.GetNameList()[1] or []))
         for name in a.table:
             if name not in available:
                 raise SystemExit(f"'{name}' is not offered by this ETABS; similar: "
