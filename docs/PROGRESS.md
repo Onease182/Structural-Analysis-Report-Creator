@@ -15,7 +15,7 @@ Completion: 8 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T7 Images to tables | SKIPPED | | 2026-12-16 | owner: skip; images stay as image slots with `[[MISSING: key]]` markers; figure plan not rebuilt |
 | T8 Report builder (Word, PDF only) | DONE | 6f970a1 | 2026-12-16 | sample -> 51-page PDF (Word 16.0), 0 check failures; --strict exit 1 on 12 T5 keys; pytest 240 passed |
 | T9 ETABS extraction integration | DONE | 902b8ea | 2026-12-16 | scripts take --project; ETABS 19 contract (53 tables, exact names); hard-code audit 0 findings; re-extraction with ETABS 19.0.0: all numbers within 1e-6 except a B16 combo tie (same steel); pytest 272 passed |
-| T10 Format round-trip | DONE | see git log (`T10:` commit) | 2026-12-16 | structural mode 0 unexpected (rules derived from make_template); format comparison 58 -> 51 pages, 0 unexplained; pytest 296 passed |
+| T10 Format round-trip | DONE | 9b0d615 | 2026-12-16 | structural mode 0 unexpected (rules derived from make_template); format comparison 58 -> 51 pages, 0 unexplained; pytest 296 passed |
 | T11 QA report | TODO | | | no `qa_report.html` generator |
 | T12 Orchestration | TODO | | | no `main.py` |
 | T13 Documentation | TODO | | | |
