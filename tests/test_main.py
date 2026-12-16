@@ -281,3 +281,28 @@ def test_documentation_links_and_commands_exist():
     guide = (ROOT / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
     for cmd in set(re.findall(r"python main\.py ([a-z-]+)", guide)):
         assert cmd in ("init-project",) + main.STEPS + ("all",), cmd
+
+
+# ----------------------------------------------------------------------------------------- T14 acceptance scans
+def test_hardcoding_scan_finds_a_planted_sample_value(tmp_path):
+    from tools import record_acceptance as ra
+    code = tmp_path / "x.py"
+    code.write_text('"""Docstring: EQX-ULS and 240.02 are text here."""\n# comment 0.1458\n'
+                    'case = "EQX-ULS"\nv = 240.02\nok = 2400.2\nalso = "355x355"\nf = f"{x} Damak"\n', encoding="utf-8")
+    hits = ra.scan_file(code, "x.py")
+    assert sorted((h["line"], h["literal"]) for h in hits) == [(3, "EQX-ULS"), (4, "240.02"), (6, "355"),
+                                                                (6, "355"), (7, "Damak")]
+    # the project code of this branch has no unexpected sample literal
+    assert [h for h in ra.scan_hardcoding(ROOT) if not h["expected"]] == []
+
+
+def test_tracked_file_scan_and_decision_flags(tmp_path):
+    from tools import record_acceptance as ra
+    assert ra.FORBIDDEN.search("tables/model.K_I") and ra.FORBIDDEN.search("~$report.docx")
+    assert ra.FORBIDDEN.search("build/sample/x.pdf") and not ra.FORBIDDEN.search("src/build_report.py")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "decisions_taken.md").write_text(
+        "- 2026-12-16 | T1 | a | b | no\n- 2026-12-16 | T2 | c | d | **yes** (clause)\n- 2026-12-16 | T3 | e | f |\n",
+        encoding="utf-8")
+    n, missing, review = ra.decision_flags(tmp_path)
+    assert n == 3 and len(missing) == 1 and missing[0].startswith("- 2026-12-16 | T3") and len(review) == 1

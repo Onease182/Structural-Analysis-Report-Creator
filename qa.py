@@ -414,7 +414,7 @@ def review_items(res: QAResult) -> None:
     n = 0
     for line in DECISIONS.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")] if "|" in line else []
-        if len(cells) >= 4 and cells[-1].lower().startswith("yes"):
+        if len(cells) >= 4 and cells[-1].replace("*", "").strip().lower().startswith("yes"):  # flag may be **yes**
             n += 1
             res.add("f", f"Decision {cells[0].lstrip('- ').strip()} {cells[1]}", "amber", cells[2][:300], "",
                     "docs/decisions_taken.md")

@@ -265,7 +265,11 @@ def load_adjacent_blocks(yaml_path: Path | None, base_dir: Path) -> list[dict]:
             jd = pd.read_csv(folder / "32_Joint_Displacements.csv")
             sd = pd.read_csv(folder / "12_Story_Definitions.csv")
             elev = story_elevations_mm(sd)
-            cases = {"X": b.get("case_x", "EQX-ULS"), "Y": b.get("case_y", "EQY-ULS")}
+            missing = [k for k in ("case_x", "case_y") if not b.get(k)]
+            if missing:
+                raise SystemExit(f"{name}: {', '.join(missing)} (ETABS load case names of that block's model) "
+                                 "must be given with uls_tables")
+            cases = {"X": b["case_x"], "Y": b["case_y"]}
             profiles = {d: design_deflection_profile(jd, cases[d], "Ux" if d == "X" else "Uy", float(b["rmu"]), elev) for d in "XY"}
             src = f"{folder} (ULS tables x Rmu = {b['rmu']:g})"
         elif b.get("design_deflection_mm"):

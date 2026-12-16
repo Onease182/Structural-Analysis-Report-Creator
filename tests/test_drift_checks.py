@@ -116,6 +116,20 @@ def test_adjacent_block_needs_rmu_and_data(tmp_path):
     assert nd.load_adjacent_blocks(tmp_path / "missing.yaml", tmp_path) == []
 
 
+def test_adjacent_block_case_names_are_never_assumed(tmp_path):
+    """T14: the block's case names are required with uls_tables (they were defaulted to the sample's names)."""
+    import shutil
+    shutil.copytree(ROOT / "tables", tmp_path / "blk")
+    y = tmp_path / "b.yaml"
+    y.write_text("adjacent_blocks:\n  - name: B\n    uls_tables: blk\n    rmu: 4\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="case_x, case_y"):
+        nd.load_adjacent_blocks(y, tmp_path)
+    y.write_text("adjacent_blocks:\n  - name: B\n    uls_tables: blk\n    rmu: 4\n    case_x: EQX-ULS\n"
+                 "    case_y: EQY-ULS\n", encoding="utf-8")
+    block = nd.load_adjacent_blocks(y, tmp_path)[0]
+    assert max(block["profiles"]["X"].values()) > 0 and max(block["profiles"]["Y"].values()) > 0
+
+
 def test_rmu_is_not_hard_coded_in_the_script(monkeypatch, tmp_path):
     """Rmu comes from projects/<NAME>/config.yaml (TASKS T9; owner approved the changed assertion 2026-12-16)."""
     import shutil

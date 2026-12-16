@@ -199,12 +199,13 @@ def test_etabs_version_lines(copy_paths):
 def test_review_items_come_from_the_decision_log(tmp_path, monkeypatch):
     log = tmp_path / "decisions.md"
     log.write_text("- 2026-12-16 | T99 | A decision to review | other | yes\n"
-                   "- 2026-12-16 | T99 | A settled decision | other | no\n", encoding="utf-8")
+                   "- 2026-12-16 | T99 | A settled decision | other | no\n"
+                   "- 2026-12-16 | T99 | A bold-flagged decision | other | **yes** (basis)\n", encoding="utf-8")
     monkeypatch.setattr(qa, "DECISIONS", log)
     res = qa.QAResult("t")
     qa.review_items(res)
     decisions = [c for c in res.checks if c.name.startswith("Decision")]
-    assert [c.value for c in decisions] == ["A decision to review"]
+    assert [c.value for c in decisions] == ["A decision to review", "A bold-flagged decision"]
     assert any("building_separation" in c.name for c in res.checks)  # config flags carry through (D16)
 
 
