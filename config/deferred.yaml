@@ -21,6 +21,8 @@ deferred:
     reason: "Foundation design sheet image (F.7): foundation design is halted (D18)."
   figure.foundation.design_d:
     reason: "Foundation design sheet image (F.7): foundation design is halted (D18)."
+  figure.foundation.footing_schedule:
+    reason: "Combined footing reinforcement schedule image (Design Summary, TASKS T7 slot footing_schedule): foundation design is halted (D18)."
   foundation.soil_class:
     reason: "Soil class input of the foundation support-condition rule (D8): halted (D18). The seismic site soil class seismic.soil_class is not deferred."
   foundation.point_restraint_cross_check:

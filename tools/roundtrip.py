@@ -716,6 +716,21 @@ def format_pdf() -> int:
     return 1 if bad else 0
 
 
+def slotted_sample(entries: list[dict[str, Any]], raw_sample) -> Document:
+    """The expected document: the sample with the TASKS T7 picture slots applied by the same code as
+    tools/make_template.py (src/format_check.slotted), rendered with the same sample context as the template.
+    Each slot is a declared difference listed in docs/roundtrip_structure.md (structural mode)."""
+    from src import format_check as fc
+    slotted = fc.slotted(raw_sample)
+    path = BUILD_DIR / "roundtrip_sample_slotted.docx"
+    slotted.save(str(path))
+    stpl = DocxTemplate(str(path))
+    stpl.render(build_sample_context(entries, stpl, raw_sample))
+    out = BUILD_DIR / "roundtrip_sample_slotted_rendered.docx"
+    stpl.save(str(out))
+    return Document(str(out))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--structural", action="store_true", help="T10 structural mode (writes docs/roundtrip_structure.md)")
@@ -728,14 +743,15 @@ def main(argv: list[str] | None = None) -> int:
         return format_pdf()
     entries = load_registry()
     allowed = load_allowed()
-    sample_doc = Document(str(SAMPLE))
+    raw_sample = Document(str(SAMPLE))
     tpl = DocxTemplate(str(TEMPLATE))
-    ctx = build_sample_context(entries, tpl, sample_doc)
+    ctx = build_sample_context(entries, tpl, raw_sample)
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     rendered_path = BUILD_DIR / "roundtrip_rendered.docx"
     tpl.render(ctx)
     tpl.save(str(rendered_path))
     rendered_doc = Document(str(rendered_path))
+    sample_doc = slotted_sample(entries, raw_sample)
 
     # Leak check
     full_text = "".join((t.text or "") for t in rendered_doc.element.body.iter(f"{{{W_NS}}}t"))

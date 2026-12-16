@@ -30,7 +30,12 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
 - **Beam deflection check (IS 456 cl. 23.2) skipped** (TASKS T5): its 12 table values are UNRESOLVED, so
   `--strict` refuses to build the sample.
 - **Slab design sheet (IS 456) skipped** (TASKS T6): the sample's slab table is replaced by an image slot.
-- **Results images are not converted to data tables** (TASKS T7 skipped).
+- **Results images are data tables** (TASKS T7, `config/figure_slots.yaml`): the generic sketches of the sample
+  (eccentricity, Rayleigh formula, irregularity definitions, ldh formula) stay as fixed pictures; the Ld table is
+  printed only for M20 / Fe500 models, otherwise its reason is UNRESOLVED. The load-assignment tables (Figures
+  6-14) need `35_Area_Load_Uniform` / `36_Frame_Load_Distributed`, which the sample fixtures predate: the sample
+  report shows them UNRESOLVED; a new extraction (`main.py extract`) has them. Support reactions are printed for
+  every combination extracted (the sample caption's "1.5DL+1.5LL" is not a combination of the model).
 - **No image input yet.** Image slots (cover figure, site and plan figures, reinforcement and design sheets) print
   `[[MISSING: figure.…]]`; there is no workbook sheet or folder from which the tool takes pictures.
 - **Centres of rigidity** cannot be switched on from a script in ETABS 19; automated extractions leave XCR/YCR

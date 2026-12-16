@@ -935,6 +935,37 @@ packages:
         - UniqueName
         - X
         - Y
+      35_Area_Load_Uniform:
+        etabs_table: Area Load Assignments - Uniform
+        etabs_fields: &id001
+        - Story
+        - Label
+        - UniqueName
+        - LoadPattern
+        - Dir
+        - Load
+        - GUID
+        csv_header: *id001
+        added_after_fixtures: docs/etabs19_probe_load_assignments.json (ETABS 19.0.0, 2026-12-16)
+      36_Frame_Load_Distributed:
+        etabs_table: Frame Loads Assignments - Distributed
+        etabs_fields: &id002
+        - Story
+        - Label
+        - UniqueName
+        - LoadPattern
+        - LoadType
+        - Dir
+        - DistType
+        - RelDistA
+        - RelDistB
+        - AbsDistA
+        - AbsDistB
+        - ForceA
+        - ForceB
+        - GUID
+        csv_header: *id002
+        added_after_fixtures: docs/etabs19_probe_load_assignments.json (ETABS 19.0.0, 2026-12-16)
     not_in_sample:
       15c_Brace_Connectivity:
         probe_prefix: Brace Object Connectivity

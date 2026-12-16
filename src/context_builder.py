@@ -49,8 +49,8 @@ PENDING_TASKS = (
     ("table.seismic.design_parameters", "an owner decision: the column schema of sample Table 12 needs owner review "
                                         "(registry condition); the template prints Table 12 through the individual seismic.* keys"),
     ("analysis.foundation_reaction_combination", "an owner decision: foundation-reaction caption, foundation work is halted "
-                                                 "(D18); TASKS T7 (images to tables) skipped by the owner on 2026-12-16"),
-    ("figure.", "TASKS T7 (images to tables) skipped by the owner on 2026-12-16; image slot kept"),
+                                                 "(D18); Figure 17 is the reaction table table.t7.support_reactions (TASKS T7)"),
+    ("figure.", "user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml)"),
 )
 PENDING_DEFAULT = "TASKS T4 (engineering rules and remaining computable keys, 4h)"
 
@@ -104,6 +104,7 @@ class ContextBuilder:
         self.spectrum = self._load_yaml(SPECTRUM) if SPECTRUM.exists() else {}
         self.code_limits = self._load_yaml(CODE_LIMITS)
         self.drift_cfg = nbc105_drift.load_config()
+        self.figure_slots = self._load_yaml(ROOT / "config" / "figure_slots.yaml")   # T7 tables and slots
         self.statements = self._load_yaml(STATEMENTS)
         self._csv_rows: dict[str, list[dict[str, Any]]] = {}
         self._tables_dir: Path | None = None
@@ -843,6 +844,7 @@ class ContextBuilder:
         self._compute_esm_statements()
         self._compute_building_separation()
         self._build_table_contexts()
+        self._build_t7_tables()
         self._set("qa.blocking_issues", list(self.qa_blocking) or ["none"], "computed: src/context_builder.py",
                   "blocking findings", "extreme torsional irregularity and other not-permitted configurations")
 
@@ -1428,8 +1430,8 @@ class ContextBuilder:
             source = str(entry.get("source", ""))
             if entry.get("type") == "image":
                 self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
-                self.key_reasons[key] = ("image slot: the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md); "
-                                         "TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16")
+                self.key_reasons[key] = ("user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool "
+                                         "has no image input yet (see docs/KNOWN_LIMITATIONS.md)")
                 continue
             if key in self._excel_missing:
                 reason = self._excel_missing[key]
@@ -1500,6 +1502,291 @@ class ContextBuilder:
         if sdr:
             self._set("table.drift.sls_story_drift_figures_x_y", drift_rows(sdr, sls_cases, kd, self._limit("sls_drift_ratio")),
                       "etabs_csv:S01_Story_Drifts.csv", "Drift x kd", f"cases {sorted(sls_cases)}; limit cl. 5.5.3")
+
+    # ------------------------------------------------------------------ T7: results images as data tables
+    # Force / length units of an .e2k UNITS line, to N and mm (MPa = N/mm2) and to kN and m (kN/m3).
+    E2K_FORCE_TO_N = {"N": 1.0, "KN": 1000.0}
+    E2K_LENGTH_TO_MM = {"MM": 1.0, "CM": 10.0, "M": 1000.0}
+
+    def _t7_put_table(self, key: str, rows: list[dict[str, Any]] | None, source: str, reason: str = "",
+                      group_cols: dict[str, list[dict[str, Any]]] | None = None) -> None:
+        """table.t7.<name> = {available, rows|groups}; numbers formatted by config/figure_slots.yaml. Missing data:
+        available false and rows/groups UNRESOLVED with the reason (the template prints the marker)."""
+        cfg = self.figure_slots["tables"][key]
+        field_name = "groups" if group_cols is not None else "rows"
+        if not rows:
+            self._set(f"{key}.available", False, source, "data present", reason)
+            self._unresolve_key(f"{key}.{field_name}", reason)
+            return
+
+        def fmt(row: dict[str, Any], cols: list[dict[str, Any]]) -> dict[str, Any]:
+            out = {}
+            for c in cols:
+                if c["field"] not in row:
+                    raise KeyError(f"{key}: row has no field {c['field']!r} ({sorted(row)})")
+                v = row[c["field"]]
+                out[c["field"]] = format(v, c["format"]) if "format" in c and isinstance(v, (int, float)) else v
+            return out
+        if group_cols is None:
+            value = [fmt(r, cfg["columns"]) for r in rows]
+        else:
+            value = [{**{k: v for k, v in g.items() if k not in group_cols},
+                      **{name: [fmt(r, cols) for r in g[name]] for name, cols in group_cols.items()}} for g in rows]
+        self._set(f"{key}.available", True, source, "data present", cfg.get("source", ""))
+        self._set(f"{key}.{field_name}", value, source, field_name, cfg.get("source", ""))
+
+    def _t7_csv(self, name: str) -> list[dict[str, Any]]:
+        return self._csv_rows.get(name, [])
+
+    def _build_t7_tables(self) -> None:
+        import pandas as pd
+        cfg = self.figure_slots
+        words = self.config["status_words"]
+        # case names printed in the captions of Figures 18-25
+        for d in "XY":
+            for kind, case in (("uls", self._seismic_case(d)), ("sls", self._sls_case(d))):
+                key = f"analysis.cases.{kind}_{d.lower()}"
+                if case is None:
+                    self._unresolve_key(key, f"{kind.upper()} seismic case in {d} not identified in the .e2k")
+                else:
+                    self._set(key, case, "e2k", "LOADPATTERN DIR", f"auto-seismic pattern in {d}")
+
+        # Figures 3 / 4: materials used by the model's sections (.e2k)
+        e2k = self._e2k_data or {}
+        units = re.search(r'^\s*UNITS\s+"(\w+)"\s+"(\w+)"', self._e2k_text or "", re.M)
+        src_e2k = "e2k: $ MATERIAL PROPERTIES"
+        if not e2k or not units:
+            for key in ("table.t7.concrete_materials", "table.t7.rebar_materials"):
+                self._t7_put_table(key, None, src_e2k, "ULS .e2k or its UNITS line missing")
+            self._unresolve_key("materials.ld_table.reason", "ULS .e2k missing: project materials unknown")
+            self._set("materials.ld_table.applies", False, src_e2k, "fc / fy", "materials unknown")
+        else:
+            force, length = units.group(1).upper(), units.group(2).upper()
+            if force not in self.E2K_FORCE_TO_N or length not in self.E2K_LENGTH_TO_MM:
+                raise ValueError(f".e2k UNITS {force} {length}: no conversion defined (N/kN with mm/cm/m)")
+            mpa = self.E2K_FORCE_TO_N[force] / self.E2K_LENGTH_TO_MM[length] ** 2
+            knm3 = self.E2K_FORCE_TO_N[force] / 1000.0 / (self.E2K_LENGTH_TO_MM[length] / 1000.0) ** 3
+            mats = {m["Material"]: m for m in e2k.get("materials", [])}
+            concrete_used = {s.get("Material") for s in e2k.get("frame_sections", []) + e2k.get("area_sections", [])}
+            rebar_used = {s.get(k) for s in e2k.get("concrete_sections", []) for k in ("LONGBARMATERIAL", "CONFINEBARMATERIAL")}
+
+            def num(m: dict[str, Any], k: str) -> float:
+                if k not in m:
+                    raise KeyError(f".e2k MATERIAL {m['Material']!r} has no {k}")
+                return float(m[k])
+            conc = [{"material": n, "fck": num(m, "FC") * mpa, "e": num(m, "E") * mpa, "poisson": num(m, "U"),
+                     "unit_weight": num(m, "WEIGHTPERVOLUME") * knm3}
+                    for n, m in mats.items() if n in concrete_used and str(m.get("Type")).lower() == "concrete"]
+            reb = [{"material": n, "fy": num(m, "FY") * mpa, "fu": num(m, "FU") * mpa, "e": num(m, "E") * mpa,
+                    "unit_weight": num(m, "WEIGHTPERVOLUME") * knm3}
+                   for n, m in mats.items() if n in rebar_used and str(m.get("Type")).lower() == "rebar"]
+            self._t7_put_table("table.t7.concrete_materials", conc, src_e2k, "no concrete material used by a section")
+            self._t7_put_table("table.t7.rebar_materials", reb, src_e2k, "no rebar material used by a concrete section")
+            ld = cfg["ld_table"]
+            if conc and reb:
+                fck, fy = {round(c["fck"], 3) for c in conc}, {round(r["fy"], 3) for r in reb}
+                applies = fck == {float(ld["concrete_fck_mpa"])} and fy == {float(ld["rebar_fy_mpa"])}
+                self._set("materials.ld_table.applies", applies, src_e2k, "FC / FY",
+                          f"Ld table of the sample is for fck {ld['concrete_fck_mpa']} / fy {ld['rebar_fy_mpa']} MPa")
+                if applies:
+                    self._set("materials.ld_table.reason", f"fck {ld['concrete_fck_mpa']} MPa, fy {ld['rebar_fy_mpa']} MPa",
+                              src_e2k, "FC / FY", "materials match the Ld table")
+                else:
+                    self._unresolve_key("materials.ld_table.reason",
+                                        f"the Ld table of the sample is worked out for fck {ld['concrete_fck_mpa']} / fy "
+                                        f"{ld['rebar_fy_mpa']} MPa; the model uses fck {sorted(fck)} / fy {sorted(fy)} MPa: "
+                                        "supply the development-length table for these materials (owner decision T7)")
+            else:
+                self._set("materials.ld_table.applies", False, src_e2k, "FC / FY", "materials unknown")
+                self._unresolve_key("materials.ld_table.reason", "materials of the model unknown")
+
+        # Figures 6-14: load assignments (tables added after the fixtures, config/etabs19_added_tables.yaml)
+        pattern_type = {str(r.get("Name")): str(r.get("Type")) for r in self._t7_csv("24_Load_Patterns.csv")}
+        reason_missing = ("{f} not in the ETABS tables: the extraction of this project predates TASKS T7 (the sample "
+                          "fixtures are never re-extracted, owner decision T7 2026-12-16); re-run main.py extract")
+        frame = self._t7_csv("36_Frame_Load_Distributed.csv")
+        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for r in frame:
+            groups.setdefault((str(r["Story"]), str(r["LoadPattern"])), []).append(
+                {"member": str(r["Label"]), "load_start": float(r["ForceA"]), "load_end": float(r["ForceB"]),
+                 "rel_start": float(r["RelDistA"]), "rel_end": float(r["RelDistB"])})
+        self._t7_put_table("table.t7.frame_loads",
+                           [{"title": f"{pat} ({st} in kN/m)", "rows": rows} for (st, pat), rows in groups.items()],
+                           "etabs_csv:36_Frame_Load_Distributed.csv", reason_missing.format(f="36_Frame_Load_Distributed.csv"),
+                           group_cols={"rows": cfg["tables"]["table.t7.frame_loads"]["columns"]})
+        area = self._t7_csv("35_Area_Load_Uniform.csv")
+        kinds = cfg["area_load_types"]
+        by_kind: dict[str, dict[tuple[str, str], list]] = {"dead": {}, "live": {}}
+        for r in area:
+            pat = str(r["LoadPattern"])
+            if pat not in pattern_type:
+                raise KeyError(f"35_Area_Load_Uniform.csv: load pattern {pat!r} not in 24_Load_Patterns.csv")
+            kind = next((k for k, types in kinds.items() if pattern_type[pat] in types), None)
+            if kind is None:
+                raise ValueError(f"area load pattern {pat!r} has type {pattern_type[pat]!r}, which is in no group of "
+                                 "config/figure_slots.yaml area_load_types")
+            by_kind[kind].setdefault((str(r["Story"]), pat), []).append({"area": str(r["Label"]), "load": float(r["Load"])})
+        for kind in ("dead", "live"):
+            self._t7_put_table(f"table.t7.area_{kind}_loads",
+                               [{"title": f"{pat} ({st} in kN/m²)", "rows": rows} for (st, pat), rows in by_kind[kind].items()],
+                               "etabs_csv:35_Area_Load_Uniform.csv",
+                               reason_missing.format(f="35_Area_Load_Uniform.csv") if not area else
+                               f"no area load pattern of type {kinds[kind]} in 35_Area_Load_Uniform.csv",
+                               group_cols={"rows": cfg["tables"][f"table.t7.area_{kind}_loads"]["columns"]})
+
+        # Figure 15: load cases and mass source
+        lc = [r for r in self._t7_csv("25_Load_Cases.csv") if str(r.get("LoadName", "")) not in ("", "nan")]
+        # ETABS writes DesignType on the first row of each case only: it is a property of the case
+        design_type: dict[str, str] = {}
+        for r in lc:
+            if str(r.get("DesignType", "")) not in ("", "nan"):
+                design_type.setdefault(str(r["Name"]), str(r["DesignType"]))
+        lc_rows = [{"case": str(r["Name"]), "design_type": design_type.get(str(r["Name"]), UNRESOLVED_VALUE),
+                    "pattern": str(r["LoadName"]), "factor": float(r["LoadSF"])} for r in lc]
+        if any(r["design_type"] == UNRESOLVED_VALUE for r in lc_rows):
+            raise ValueError("25_Load_Cases.csv: a load case has no DesignType on any of its rows")
+        self._t7_put_table("table.t7.load_cases", lc_rows, "etabs_csv:25_Load_Cases.csv",
+                           "25_Load_Cases.csv missing or without load patterns")
+        self._t7_put_table("table.t7.mass_source",
+                           [{"source": str(r["Name"]), "pattern": str(r["LoadPattern"]), "multiplier": float(r["Multiplier"])}
+                            for r in self._t7_csv("28_Mass_Source.csv") if str(r.get("LoadPattern", "")) not in ("", "nan")],
+                           "etabs_csv:28_Mass_Source.csv", "28_Mass_Source.csv missing or without load patterns")
+
+        # Figure 17: support reactions, one group per combination extracted
+        react: dict[str, list] = {}
+        for r in self._t7_csv("11_Joint_Reactions.csv"):
+            step = str(r.get("StepType", "")) if str(r.get("StepType", "")) not in ("", "nan") else "-"
+            react.setdefault(str(r["OutputCase"]), []).append(
+                {"joint": str(r["Label"]), "step": step, **{k.lower(): float(r[k]) for k in ("FX", "FY", "FZ", "MX", "MY", "MZ")}})
+        self._t7_put_table("table.t7.support_reactions",
+                           [{"title": f"Support reactions ({c})", "rows": rows} for c, rows in react.items()],
+                           "etabs_csv:11_Joint_Reactions.csv", "11_Joint_Reactions.csv missing",
+                           group_cols={"rows": cfg["tables"]["table.t7.support_reactions"]["columns"]})
+
+        # Figures 18-25 and the two drift panels: from the drift tables built above
+        for name, ctx_key in (("uls_displacement", "table.drift.uls_displacement_figures_x_y"),
+                              ("sls_displacement", "table.drift.sls_displacement_figures_x_y"),
+                              ("uls_drift", "table.drift.uls_story_drift_figures_x_y"),
+                              ("sls_drift", "table.drift.sls_story_drift_figures_x_y")):
+            rows = self._raw_get(ctx_key)
+            for d in "XY":
+                sel = [r for r in rows if str(r.get("direction")) == d] if isinstance(rows, list) else None
+                if sel and any(UNRESOLVED_VALUE in (r.get("maximum_mm"), r.get("drift_ratio")) for r in sel):
+                    sel = None
+                self._t7_put_table(f"table.t7.{name}_{d.lower()}", sel, f"context:{ctx_key}",
+                                   f"{ctx_key} unresolved or without {d} rows")
+        crit, util = [], {}
+        for kind, ctx_key, limit_key in (("ULS", "table.drift.uls_story_drift_figures_x_y", "ultimate_story_drift_ratio"),
+                                         ("SLS", "table.drift.sls_story_drift_figures_x_y", "sls_drift_ratio")):
+            rows = self._raw_get(ctx_key)
+            if not isinstance(rows, list) or not rows:
+                continue
+            limit = self._limit(limit_key)
+            for d in "XY":
+                sel = [r for r in rows if str(r.get("direction")) == d and isinstance(r.get("drift_ratio"), float)]
+                if not sel:
+                    continue
+                worst = max(sel, key=lambda r: r["drift_ratio"])
+                crit.append({"check": f"{kind} inter-storey drift, {d}", "case": worst["case"], "story": worst["story"],
+                             "value": worst["drift_ratio"], "limit": limit,
+                             "status": words["pass"] if worst["drift_ratio"] <= limit else words["fail"]})
+                if kind == "SLS":
+                    for r in sel:
+                        cur = util.setdefault(str(r["story"]), {})
+                        cur[d] = max(cur.get(d, 0.0), r["drift_ratio"])
+        self._t7_put_table("table.t7.drift_criteria", crit, "context: drift tables", "drift tables unresolved")
+        sls_limit = self._limit("sls_drift_ratio")
+        rows = [{"story": st, "drift_x": v["X"], "util_x": v["X"] / sls_limit * 100.0, "drift_y": v["Y"],
+                 "util_y": v["Y"] / sls_limit * 100.0,
+                 "status": words["pass"] if max(v["X"], v["Y"]) <= sls_limit else words["fail"]}
+                for st, v in util.items() if "X" in v and "Y" in v]
+        self._t7_put_table("table.t7.sls_drift_utilisation", rows, "context:table.drift.sls_story_drift_figures_x_y",
+                           "SLS drift table unresolved or without both directions")
+
+        # torsion panel
+        det = self._raw_get("irregularity.torsion_details")
+        rows = []
+        if isinstance(det, dict):
+            lim, ext = self._limit("torsional_disp_ratio"), self._limit("torsional_extreme_ratio")
+            for d in ("X", "Y"):
+                for st in (det.get(d) or {}).get("stories", []):
+                    ratio = st.get("ratio")
+                    if ratio is None:
+                        continue
+                    cat = "extreme" if ratio > ext else ("irregular" if ratio > lim else "regular")
+                    rows.append({"direction": d, "story": st["story"], "dmax": st["dmax"], "dmin": st["dmin"],
+                                 "ratio": ratio, "category": cat})
+        self._t7_put_table("table.t7.torsion", rows, "computed: nbc105_drift.torsion_check", "torsion unresolved")
+
+        # column reinforcement and the annex (required steel per storey)
+        cols = self._t7_csv("07_Column_Design.csv")
+        crow, annex_cols = [], {}
+        if cols and select_ladder_area is not None and DEFAULT_COLUMN_LADDER is not None:
+            from generate_sls_drift_report import bar_text
+            best: dict[tuple[str, str], dict[str, Any]] = {}
+            for r in cols:
+                text = str(r["RatioRebar"]).strip()
+                if not text.endswith("%"):
+                    raise ValueError(f"07_Column_Design.csv: RatioRebar={text!r} is not a percentage with '%'")
+                pct = float(text[:-1])
+                dims = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", str(r["DesignSect"]))]
+                area_mm2 = dims[0] * (dims[1] if len(dims) > 1 else dims[0])
+                st, lab = str(r["Story"]), str(r["Label"])
+                annex_cols.setdefault(st, []).append({"column": lab, "section": str(r["DesignSect"]),
+                                                      "location": str(r["Location"]), "required_pct": pct,
+                                                      "required_mm2": pct / 100.0 * area_mm2})
+                if (st, lab) not in best or pct > best[(st, lab)]["pct"]:
+                    best[(st, lab)] = {"pct": pct, "section": str(r["DesignSect"]), "area": area_mm2}
+            min_pct = self._limit("column_steel_min_pct")
+            for (st, lab), b in best.items():
+                req = max(b["pct"], min_pct) / 100.0 * b["area"]
+                pick = select_ladder_area(req, DEFAULT_COLUMN_LADDER)
+                crow.append({"story": st, "column": lab, "section": b["section"], "required_pct": b["pct"],
+                             "required_mm2": b["pct"] / 100.0 * b["area"],
+                             "provided": bar_text(pick[0]) if pick else UNRESOLVED_VALUE,
+                             "provided_mm2": pick[1] if pick else UNRESOLVED_VALUE,
+                             "provided_pct": pick[1] / b["area"] * 100.0 if pick else UNRESOLVED_VALUE})
+            if any(r["provided"] == UNRESOLVED_VALUE for r in crow):
+                crow = []
+        self._t7_put_table("table.t7.column_reinforcement", crow,
+                           "etabs_csv:07_Column_Design.csv + ladder of generate_sls_drift_report.py",
+                           "07_Column_Design.csv missing, ladder unavailable, or a column needs more steel than the ladder")
+        beams = self._t7_csv("08b_Beam_Flexure_Env.csv")
+        zone = {"End-I": "i", "Middle": "m", "End-J": "j"}
+        annex_beams: dict[str, dict[str, dict[str, Any]]] = {}
+        for r in beams:
+            loc = str(r["Location"])
+            if loc not in zone:
+                raise ValueError(f"08b_Beam_Flexure_Env.csv: Location {loc!r} is not End-I / Middle / End-J")
+            b = annex_beams.setdefault(str(r["Story"]), {}).setdefault(
+                str(r["Label"]), {"beam": str(r["Label"]), "section": str(r["DesignSect"])})
+            for side, colname in (("top", "AsTop"), ("bot", "AsBot")):
+                k = f"{side}_{zone[loc]}"
+                value = self._number(r, colname)
+                if value is None:          # ETABS leaves the cell blank where no combination governs (zero moment)
+                    b.setdefault(k, "—")
+                    continue
+                mm2 = value * 1e6          # ETABS kN-m-C: m2 -> mm2
+                b[k] = mm2 if not isinstance(b.get(k), float) else max(b[k], mm2)
+        groups_out = []
+        levels, story_error = self._story_levels() if (annex_beams or annex_cols) else ([], None)
+        if story_error:      # storey order unknown: the table is UNRESOLVED with that reason (not a build stop)
+            self._t7_put_table("table.t7.member_steel", None, "etabs_csv:12_Story_Definitions.csv", story_error,
+                               group_cols=cfg["tables"]["table.t7.member_steel"]["groups"])
+            return
+        for st in [s for s, _ in levels if s in annex_beams or s in annex_cols]:
+            bl = list(annex_beams.get(st, {}).values())
+            missing = [b["beam"] for b in bl if len(b) != 8]
+            if missing:
+                raise ValueError(f"08b_Beam_Flexure_Env.csv: beams {missing} at {st} lack a Location")
+            groups_out.append({"beams_title": f"Required longitudinal reinforcement (mm²) in beams at {st}",
+                               "columns_title": f"Required longitudinal reinforcement in columns at {st}",
+                               "beams": bl, "columns": annex_cols.get(st, [])})
+        if any(not g["beams"] or not g["columns"] for g in groups_out):
+            groups_out = []
+        self._t7_put_table("table.t7.member_steel", groups_out, "etabs_csv:08b_Beam_Flexure_Env.csv + 07_Column_Design.csv",
+                           "beam or column design table missing for a storey",
+                           group_cols=cfg["tables"]["table.t7.member_steel"]["groups"])
 
     def _write_outputs(self, output_dir: Path) -> None:
         output_dir.mkdir(parents=True, exist_ok=True)

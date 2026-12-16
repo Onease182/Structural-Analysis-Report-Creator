@@ -71,6 +71,7 @@ class Loop:
     path: str
     part: str
     fields: set[str] = field(default_factory=set)
+    children: list["Loop"] = field(default_factory=list)   # loops over a field of this loop's rows (g.rows)
 
 
 @dataclass
@@ -108,8 +109,15 @@ def template_references(path: Path = TEMPLATE) -> TemplateRefs:
                     body = m.group(2).strip()
                     if fm := FOR_RE.match(body):
                         loop = Loop(fm.group(1), fm.group(2), part)
+                        head, _, rest = loop.path.partition(".")
+                        outer = next((lp for lp in reversed(stack) if lp.var == head), None)
+                        if outer is not None:      # nested loop over a field of the enclosing loop's rows
+                            loop.path = rest
+                            outer.fields.add(rest)
+                            outer.children.append(loop)
+                        else:
+                            refs.loops.append(loop)
                         stack.append(loop)
-                        refs.loops.append(loop)
                     elif body == "endfor":
                         if not stack:
                             raise ValueError(f"{part}: endfor without for")
@@ -211,12 +219,7 @@ def evaluate(builder: ContextBuilder, refs: TemplateRefs, deferred_cfg: dict[str
         if not isinstance(value, list) or not value:
             results.append(Result(loop.path, "loop", "EMPTY", "loop table has zero data rows"))
             continue
-        bad = []
-        for i, row in enumerate(value):
-            for f in sorted(loop.fields):
-                st = classify(row.get(f, _ABSENT) if isinstance(row, dict) else _ABSENT, f, set())
-                if st != "OK":
-                    bad.append(f"row {i + 1} {loop.var}.{f}: {st}")
+        bad = loop_row_problems(loop, value)
         results.append(Result(loop.path, "loop", "EMPTY" if bad else "OK",
                               "; ".join(bad[:8]) + (" ..." if len(bad) > 8 else "") if bad
                               else f"{len(value)} rows, fields {', '.join(sorted(loop.fields))}"))
@@ -246,6 +249,23 @@ def evaluate(builder: ContextBuilder, refs: TemplateRefs, deferred_cfg: dict[str
             if needs_decision_text is not None and not listed.get(r.key):
                 errors.append(f"{r.key} is {r.status} but is not listed with a reason in docs/needs_my_decision.md")
     return ContractReport(results, reasons, deferred_cfg, errors)
+
+
+def loop_row_problems(loop: Loop, rows: list, where: str = "") -> list[str]:
+    """Fields of every row that do not render (and, for nested loops, of every inner row)."""
+    bad = []
+    for i, row in enumerate(rows):
+        for f in sorted(loop.fields):
+            st = classify(row.get(f, _ABSENT) if isinstance(row, dict) else _ABSENT, f, set())
+            if st != "OK":
+                bad.append(f"{where}row {i + 1} {loop.var}.{f}: {st}")
+        for child in loop.children:
+            inner = row.get(child.path) if isinstance(row, dict) else None
+            if isinstance(inner, list) and inner:
+                bad += loop_row_problems(child, inner, f"{where}row {i + 1} {loop.var}.{child.path} ")
+            else:
+                bad.append(f"{where}row {i + 1} {loop.var}.{child.path}: no rows")
+    return bad
 
 
 LISTING_RE = re.compile(r"^- `([^`]+)` \((UNRESOLVED|IMAGE_MISSING)\): (.+)$", re.M)

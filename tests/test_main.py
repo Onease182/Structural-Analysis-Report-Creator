@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 import uuid
@@ -316,5 +317,9 @@ def test_unresolved_keys_are_matched_to_owner_skipped_tasks():
     items = ra.unresolved_owner_items(ROOT, ra.skipped_tasks(ROOT))
     assert items and all(reason for _, reason, _ in items)
     assert all(owner for _, _, owner in items), [k for k, _, o in items if not o]
-    # a task that was not skipped does not count as an owner decision
-    assert not any(owner for _, _, owner in ra.unresolved_owner_items(ROOT, ["T99"]))
+    # a task that was not skipped does not count as an owner decision; a reason citing a recorded owner
+    # decision ("owner decision T7") does (owner gate d, T7)
+    fake = ra.unresolved_owner_items(ROOT, ["T99"])
+    assert not any(owner for _, reason, owner in fake if not re.search(r"owner decision T\d+\b", reason))
+    cited = [(k, owner) for k, reason, owner in fake if re.search(r"owner decision T\d+\b", reason)]
+    assert cited and all(owner for _, owner in cited)

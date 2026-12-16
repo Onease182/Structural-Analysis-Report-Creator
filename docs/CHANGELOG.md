@@ -10,10 +10,17 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 | Version | Task | Change |
 |---|---|---|
+| 1.1.0 | T7 | Results images of the sample become data tables (45 picture slots of `config/figure_slots.yaml`, located by caption/heading text): material, load, load-case, mass-source, reaction, displacement, drift, torsion and reinforcement tables; user-supplied and deferred image slots; sketches kept; Ld table guarded. |
 | 1.0.0 | T13 | First stamped version: the template as of T10 (captions keep their number fields, no empty header/footer parts, sample wording "story/storys" kept, NBC 105:2025 clause wording from the T4 rules). |
 
 ## Tasks
 
+- **T7 Images to data tables** (resumed by the owner after T13): picture slots located by text
+  (`src/figure_slots.py`), applied by `tools/make_template.py`; T7 tables built from the ETABS CSV / `.e2k`
+  (`src/context_builder.py`); two ETABS 19 load-assignment tables added to the extraction contract from a real
+  ETABS 19 probe (`tools/probe_etabs_tables.py`, `config/etabs19_added_tables.yaml`); format round-trips compare
+  with the sample after the same slot rules; contract check follows nested loops; `docs/figure_plan.md` lists
+  what T7 did with every sample image. Template 1.1.0.
 - **T13 Documentation**: README, user guide, developer guide, known limitations, this changelog; template version
   stamp 1.0.0; the image-slot reason no longer refers to a workbook sheet that does not exist.
 - **T12 Orchestration** (`6587f9d`): `main.py` / `run_report.bat` with `init-project`, `extract`, `inputs`,

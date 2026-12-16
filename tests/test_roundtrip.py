@@ -145,6 +145,9 @@ class RoundTripTextComparisonTests(unittest.TestCase):
         cls.rendered_path = ROOT / "build" / "roundtrip_rendered.docx"
         (ROOT / "build").mkdir(parents=True, exist_ok=True)
         tpl.save(str(cls.rendered_path))
+        # the expected document: the sample after the declared T7 slot rules (src/format_check.slotted)
+        from src import format_check as fc
+        cls.slotted_sample = fc.slotted(Document(str(SAMPLE)))
 
     def test_heading_count_matches(self) -> None:
         sample_doc = Document(str(SAMPLE))
@@ -156,18 +159,21 @@ class RoundTripTextComparisonTests(unittest.TestCase):
         self.assertLessEqual(diff, 2, f"Heading count: sample={len(sample_headings)}, rendered={len(rendered_headings)}")
 
     def test_table_count_matches(self) -> None:
-        sample_doc = Document(str(SAMPLE))
+        sample_doc = self.slotted_sample
         rendered_doc = Document(str(self.rendered_path))
-        # T15 was replaced with an image placeholder per owner decision
+        # T15 was replaced with an image placeholder per owner decision. The T7 tables of the slotted sample
+        # are in an {%p if available %} block this context leaves unset, so they do not render either.
+        from src import figure_slots as fs
+        sample_tables = [t for t in sample_doc.tables if not fs.t7_tag(t._tbl)]
         expected_diff = 1
-        diff = abs(len(sample_doc.tables) - len(rendered_doc.tables))
+        diff = abs(len(sample_tables) - len(rendered_doc.tables))
         self.assertEqual(diff, expected_diff,
-                         f"Table count diff: sample={len(sample_doc.tables)}, "
+                         f"Table count diff: sample={len(sample_tables)}, "
                          f"rendered={len(rendered_doc.tables)}, expected diff={expected_diff}")
 
     def test_image_count_matches(self) -> None:
         WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
-        sample_doc = Document(str(SAMPLE))
+        sample_doc = self.slotted_sample
         rendered_doc = Document(str(self.rendered_path))
         sample_images = list(sample_doc.element.body.iter(f"{{{W_NS}}}inline")) + list(sample_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
         rendered_images = list(rendered_doc.element.body.iter(f"{{{W_NS}}}inline")) + list(rendered_doc.element.body.iter(f"{{{WP_NS}}}anchor"))

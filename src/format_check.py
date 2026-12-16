@@ -6,7 +6,9 @@ The template may differ from the sample only where `tools/make_template.py` says
   * by a style override declared in `config/template_rules.yaml`,
   * by a whole-paragraph insertion listed in `INSERTED_PARAGRAPHS`,
   * by a table replacement (`REPLACED_TABLES`), a loop table (`LOOP_TABLE_*`) or a removed row
-    (`config/load_assessment.yaml removed_rows`).
+    (`config/load_assessment.yaml removed_rows`),
+  * by a picture slot of `config/figure_slots.yaml` (TASKS T7): the sample is compared after the same
+    `apply_figure_slots` code has been applied to it, and each slot is listed as a declared difference.
 Nothing is read from `config/roundtrip_allowed.yaml`. Every difference is returned with the rule that declares it,
 or with rule None (unexpected).
 """
@@ -73,6 +75,45 @@ def make_template_rules():
     return mt
 
 
+class _NoLog:
+    def log(self, *args, **kwargs) -> None:
+        pass
+
+
+def slotted(sample_doc):
+    """A copy of the sample document with the T7 picture slots applied exactly as tools/make_template.py applies
+    them (made once per document; the document itself is not changed). The copy records the declared slot
+    differences and the original index of every sample table."""
+    cached = getattr(sample_doc, "_t7_slotted", None)
+    if cached is not None:
+        return cached
+    if getattr(sample_doc, "_t7_applied", False):
+        return sample_doc
+    import copy
+    import io
+    from src import figure_slots as fs
+    mt = make_template_rules()
+    buf = io.BytesIO()
+    sample_doc.save(buf)
+    original_doc, sample_doc = sample_doc, Document(io.BytesIO(buf.getvalue()))
+    original_doc._t7_slotted = sample_doc
+    originals = [t._tbl for t in sample_doc.tables]
+    cfg = fs.load()
+    locs = fs.locate_all(sample_doc.element.body, cfg)
+    model = copy.deepcopy(originals[mt.T7_MODEL_TABLE])
+    mt.apply_figure_slots(locs, cfg, model, _NoLog())
+    sample_doc._t7_tables = originals          # keeps the lxml proxies (and their ids) alive
+    sample_doc._t7_origin = {id(t): k for k, t in enumerate(originals)}
+    sample_doc._t7_removed = sorted(sample_doc._t7_origin[id(l.elements[0])] for l in locs if l.slot["action"] == "split_table")
+    sample_doc._t7_diffs = [
+        Difference("sample->template", "figure slot", f"slot {l.id}", f"{l.kind}: {len(l.elements)} element(s)",
+                   l.slot.get("key") or l.slot.get("table") or ", ".join(l.slot.get("tables", [])) or "kept",
+                   f"config/figure_slots.yaml slot {l.id} ({l.slot['action']})")
+        for l in locs if l.slot["action"] != "keep"]
+    sample_doc._t7_applied = True
+    return sample_doc
+
+
 def style_overrides() -> dict[str, str]:
     """placeholder text -> style name, from config/template_rules.yaml (action.style_override)."""
     out = {}
@@ -126,8 +167,11 @@ def _align(sample, tpl):
 
 def _sample_and_template(sample_doc, template_doc):
     mt = make_template_rules()
+    sample_doc = slotted(sample_doc)
     sample = []
     for style, text in body_paragraphs(sample_doc):
+        if CONTROL_RE.match(text):
+            continue
         new, applied = apply_t4_rules(text, mt.T4_TEXT_RULES)
         sample.append((style, text, new, applied))
     tpl = [(s, t) for s, t in body_paragraphs(template_doc) if not CONTROL_RE.match(t)]
@@ -210,18 +254,25 @@ def compare_tables(sample_doc, template_doc) -> list[Difference]:
     la = yaml.safe_load(LOAD_ASSESSMENT.read_text(encoding="utf-8"))
     removed_rows = {la["template_table_index"]: sorted(la.get("removed_rows", []))}
     stage = "sample->template"
-    diffs = []
-    kept = [i for i in range(len(sample_doc.tables)) if i not in mt.REPLACED_TABLES]
+    from src import figure_slots as fs
+    sample_doc = slotted(sample_doc)
+    diffs = list(sample_doc._t7_diffs)
+    origin = sample_doc._t7_origin
+    s_plain = [t for t in sample_doc.tables if not fs.t7_tag(t._tbl)]
+    t_plain = [t for t in template_doc.tables if not fs.t7_tag(t._tbl)]
+    diffs += compare_t7_tables([t for t in sample_doc.tables if fs.t7_tag(t._tbl)],
+                               [t for t in template_doc.tables if fs.t7_tag(t._tbl)], stage)
+    by_index = {origin[id(t._tbl)]: t for t in s_plain}
+    kept = [i for i in sorted(by_index) if i not in mt.REPLACED_TABLES]
     for i, placeholder in mt.REPLACED_TABLES.items():
         diffs.append(Difference(stage, "table replaced", f"sample table {i}",
-                                f"{len(sample_doc.tables[i].rows)}x{len(sample_doc.tables[i].columns)} table",
+                                f"{len(by_index[i].rows)}x{len(by_index[i].columns)} table",
                                 placeholder, f"REPLACED_TABLES[{i}]"))
-    if len(kept) != len(template_doc.tables):
-        diffs.append(Difference(stage, "table count", "document", str(len(kept)), str(len(template_doc.tables)),
-                                None))
+    if len(kept) != len(t_plain):
+        diffs.append(Difference(stage, "table count", "document", str(len(kept)), str(len(t_plain)), None))
         return diffs
     for ti, si in enumerate(kept):
-        s, t = sample_doc.tables[si], template_doc.tables[ti]
+        s, t = by_index[si], t_plain[ti]
         loc = f"sample table {si}"
         if len(s.columns) != len(t.columns):
             diffs.append(Difference(stage, "column count", loc, str(len(s.columns)), str(len(t.columns)), None))
@@ -261,6 +312,25 @@ def compare_tables(sample_doc, template_doc) -> list[Difference]:
             continue
         for r, (sr, tr) in enumerate(zip(s_rows, t.rows)):
             diffs += _compare_rows(stage, f"{loc} row {r}", sr, tr)
+    return diffs
+
+
+def compare_t7_tables(sample_tables, template_tables, stage: str) -> list[Difference]:
+    """Generated T7 tables: the template must hold exactly the tables the slot rules generate, cell for cell."""
+    from src import figure_slots as fs
+    a = [(fs.t7_tag(t._tbl), t) for t in sample_tables]
+    b = [(fs.t7_tag(t._tbl), t) for t in template_tables]
+    if [x for x, _ in a] != [x for x, _ in b]:
+        return [Difference(stage, "T7 tables", "document", str([x for x, _ in a]), str([x for x, _ in b]), None)]
+    diffs = []
+    for (tag, s), (_, t) in zip(a, b):
+        if _grid(s) != _grid(t) or _tbl_style(s) != _tbl_style(t) or len(s.rows) != len(t.rows):
+            diffs.append(Difference(stage, "T7 table layout", tag, f"{_grid(s)} {_tbl_style(s)} {len(s.rows)} rows",
+                                    f"{_grid(t)} {_tbl_style(t)} {len(t.rows)} rows", None))
+            continue
+        for r, (sr, tr) in enumerate(zip(s.rows, t.rows)):
+            if _cells(sr) != _cells(tr):
+                diffs.append(Difference(stage, "T7 table cells", f"{tag} row {r}", str(_cells(sr)), str(_cells(tr)), None))
     return diffs
 
 
@@ -314,7 +384,15 @@ def styles_used(doc) -> set[str]:
     return {_style(p) for p in doc.paragraphs}
 
 
-def compare_document_parts(stage: str, a, b, field_rule: dict[str, str] | None = None) -> list[Difference]:
+def compare_document_parts(stage: str, a, b, field_rule: dict[str, str] | None = None,
+                           ctx: dict[str, Any] | None = None) -> list[Difference]:
+    """Sections, headers/footers and field counts. sample->template compares the template with the sample after
+    the T7 slot rules; template->report with ctx declares the SEQ captions repeated by T7 group loops."""
+    if stage == "sample->template":
+        a = slotted(a)
+    if stage == "template->report" and ctx is not None and field_codes(b).get("SEQ", 0) == expected_seq_fields(a, ctx):
+        field_rule = {**(field_rule or {}),
+                      "SEQ": "config/figure_slots.yaml group slots: each caption in a group loop is printed once per group"}
     diffs = []
     sa, sb = sections(a), sections(b)
     if sa != sb:
@@ -335,19 +413,25 @@ def compare_document_parts(stage: str, a, b, field_rule: dict[str, str] | None =
 # template -> rendered report
 # ---------------------------------------------------------------------------------------------------------------
 
-def _conditional_flags(doc) -> list[tuple[str, str, bool]]:
-    """Template paragraphs without control lines; flag = inside a {%p if/for %} block (may be absent)."""
-    out, depth = [], 0
+def _conditional_flags(doc) -> list[tuple[str, str, bool, int | None]]:
+    """Template paragraphs without control lines; flag = inside a {%p if/for %} block (may be absent); the last
+    field is the id of the innermost {%p for %} block (its paragraphs repeat once per row), else None."""
+    out, stack, n_loops = [], [], 0
     for style, text in body_paragraphs(doc):
         if COND_OPEN_RE.match(text):
-            depth += 1
+            if re.match(r"^\{%-?\s*p\s+for\b", text):
+                n_loops += 1
+                stack.append(n_loops)
+            else:
+                stack.append(None)
             continue
         if COND_CLOSE_RE.match(text):
-            depth -= 1
+            stack.pop()
             continue
         if CONTROL_RE.match(text):
             continue
-        out.append((style, text, depth > 0))
+        loop = next((x for x in reversed(stack) if x is not None), None)
+        out.append((style, text, bool(stack), loop))
     return out
 
 
@@ -355,11 +439,27 @@ def compare_rendered_paragraphs(template_doc, report_doc) -> list[Difference]:
     stage = "template->report"
     tpl = _conditional_flags(template_doc)
     rep = body_paragraphs(report_doc)
-    diffs, j = [], 0
-    for i, (style, text, optional) in enumerate(tpl):
-        if j < len(rep) and rep[j][0] == style and matches(text, rep[j][1]):
+    loops: dict[int, list[tuple[str, str]]] = {}
+    for style, text, _, loop in tpl:
+        if loop is not None:
+            loops.setdefault(loop, []).append((style, text))
+    diffs, j, last_loop = [], 0, None
+    for i, (style, text, optional, loop) in enumerate(tpl):
+        # a {%p for %} block repeats once per row: further copies of the block just passed are expected
+        while last_loop is not None and loop != last_loop and j < len(rep) \
+                and not (rep[j][0] == style and matches(text, rep[j][1])) \
+                and any(rep[j][0] == ls and matches(lt, rep[j][1]) for ls, lt in loops[last_loop]):
             j += 1
-            continue
+        # copies are skipped only right after the block, before the first paragraph that follows it
+        last_loop = loop
+        if j < len(rep) and rep[j][0] == style and matches(text, rep[j][1]):
+            # an optional paragraph (if/else branch, loop) that is only a placeholder matches any text: it must not
+            # take a report paragraph that the next required template paragraph matches
+            nxt = next((t for t in tpl[i + 1:] if not t[2]), None)
+            if not (optional and nxt is not None and rep[j][0] == nxt[0] and matches(nxt[1], rep[j][1])
+                    and TAG_RE.search(text) and not TAG_RE.sub("", text).strip()):
+                j += 1
+                continue
         if optional:
             continue
         diffs.append(Difference(stage, "paragraph", f"template paragraph {i}", f"[{style}] {text[:80]}",
@@ -383,13 +483,16 @@ def _ctx_get(ctx: dict[str, Any], dotted: str) -> Any:
 
 def compare_rendered_tables(template_doc, report_doc, ctx: dict[str, Any]) -> list[Difference]:
     mt = make_template_rules()
+    from src import figure_slots as fs
     stage = "template->report"
-    diffs = []
-    if len(template_doc.tables) != len(report_doc.tables):
-        return [Difference(stage, "table count", "document", str(len(template_doc.tables)),
-                           str(len(report_doc.tables)), None)]
-    kept = [i for i in range(len(template_doc.tables) + len(mt.REPLACED_TABLES)) if i not in mt.REPLACED_TABLES]
-    for ti, (t, r) in enumerate(zip(template_doc.tables, report_doc.tables)):
+    diffs = compare_rendered_t7_tables(template_doc, report_doc, ctx)
+    t_plain = [t for t in template_doc.tables if not fs.t7_tag(t._tbl)]
+    r_plain = [t for t in report_doc.tables if not fs.t7_tag(t._tbl)]
+    if len(t_plain) != len(r_plain):
+        return diffs + [Difference(stage, "table count", "document", str(len(t_plain)), str(len(r_plain)), None)]
+    origin = sample_table_indices(template_doc)
+    kept = [origin[k] for k in range(len(t_plain))]
+    for ti, (t, r) in enumerate(zip(t_plain, r_plain)):
         si = kept[ti]
         loc = f"sample table {si}"
         if len(t.columns) != len(r.columns) or _grid(t) != _grid(r) or _tbl_style(t) != _tbl_style(r):
@@ -424,6 +527,85 @@ def compare_rendered_tables(template_doc, report_doc, ctx: dict[str, Any]) -> li
     return diffs
 
 
+def sample_table_indices(template_doc) -> list[int]:
+    """Sample table index of every untagged template table: the sample's tables without REPLACED_TABLES and
+    without the picture tables a T7 split_table slot replaced."""
+    mt = make_template_rules()
+    s = slotted(Document(str(SAMPLE)))
+    gone = set(mt.REPLACED_TABLES) | set(s._t7_removed)
+    return [i for i in range(len(s._t7_tables)) if i not in gone]
+
+
+def _t7_expected(ctx: dict[str, Any], tag: str) -> list[int]:
+    """Data-row count of every copy of a tagged template table ("T7 <slot> <key>[.<group table>]") in the report;
+    [] when the block is not printed."""
+    parts = tag.split(" ")[-1].split(".")
+    base, sub = ".".join(parts[:3]), (parts[3] if len(parts) > 3 else None)
+    data = _ctx_get(ctx, base)
+    if not data.get("available"):
+        return []
+    if "groups" in data:
+        return [len(g[sub or "rows"]) for g in data["groups"]]
+    return [len(data["rows"])]
+
+
+def compare_rendered_t7_tables(template_doc, report_doc, ctx: dict[str, Any]) -> list[Difference]:
+    """Each tagged template table (TASKS T7) prints once per group (group loop) or once, and not at all when the
+    context marks it unavailable; each copy has a header row plus one row per context row."""
+    from src import figure_slots as fs
+    stage = "template->report"
+    want_tags, want_rows, tpl_by_tag = [], [], {}
+    tags = [fs.t7_tag(t._tbl) for t in template_doc.tables if fs.t7_tag(t._tbl)]
+    tpl_by_tag = {fs.t7_tag(t._tbl): t for t in template_doc.tables if fs.t7_tag(t._tbl)}
+    k = 0
+    while k < len(tags):
+        # tables of one group loop (same table key, consecutive) print together, group after group
+        base = ".".join(tags[k].split(" ")[-1].split(".")[:3])
+        block = [tags[k]]
+        while k + len(block) < len(tags) and ".".join(tags[k + len(block)].split(" ")[-1].split(".")[:3]) == base:
+            block.append(tags[k + len(block)])
+        per_tag = [_t7_expected(ctx, tag) for tag in block]
+        for g in range(len(per_tag[0])):
+            for tag, rows in zip(block, per_tag):
+                want_tags.append(tag)
+                want_rows.append(rows[g])
+        k += len(block)
+    got = [(fs.t7_tag(t._tbl), t) for t in report_doc.tables if fs.t7_tag(t._tbl)]
+    if [g for g, _ in got] != want_tags:
+        return [Difference(stage, "T7 table count", "document", f"{len(want_tags)} tables {want_tags}",
+                           f"{len(got)} tables {[g for g, _ in got]}", None)]
+    diffs = []
+    for k, ((tag, r), n) in enumerate(zip(got, want_rows)):
+        t = tpl_by_tag[tag]
+        loc = f"{tag} copy {k}"
+        if _grid(t) != _grid(r) or _tbl_style(t) != _tbl_style(r):
+            diffs.append(Difference(stage, "table layout", loc, f"{_grid(t)} {_tbl_style(t)}",
+                                    f"{_grid(r)} {_tbl_style(r)}", None))
+        if len(r.rows) != 1 + n:
+            diffs.append(Difference(stage, "row count", loc, f"1+{n}", str(len(r.rows)), None))
+            continue
+        pairs = [(t.rows[0], r.rows[0])] + [(t.rows[2], rr) for rr in r.rows[1:]]
+        for ri, (tr, rr) in enumerate(pairs):
+            for ci, (tc, rc) in enumerate(zip(_cells(tr), _cells(rr))):
+                if not matches(tc, rc):
+                    diffs.append(Difference(stage, "cell text", f"{loc} row {ri} col {ci}", tc, rc, None))
+    return diffs
+
+
+def expected_seq_fields(template_doc, ctx: dict[str, Any]) -> int:
+    """SEQ fields the report must hold: the template's, with every caption inside a T7 group loop printed once per
+    group (and not at all when the group table is unavailable)."""
+    from src import figure_slots as fs
+    n = field_codes(template_doc).get("SEQ", 0)
+    for slot in fs.load()["slots"]:
+        if slot["action"] != "group":
+            continue
+        data = _ctx_get(ctx, slot["table"])
+        groups = len(data["groups"]) if data.get("available") else 0
+        n += len(slot["captions"]) * (groups - 1)
+    return n
+
+
 def compare_all(report_docx: Path, context_json: Path, sample: Path = SAMPLE,
                 template: Path = TEMPLATE) -> list[Difference]:
     s, t, r = Document(str(sample)), Document(str(template)), Document(str(report_docx))
@@ -431,7 +613,7 @@ def compare_all(report_docx: Path, context_json: Path, sample: Path = SAMPLE,
     diffs = compare_paragraphs(s, t) + compare_tables(s, t)
     diffs += compare_document_parts("sample->template", s, t)
     diffs += compare_rendered_paragraphs(t, r) + compare_rendered_tables(t, r, ctx)
-    diffs += compare_document_parts("template->report", t, r)
+    diffs += compare_document_parts("template->report", t, r, ctx=ctx)
     return diffs
 
 

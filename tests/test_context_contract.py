@@ -71,8 +71,12 @@ def test_contract_holds_for_the_sample_project(builder, refs, deferred_cfg):
 
 def test_template_parse_finds_the_loops_and_conditions(refs):
     loops = {lp.path: lp.fields for lp in refs.loops}
+    # the four sample loop tables plus one loop per T7 table of config/figure_slots.yaml (owner gate d, T7)
+    from src import figure_slots as fs
+    t7 = {k + (".groups" if spec.get("groups") or k in _t7_group_keys() else ".rows")
+          for k, spec in fs.load()["tables"].items()}
     assert set(loops) == {"table.seismic.vertical_force_dist.rows", "table.modal.rayleigh_x.rows",
-                          "table.modal.rayleigh_y.rows", "table.modal.periods_mass_part.rows"}
+                          "table.modal.rayleigh_y.rows", "table.modal.periods_mass_part.rows"} | t7
     assert loops["table.modal.rayleigh_x.rows"] == {"level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"}
     assert "building.has_staircase" in refs.conditions
     assert len(refs.variables) > 100
@@ -85,9 +89,19 @@ def test_rayleigh_footer_is_a_placeholder_not_a_sample_number():
     assert footers == ["{{ modal.rayleigh_period_x_s }}", "{{ modal.rayleigh_period_y_s }}"]
 
 
+def _t7_group_keys() -> set[str]:
+    from src import figure_slots as fs
+    return {s["table"] for s in fs.load()["slots"] if s["action"] == "group"}
+
+
 def test_every_loop_table_has_data_rows(builder, refs):
     for loop in refs.loops:
         rows = cc.lookup(builder.ctx, loop.path)
+        base = loop.path.rsplit(".", 1)[0]
+        if base.startswith("table.t7.") and cc.lookup(builder.ctx, base + ".available") is False:
+            # a T7 table inside {%p if available %} that the data cannot fill: UNRESOLVED with a reason
+            assert rows == UNRESOLVED_VALUE and builder.key_reasons.get(loop.path), loop.path
+            continue
         assert isinstance(rows, list) and rows, loop.path
         for row in rows:
             assert all(str(row[f]).strip() for f in loop.fields), (loop.path, row)

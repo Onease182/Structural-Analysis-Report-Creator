@@ -119,7 +119,9 @@ def test_unknown_beam_section_leaves_beam_depth_unresolved():
 def test_template_has_no_rat_trap_row():
     from docx import Document
     sample = Document(ROOT / "Chatra Bahadur Ramtel.docx").tables[6]
-    template = Document(ROOT / "templates" / "master_template.docx").tables[6]
+    from src import figure_slots as fs
+    # sample table 6 = the 7th table that comes from the sample (TASKS T7 generated tables are tagged, left out)
+    template = [t for t in Document(ROOT / "templates" / "master_template.docx").tables if not fs.t7_tag(t._tbl)][6]
     assert len(template.rows) == len(sample.rows) - 1
     assert not any("rat trap" in r.cells[0].text.lower() for r in template.rows)
     assert any("rat trap" in r.cells[0].text.lower() for r in sample.rows)  # the row the template drops

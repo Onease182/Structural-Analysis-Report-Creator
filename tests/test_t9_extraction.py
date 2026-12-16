@@ -61,8 +61,8 @@ def test_fixture_csv_headers_equal_the_contract():
     """Header compatibility on the committed ETABS 19 fixtures (the re-extracted ones: etabs-marked test)."""
     for pkg, folder in (("uls", "tables"), ("sls", "sls_tables")):
         for name, spec in ec.contract()["packages"][pkg]["files"].items():
-            if spec.get("csv_header") is None:
-                continue
+            if spec.get("csv_header") is None or spec.get("added_after_fixtures"):
+                continue  # added tables are not in the fixtures; the re-extraction test checks them
             header = list(pd.read_csv(ROOT / folder / f"{name}.csv", nrows=0).columns)
             ec.check_csv_header(pkg, name, header)
 

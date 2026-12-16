@@ -121,9 +121,11 @@ class TemplatePlaceholderTests(unittest.TestCase):
         sample_doc = Document(str(ROOT / "Chatra Bahadur Ramtel.docx"))
         tmpl_doc = Document(str(TEMPLATE))
 
-        # Collect caption paragraphs from the sample
+        # Collect caption paragraphs from the sample after the declared T7 slot rules (captions merged into
+        # a group loop are listed there as slot differences)
+        from src import format_check as fc
         caption_texts = []
-        for p in sample_doc.paragraphs:
+        for p in fc.slotted(sample_doc).paragraphs:
             text = p.text.strip()
             if re.match(r"^(Table|Figure)\s+\d+\s*:", text, re.I):
                 caption_texts.append(text)
@@ -174,7 +176,15 @@ class TemplatePlaceholderTests(unittest.TestCase):
         sample_doc = Document(str(ROOT / "Chatra Bahadur Ramtel.docx"))
         tmpl_doc = Document(str(TEMPLATE))
 
-        sample_anchors = list(sample_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
+        # expected: the sample's anchors after the declared T7 slot rules (a user/table slot replaces its
+        # picture; kept and guarded pictures stay anchored), computed by the slot code make_template runs
+        from src import figure_slots as fs, format_check as fc
+        replaced = [l for l in fs.locate_all(sample_doc.element.body)
+                    if l.slot["action"] not in ("keep", "guard")]
+        n_replaced = sum(1 for l in replaced for e in l.elements for _ in e.iter(f"{{{WP_NS}}}anchor"))
+        sample_anchors = list(fc.slotted(sample_doc).element.body.iter(f"{{{WP_NS}}}anchor"))
+        raw_anchors = list(sample_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
+        self.assertEqual(len(sample_anchors), len(raw_anchors) - n_replaced)
         tmpl_anchors = list(tmpl_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
         self.assertEqual(
             len(tmpl_anchors), len(sample_anchors),

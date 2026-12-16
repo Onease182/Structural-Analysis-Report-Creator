@@ -12,14 +12,14 @@ Completion: 11 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 | T4 Engineering rules in builder | DONE | 516b16e | 2026-12-16 | contract 190 refs: OK 162, UNRESOLVED 12 (all T5, skipped), IMAGE_MISSING 10, DEFERRED 6, MISSING 0; round-trip 0 unexpected; pytest 225 passed; sample torsion X 2.58 = extreme (QA blocking) |
 | T5 Beam deflection IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
 | T6 Slab design IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
-| T7 Images to tables | SKIPPED | | 2026-12-16 | owner: skip; images stay as image slots with `[[MISSING: key]]` markers; figure plan not rebuilt |
+| T7 Images to tables | DONE | (pending) | 2026-12-16 | owner resumed T7 after T13; 45 picture slots (config/figure_slots.yaml) applied by make_template; template 1.1.0; contract 266 refs (OK 225, UNRESOLVED 18, IMAGE_MISSING 14, DEFERRED 9); structural round-trip 0 unexpected; PDF 58->47 pages, 0 unexplained. Fix log: empty AsTop/AsBot (print "—"); DesignType per case; Word "file corrupted" = guard moved only the Fallback of an mc:AlternateContent (pictures() now counts it once); format_check slotted() mutated the shared sample (now a copy) |
 | T8 Report builder (Word, PDF only) | DONE | 6f970a1 | 2026-12-16 | sample -> 51-page PDF (Word 16.0), 0 check failures; --strict exit 1 on 12 T5 keys; pytest 240 passed |
 | T9 ETABS extraction integration | DONE | 902b8ea | 2026-12-16 | scripts take --project; ETABS 19 contract (53 tables, exact names); hard-code audit 0 findings; re-extraction with ETABS 19.0.0: all numbers within 1e-6 except a B16 combo tie (same steel); pytest 272 passed |
 | T10 Format round-trip | DONE | 9b0d615 | 2026-12-16 | structural mode 0 unexpected (rules derived from make_template); format comparison 58 -> 51 pages, 0 unexplained; pytest 296 passed |
 | T11 QA report | DONE | 143757d | 2026-12-16 | qa.py: sample red 2 (extreme torsion), amber 63, green 38; all consistency lines green; pytest 315 passed |
 | T12 Orchestration | DONE | 6587f9d | 2026-12-16 | main.py + run_report.bat, resumable steps, init-project; end-to-end run on a throw-away project with own ETABS; pytest 331 passed |
 | T13 Documentation | DONE | 496b49d | 2026-12-16 | README, USER_GUIDE, DEVELOPER_GUIDE, KNOWN_LIMITATIONS, CHANGELOG; template version 1.0.0 in docx properties; pytest 333 passed |
-| T14 Final acceptance | TODO | | | |
+| T14 Final acceptance | IN PROGRESS | f403728 / 291fa3a | 2026-12-16 | tools/record_acceptance.py; first fresh-clone run 7/8 PASS (criterion 2: parser defect, fixed in 291fa3a); rerun after T7 |
 
 ## T0 log
 

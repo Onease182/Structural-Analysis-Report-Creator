@@ -1,6 +1,6 @@
 # Template Replacement Log
 
-Total replacements: **186**.
+Total replacements: **217**.
 
 | # | Location | Old text (preview) | Placeholder |
 |---|----------|-------------------|-------------|
@@ -50,143 +50,174 @@ Total replacements: **186**.
 | 44 | caption idx=411 (partial) | Table 9:  Vertical distribution of ULS seismic forces (NBC 105:2025 Cl. 6.3) | `Table 9:  Vertical distribution of ULS seismic forces ({{ codes.edition }} Cl. {{ codes.clauses.vert` |
 | 45 | caption idx=435 (partial) | Table 12: Seismic design parameters for the RC moment resisting frame in Damak (NBC 105:2025). | `Table 12: Seismic design parameters for the RC moment resisting frame in {{ building.location }} ({{` |
 | 46 | style override for analysis.mass_irregularity_result | style: Heading4 | `style: BodyText` |
-| 47 | anchored image idx=2 (preserved) | [anchored image, cx=6048375 cy=45085] | `preserved (use replace_pic with rId=None)` |
-| 48 | image idx=5 | [image #5] | `{{ figure.project.report_figure }}` |
-| 49 | image idx=251 | [image #251] | `{{ figure.irregularity.acc_eccentricity }}` |
-| 50 | image idx=332 | [image #332] | `{{ figure.loads.live_first }}` |
-| 51 | image idx=362 | [image #362] | `{{ figure.project.mass_sources_b }}` |
-| 52 | image idx=501 | [image #501] | `{{ figure.foundation.design_main }}` |
-| 53 | image idx=508 | [image #508] | `{{ figure.foundation.design_c }}` |
-| 54 | image idx=522 | [image #522] | `{{ figure.staircase.design_c }}` |
-| 55 | image idx=542 | [image #542] | `{{ figure.drift.displacement }}` |
-| 56 | image idx=605 | [image #605] | `{{ figure.irregularity.soft_story_panel_b }}` |
-| 57 | image idx=613 | [image #613] | `{{ figure.irregularity.in_plane }}` |
-| 58 | anchored image idx=635 (preserved) | [anchored image, cx=1280787 cy=1980247] | `preserved (use replace_pic with rId=rId65)` |
-| 59 | anchored image idx=657 (preserved) | [anchored image, cx=2576128 cy=1822703] | `preserved (use replace_pic with rId=rId67)` |
-| 60 | image idx=683 | [image #683] | `{{ figure.elements.rebar_story2 }}` |
-| 61 | table T0 cell (1,2) | Mr. Chatra Bahadur Ramtel | `{{ client.owner_name }}` |
-| 62 | table T0 cell (2,2) | Damak | `{{ building.location }}` |
-| 63 | table T0 cell (3,2) | Residential | `{{ building.occupancy_class }}` |
-| 64 | table T0 cell (4,2) | Mr. Anij Bhandari | `{{ client.designer_name }}` |
-| 65 | table T0 cell (5,2) | 13925 ”Civil A” | `{{ client.designer_nec_reg }}` |
-| 66 | table T0 cell (6,2) | 9862123845 | `{{ client.designer_contact }}` |
-| 67 | table T0 cell (7,2) | Swarup Engineering Consultancy | `{{ client.consultant_name }}` |
-| 68 | table T0 cell (8,2) | 123 | `{{ client.municipality_reg }}` |
-| 69 | table T0 cell (9,2) | 2026/11/24 | `{{ client.application_date }}` |
-| 70 | table T2 cell (0,2) | Damak | `{{ building.location }}` |
-| 71 | table T2 cell (1,2) | 3 | `{{ building.storeys_count_numeric }}` |
-| 72 | table T2 cell (2,2) | 3 | `{{ building.num_storeys_analysed }}` |
-| 73 | table T2 cell (3,2) | 0 | `{{ building.num_basements }}` |
-| 74 | table T2 cell (4,2) | 3.175 meters | `{{ building.height_ground_floor_m }} meters` |
-| 75 | table T2 cell (5,2) | 3.175 meters | `{{ building.height_typical_floor_m }} meters` |
-| 76 | table T2 cell (6,2) | 9.525 meters | `{{ building.total_height_m }} meters` |
-| 77 | table T2 cell (7,2) | 9.525 meters | `{{ building.height_period_m }} meters` |
-| 78 | table T2 cell (8,2) | Residential Building | `{{ building.occupancy_class }} Building` |
-| 79 | table T3 cell (1,1) | 355 mm X 355 mm | `{{ table.elements.col_desc }}` |
-| 80 | table T3 cell (1,2) | M20 | `{{ materials.concrete_grade_used }}` |
-| 81 | table T3 cell (2,1) | 250 mm X 430 mm | `{{ table.elements.beam_desc }}` |
-| 82 | table T3 cell (2,2) | M20 | `{{ materials.concrete_grade_used }}` |
-| 83 | table T3 cell (3,1) | 150 mm | `{{ table.elements.stair_desc }}` |
-| 84 | table T3 cell (3,2) | M20 | `{{ materials.concrete_grade_used }}` |
-| 85 | table T3 cell (4,1) | 125 mm | `{{ table.elements.slab_desc }}` |
-| 86 | table T3 cell (4,2) | M20 | `{{ materials.concrete_grade_used }}` |
-| 87 | table T3 cell (5,1) | Combined Footing | `{{ table.elements.foundation_desc }}` |
-| 88 | table T3 cell (5,2) | M20 | `{{ materials.concrete_grade_used }}` |
-| 89 | table T3 cell (5,3) | Soil Bearing Capacity is taken as 120 kN/m2 | `{{ foundation.soil_bearing }}` |
-| 90 | table T4 cell (0,2) | Moment Resisting Frames | `{{ structural.system_type_generic }}` |
-| 91 | table T4 cell (1,2) | Combined Footing | `{{ foundation.type }}` |
-| 92 | table T4 cell (2,2) | Conventional | `{{ slab.type }}` |
-| 93 | table T8 cell (0,5) | 9.525 | `{{ building.total_height_m }}` |
-| 94 | table T8 cell (1,1) | Moment Resisting Concrete Frame | `{{ structural.system_type_period_category }}` |
-| 95 | table T8 cell (2,1) | 0.075 | `{{ seismic.time_coefficient_kt }}` |
-| 96 | table T8 cell (3,4) | 0.407 | `{{ modal.empirical_period_unamplified_s }}` |
-| 97 | table T8 cell (5,3) | 0.508 | `{{ modal.empirical_period_s }}` |
-| 98 | table T12 cell (0,2) | 0.508 | `{{ modal.empirical_period_s }}` |
-| 99 | table T12 cell (2,2) | Very Soft Soil | `{{ seismic.site_soil_category }}` |
-| 100 | table T12 cell (3,3) | 1 | `{{ seismic.tc }}` |
-| 101 | table T12 cell (4,2) | C | `{{ seismic.soil_class }}` |
-| 102 | table T12 cell (5,1) | 2.5 | `{{ seismic.alpha }}` |
-| 103 | table T12 cell (6,2) | 2.50 | `{{ seismic.spectral_shape_factor_cht }}` |
-| 104 | table T12 cell (7,1) | Damak | `{{ building.location }}` |
-| 105 | table T12 cell (7,3) | 0.35 | `{{ seismic.zone_factor_z }}` |
-| 106 | table T12 cell (8,2) | Ordinary Structures | `{{ seismic.structural_type }}` |
-| 107 | table T12 cell (9,2) | 1 | `{{ seismic.importance_factor_i_table }}` |
-| 108 | table T12 cell (10,3) | 0.875 | `{{ seismic.elastic_site_spectra_c }}` |
-| 109 | table T12 cell (11,3) | 0.175 | `{{ seismic.elastic_site_spectra_cs }}` |
-| 110 | table T12 cell (13,3) | Reinforced Concrete Moment Resisting Frame | `{{ structural.system_type_table_5_2 }}` |
-| 111 | table T12 cell (14,3) | 4 | `{{ seismic.response_modification_factor_rmu }}` |
-| 112 | table T13 cell (0,1) | 1.5 | `{{ design.overstrength_ultimate }}` |
-| 113 | table T13 cell (1,1) | 1.25 | `{{ design.overstrength_serviceability }}` |
-| 114 | table T13 cell (2,1) | 0.146 | `{{ seismic.hsc_uls }}` |
-| 115 | table T13 cell (3,1) | 0.140 | `{{ seismic.hsc_sls }}` |
-| 116 | table T16 cell (1,1) | Continuous | `{{ table.design.beam_boundary }}` |
-| 117 | table T16 cell (2,1) | 4191 mm | `{{ table.design.beam_effective_span }}` |
-| 118 | table T16 cell (3,1) | 430 mm | `{{ table.design.beam_overall_depth }}` |
-| 119 | table T16 cell (4,1) | 395 mm | `{{ table.design.beam_effective_depth }}` |
-| 120 | table T16 cell (5,1) | 26 | `{{ table.design.beam_basic_ld_ratio }}` |
-| 121 | table T16 cell (6,1) | 186 mm² | `{{ table.design.beam_ast_req }}` |
-| 122 | table T16 cell (7,1) | 226 mm² | `{{ table.design.beam_ast_prov }}` |
-| 123 | table T16 cell (8,1) | 0.229 % | `{{ table.design.beam_pt }}` |
-| 124 | table T16 cell (9,1) | 239 N/mm² | `{{ table.design.beam_fs }}` |
-| 125 | table T16 cell (10,1) | ≈ 1.68 | `{{ table.design.beam_mod_factor }}` |
-| 126 | table T16 cell (11,1) | 43.7 | `{{ table.design.beam_permissible_ld }}` |
-| 127 | table T16 cell (12,1) | 10.61 | `{{ table.design.beam_provided_ld }}` |
-| 128 | table T16 cell (13,1) | 10.61 < 43.7, OK | `{{ table.design.beam_check_result }}` |
-| 129 | table T6 cell (3,1) | 20.400 | `{{ table.loads.load_assessment.plaster_uw }}` |
-| 130 | table T6 cell (4,1) | 18.850 | `{{ table.loads.load_assessment.brick_uw }}` |
-| 131 | table T6 cell (5,1) | 19.625 | `{{ table.loads.load_assessment.avg_uw }}` |
-| 132 | table T6 cell (8,1) | 75.5 | `{{ table.loads.load_assessment.shutter_uw }}` |
-| 133 | table T6 cell (9,1) | 2.63 | `{{ table.loads.load_assessment.shutter_line }}` |
-| 134 | table T6 cell (12,1) | 0.380 | `{{ table.loads.load_assessment.beam_depth }}` |
-| 135 | table T6 cell (13,1) | 2.795 | `{{ table.loads.load_assessment.clear_height }}` |
-| 136 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
-| 137 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
-| 138 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
-| 139 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
-| 140 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
-| 141 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
-| 142 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
-| 143 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
-| 144 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
-| 145 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
-| 146 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
-| 147 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
-| 148 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
-| 149 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
-| 150 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
-| 151 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
-| 152 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
-| 153 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
-| 154 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
-| 155 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
-| 156 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
-| 157 | table T6 row 19 | For 250 mm Wall  (Rat Trap Bond) \|   \|   \| 10.3 \| KN/M \|   | `(row removed)` |
-| 158 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
-| 159 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
-| 160 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
-| 161 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
-| 162 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
-| 163 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
-| 164 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
-| 165 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 166 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
-| 167 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
-| 168 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 169 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
-| 170 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |
-| 171 | T4 text rule | One of the basic virtues of earthquake resistant design of structures is that the structure shall be | `Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}` |
-| 172 | T4 text rule | When lateral load resisting elements are oriented along mutually orthogonal horizontal directions, t | `clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}` |
-| 173 | T4 text rule | According to NBC105:2020, The material should be taken as per Cl.2.1. | `According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_prop` |
-| 174 | T4 text rule | As per the clause 5.5.1.4 of {{ codes.edition }}, if there is an in-plane offset of a vertical seism | `clause {{ codes.clauses.in_plane_discontinuity }} of` |
-| 175 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}` |
-| 176 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }}, a soft story is the one whose stiffness of the la | `{{ codes.clauses.soft_storey }} of {{ codes.edition }},` |
-| 177 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `in the story above,` |
-| 178 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `of the three storeys above.` |
-| 179 | T4 text rule | No in-plane discontinuity is present in the structure. | `{{ analysis.in_plane_discontinuity_result }}` |
-| 180 | T4 text rule | The building is rectangular in shape with no re-entrant corners. | `{{ analysis.reentrant_corner_result }}` |
-| 181 | T4 text rule | No cut-outs larger to cause diaphragm discontinuity can be observed. | `{{ analysis.diaphragm_discontinuity_result }}` |
-| 182 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `{{ analysis.out_of_plane_offset_result }}` |
-| 183 | T4 text rule | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes.edition }}, the Equivalent St | `{{ analysis.esm_applicability_statement }}` |
-| 184 | T4 inserted paragraph | after 'Figure : Torsional Irregularity' | `{{ analysis.torsional_irregularity_result }}` |
-| 185 | style override for analysis.in_plane_discontinuity_result | style: Heading4 | `style: BodyText` |
-| 186 | style override for analysis.mass_irregularity_result | style: BodyText | `style: BodyText` |
+| 47 | table T0 cell (1,2) | Mr. Chatra Bahadur Ramtel | `{{ client.owner_name }}` |
+| 48 | table T0 cell (2,2) | Damak | `{{ building.location }}` |
+| 49 | table T0 cell (3,2) | Residential | `{{ building.occupancy_class }}` |
+| 50 | table T0 cell (4,2) | Mr. Anij Bhandari | `{{ client.designer_name }}` |
+| 51 | table T0 cell (5,2) | 13925 ”Civil A” | `{{ client.designer_nec_reg }}` |
+| 52 | table T0 cell (6,2) | 9862123845 | `{{ client.designer_contact }}` |
+| 53 | table T0 cell (7,2) | Swarup Engineering Consultancy | `{{ client.consultant_name }}` |
+| 54 | table T0 cell (8,2) | 123 | `{{ client.municipality_reg }}` |
+| 55 | table T0 cell (9,2) | 2026/11/24 | `{{ client.application_date }}` |
+| 56 | table T2 cell (0,2) | Damak | `{{ building.location }}` |
+| 57 | table T2 cell (1,2) | 3 | `{{ building.storeys_count_numeric }}` |
+| 58 | table T2 cell (2,2) | 3 | `{{ building.num_storeys_analysed }}` |
+| 59 | table T2 cell (3,2) | 0 | `{{ building.num_basements }}` |
+| 60 | table T2 cell (4,2) | 3.175 meters | `{{ building.height_ground_floor_m }} meters` |
+| 61 | table T2 cell (5,2) | 3.175 meters | `{{ building.height_typical_floor_m }} meters` |
+| 62 | table T2 cell (6,2) | 9.525 meters | `{{ building.total_height_m }} meters` |
+| 63 | table T2 cell (7,2) | 9.525 meters | `{{ building.height_period_m }} meters` |
+| 64 | table T2 cell (8,2) | Residential Building | `{{ building.occupancy_class }} Building` |
+| 65 | table T3 cell (1,1) | 355 mm X 355 mm | `{{ table.elements.col_desc }}` |
+| 66 | table T3 cell (1,2) | M20 | `{{ materials.concrete_grade_used }}` |
+| 67 | table T3 cell (2,1) | 250 mm X 430 mm | `{{ table.elements.beam_desc }}` |
+| 68 | table T3 cell (2,2) | M20 | `{{ materials.concrete_grade_used }}` |
+| 69 | table T3 cell (3,1) | 150 mm | `{{ table.elements.stair_desc }}` |
+| 70 | table T3 cell (3,2) | M20 | `{{ materials.concrete_grade_used }}` |
+| 71 | table T3 cell (4,1) | 125 mm | `{{ table.elements.slab_desc }}` |
+| 72 | table T3 cell (4,2) | M20 | `{{ materials.concrete_grade_used }}` |
+| 73 | table T3 cell (5,1) | Combined Footing | `{{ table.elements.foundation_desc }}` |
+| 74 | table T3 cell (5,2) | M20 | `{{ materials.concrete_grade_used }}` |
+| 75 | table T3 cell (5,3) | Soil Bearing Capacity is taken as 120 kN/m2 | `{{ foundation.soil_bearing }}` |
+| 76 | table T4 cell (0,2) | Moment Resisting Frames | `{{ structural.system_type_generic }}` |
+| 77 | table T4 cell (1,2) | Combined Footing | `{{ foundation.type }}` |
+| 78 | table T4 cell (2,2) | Conventional | `{{ slab.type }}` |
+| 79 | table T8 cell (0,5) | 9.525 | `{{ building.total_height_m }}` |
+| 80 | table T8 cell (1,1) | Moment Resisting Concrete Frame | `{{ structural.system_type_period_category }}` |
+| 81 | table T8 cell (2,1) | 0.075 | `{{ seismic.time_coefficient_kt }}` |
+| 82 | table T8 cell (3,4) | 0.407 | `{{ modal.empirical_period_unamplified_s }}` |
+| 83 | table T8 cell (5,3) | 0.508 | `{{ modal.empirical_period_s }}` |
+| 84 | table T12 cell (0,2) | 0.508 | `{{ modal.empirical_period_s }}` |
+| 85 | table T12 cell (2,2) | Very Soft Soil | `{{ seismic.site_soil_category }}` |
+| 86 | table T12 cell (3,3) | 1 | `{{ seismic.tc }}` |
+| 87 | table T12 cell (4,2) | C | `{{ seismic.soil_class }}` |
+| 88 | table T12 cell (5,1) | 2.5 | `{{ seismic.alpha }}` |
+| 89 | table T12 cell (6,2) | 2.50 | `{{ seismic.spectral_shape_factor_cht }}` |
+| 90 | table T12 cell (7,1) | Damak | `{{ building.location }}` |
+| 91 | table T12 cell (7,3) | 0.35 | `{{ seismic.zone_factor_z }}` |
+| 92 | table T12 cell (8,2) | Ordinary Structures | `{{ seismic.structural_type }}` |
+| 93 | table T12 cell (9,2) | 1 | `{{ seismic.importance_factor_i_table }}` |
+| 94 | table T12 cell (10,3) | 0.875 | `{{ seismic.elastic_site_spectra_c }}` |
+| 95 | table T12 cell (11,3) | 0.175 | `{{ seismic.elastic_site_spectra_cs }}` |
+| 96 | table T12 cell (13,3) | Reinforced Concrete Moment Resisting Frame | `{{ structural.system_type_table_5_2 }}` |
+| 97 | table T12 cell (14,3) | 4 | `{{ seismic.response_modification_factor_rmu }}` |
+| 98 | table T13 cell (0,1) | 1.5 | `{{ design.overstrength_ultimate }}` |
+| 99 | table T13 cell (1,1) | 1.25 | `{{ design.overstrength_serviceability }}` |
+| 100 | table T13 cell (2,1) | 0.146 | `{{ seismic.hsc_uls }}` |
+| 101 | table T13 cell (3,1) | 0.140 | `{{ seismic.hsc_sls }}` |
+| 102 | table T16 cell (1,1) | Continuous | `{{ table.design.beam_boundary }}` |
+| 103 | table T16 cell (2,1) | 4191 mm | `{{ table.design.beam_effective_span }}` |
+| 104 | table T16 cell (3,1) | 430 mm | `{{ table.design.beam_overall_depth }}` |
+| 105 | table T16 cell (4,1) | 395 mm | `{{ table.design.beam_effective_depth }}` |
+| 106 | table T16 cell (5,1) | 26 | `{{ table.design.beam_basic_ld_ratio }}` |
+| 107 | table T16 cell (6,1) | 186 mm² | `{{ table.design.beam_ast_req }}` |
+| 108 | table T16 cell (7,1) | 226 mm² | `{{ table.design.beam_ast_prov }}` |
+| 109 | table T16 cell (8,1) | 0.229 % | `{{ table.design.beam_pt }}` |
+| 110 | table T16 cell (9,1) | 239 N/mm² | `{{ table.design.beam_fs }}` |
+| 111 | table T16 cell (10,1) | ≈ 1.68 | `{{ table.design.beam_mod_factor }}` |
+| 112 | table T16 cell (11,1) | 43.7 | `{{ table.design.beam_permissible_ld }}` |
+| 113 | table T16 cell (12,1) | 10.61 | `{{ table.design.beam_provided_ld }}` |
+| 114 | table T16 cell (13,1) | 10.61 < 43.7, OK | `{{ table.design.beam_check_result }}` |
+| 115 | table T6 cell (3,1) | 20.400 | `{{ table.loads.load_assessment.plaster_uw }}` |
+| 116 | table T6 cell (4,1) | 18.850 | `{{ table.loads.load_assessment.brick_uw }}` |
+| 117 | table T6 cell (5,1) | 19.625 | `{{ table.loads.load_assessment.avg_uw }}` |
+| 118 | table T6 cell (8,1) | 75.5 | `{{ table.loads.load_assessment.shutter_uw }}` |
+| 119 | table T6 cell (9,1) | 2.63 | `{{ table.loads.load_assessment.shutter_line }}` |
+| 120 | table T6 cell (12,1) | 0.380 | `{{ table.loads.load_assessment.beam_depth }}` |
+| 121 | table T6 cell (13,1) | 2.795 | `{{ table.loads.load_assessment.clear_height }}` |
+| 122 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
+| 123 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
+| 124 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
+| 125 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
+| 126 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
+| 127 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
+| 128 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
+| 129 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
+| 130 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
+| 131 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
+| 132 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
+| 133 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
+| 134 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
+| 135 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
+| 136 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
+| 137 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
+| 138 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
+| 139 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
+| 140 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
+| 141 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
+| 142 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
+| 143 | table T6 row 19 | For 250 mm Wall  (Rat Trap Bond) \|   \|   \| 10.3 \| KN/M \|   | `(row removed)` |
+| 144 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
+| 145 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
+| 146 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
+| 147 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
+| 148 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
+| 149 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
+| 150 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
+| 151 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 152 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
+| 153 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
+| 154 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 155 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
+| 156 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |
+| 157 | T7 slot cover | [picture] Structural Analysis and Design Report | `{{ figure.project.cover }}` |
+| 158 | T7 slot cover_figure | [picture]  | `{{ figure.project.report_figure }}` |
+| 159 | T7 slot plan | [picture]  | `{{ figure.building.plan_of_building }}` |
+| 160 | T7 slot section | [picture]  | `{{ figure.building.section_of_building }}` |
+| 161 | T7 slot concrete | [picture] | `table table.t7.concrete_materials` |
+| 162 | T7 slot rebar | [picture] | `table table.t7.rebar_materials` |
+| 163 | T7 slot eccentricity_sketch | [picture] | `kept: accidental eccentricity sketch (cl. 5.6), the same for every project` |
+| 164 | T7 slot eccentricity_plan | [picture] | `kept: accidental eccentricity sketch with Figure 5 caption, the same for every project` |
+| 165 | T7 slot frame_loads | [8 paragraphs: pictures and captions] | `group table table.t7.frame_loads` |
+| 166 | T7 slot area_dead_loads | [6 paragraphs: pictures and captions] | `group table table.t7.area_dead_loads` |
+| 167 | T7 slot area_live_loads | [11 paragraphs: pictures and captions] | `group table table.t7.area_live_loads` |
+| 168 | T7 slot load_cases | [picture] | `table table.t7.load_cases` |
+| 169 | T7 slot mass_source | [picture] | `table table.t7.mass_source` |
+| 170 | T7 slot rayleigh_formula | [picture] | `kept: Rayleigh period formula (eq. 5.1(1)), the same for every project` |
+| 171 | T7 slot design_check | [picture]  | `{{ figure.elements.design_for_frames }}` |
+| 172 | T7 slot beam_sheet_a | [picture]  | `{{ figure.elements.beams_design }}` |
+| 173 | T7 slot beam_sheet_b | [picture]  | `{{ figure.elements.beams_design_b }}` |
+| 174 | T7 slot column_sheet_a | [picture]  | `{{ figure.elements.columns_design }}` |
+| 175 | T7 slot column_sheet_b | [picture]  | `{{ figure.elements.columns_design_b }}` |
+| 176 | T7 slot anchorage | [picture 2] | `kept if materials.ld_table.applies, else {{ materials.ld_table.reason }}` |
+| 177 | T7 slot reactions | [2 paragraphs: pictures and captions] | `group table table.t7.support_reactions` |
+| 178 | T7 slot foundation_sheet_a | [picture]  | `{{ figure.foundation.design_main }}` |
+| 179 | T7 slot foundation_sheet_b | [picture]  | `{{ figure.foundation.design_b }}` |
+| 180 | T7 slot foundation_sheet_c | [picture]  | `{{ figure.foundation.design_c }}` |
+| 181 | T7 slot foundation_sheet_d | [picture]  | `{{ figure.foundation.design_d }}` |
+| 182 | T7 slot stair_sheet_a | [picture]  | `{{ figure.staircase.design_main }}` |
+| 183 | T7 slot stair_sheet_b | [picture]  | `{{ figure.staircase.design_b }}` |
+| 184 | T7 slot stair_sheet_c | [picture]  | `{{ figure.staircase.design_c }}` |
+| 185 | T7 slot drift_criteria | [picture] | `table table.t7.drift_criteria` |
+| 186 | T7 slot uls_displacement | [2 pictures in a table] | `table.t7.uls_displacement_x, table.t7.uls_displacement_y` |
+| 187 | T7 slot sls_displacement | [2 pictures in a table] | `table.t7.sls_displacement_x, table.t7.sls_displacement_y` |
+| 188 | T7 slot uls_drift | [2 pictures in a table] | `table.t7.uls_drift_x, table.t7.uls_drift_y` |
+| 189 | T7 slot sls_drift | [2 pictures in a table] | `table.t7.sls_drift_x, table.t7.sls_drift_y` |
+| 190 | T7 slot sls_drift_panel | [picture] | `table table.t7.sls_drift_utilisation` |
+| 191 | T7 slot torsion_sketch | [picture] | `kept: definition sketch of torsional irregularity (cl. 5.4.2.1), the same for every project` |
+| 192 | T7 slot torsion_panel | [picture] | `table table.t7.torsion` |
+| 193 | T7 slot soft_storey_sketch | [picture] | `kept: definition sketch of soft storey (cl. 5.4.1.2), the same for every project` |
+| 194 | T7 slot in_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 195 | T7 slot re_entrant_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 196 | T7 slot diaphragm_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 197 | T7 slot out_of_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 198 | T7 slot column_reinforcement | [picture] | `table table.t7.column_reinforcement` |
+| 199 | T7 slot beam_schedule | [picture]  | `{{ figure.summary.design }}` |
+| 200 | T7 slot footing_schedule | [picture]  | `{{ figure.foundation.footing_schedule }}` |
+| 201 | T7 slot member_steel | [16 paragraphs: pictures and captions] | `group table table.t7.member_steel` |
+| 202 | T4 text rule | One of the basic virtues of earthquake resistant design of structures is that the structure shall be | `Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}` |
+| 203 | T4 text rule | When lateral load resisting elements are oriented along mutually orthogonal horizontal directions, t | `clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}` |
+| 204 | T4 text rule | According to NBC105:2020, The material should be taken as per Cl.2.1. | `According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_prop` |
+| 205 | T4 text rule | As per the clause 5.5.1.4 of {{ codes.edition }}, if there is an in-plane offset of a vertical seism | `clause {{ codes.clauses.in_plane_discontinuity }} of` |
+| 206 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}` |
+| 207 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }}, a soft story is the one whose stiffness of the la | `{{ codes.clauses.soft_storey }} of {{ codes.edition }},` |
+| 208 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `in the story above,` |
+| 209 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `of the three storeys above.` |
+| 210 | T4 text rule | No in-plane discontinuity is present in the structure. | `{{ analysis.in_plane_discontinuity_result }}` |
+| 211 | T4 text rule | The building is rectangular in shape with no re-entrant corners. | `{{ analysis.reentrant_corner_result }}` |
+| 212 | T4 text rule | No cut-outs larger to cause diaphragm discontinuity can be observed. | `{{ analysis.diaphragm_discontinuity_result }}` |
+| 213 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `{{ analysis.out_of_plane_offset_result }}` |
+| 214 | T4 text rule | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes.edition }}, the Equivalent St | `{{ analysis.esm_applicability_statement }}` |
+| 215 | T4 inserted paragraph | after 'Figure : Torsional Irregularity' | `{{ analysis.torsional_irregularity_result }}` |
+| 216 | style override for analysis.in_plane_discontinuity_result | style: Heading4 | `style: BodyText` |
+| 217 | style override for analysis.mass_irregularity_result | style: BodyText | `style: BodyText` |

@@ -136,7 +136,9 @@ def unresolved_owner_items(clone: Path, skipped: list[str]) -> list[tuple[str, s
     out = []
     for k in keys:
         reason = reasons.get(k, "")
-        owner = any(re.search(rf"TASKS {t}\b", reason) for t in skipped)
+        # an owner decision: the reason names a task the owner skipped, or cites a recorded owner decision
+        # ("owner decision T7 ..." in docs/decisions_taken.md, e.g. the sample fixtures are never re-extracted)
+        owner = any(re.search(rf"TASKS {t}\b", reason) for t in skipped) or bool(re.search(r"owner decision T\d+\b", reason))
         out.append((k, reason, owner))
     return out
 

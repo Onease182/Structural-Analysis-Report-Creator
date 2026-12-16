@@ -1,5 +1,5 @@
 Name,IsDefault,IncLateral,IncVertical,LumpMass,SourceSelf,SourceAdded,SourceLoads,MoveMass,LoadPattern,Multiplier,GUID
-MsSrc1,Yes,Yes,No,Yes,No,No,Yes,No,Dead,1.0,0bb2fba9-aaf4-447c-b7d1-cb2b4792ffcf
+MsSrc1,Yes,Yes,No,Yes,No,No,Yes,No,Dead,1.0,7102621c-ad14-438e-99f2-4744d086f560
 MsSrc1,,,,,,,,,Live,0.3,
 MsSrc1,,,,,,,,,Stair Live,0.3,
 MsSrc1,,,,,,,,,Floor Finish,1.0,

@@ -1,4 +1,5 @@
 analysis:
+  cases: '...'
   diaphragm_discontinuity_result: No cut-outs larger to cause diaphragm discontinuity
     can be o
   esm_applicability_statement: which is less than 15 m. Therefore, the Equivalent
@@ -80,6 +81,7 @@ loads:
 materials:
   as_building_is_less_than_12_m: M20
   concrete_grade_used: M20
+  ld_table: '...'
   rebar_grade_used: Fe500
 modal:
   base_shear_etabs: '240.02'
@@ -130,6 +132,7 @@ table:
   modal: '...'
   modifiers: '...'
   seismic: '...'
+  t7: '...'
 totals:
   fi: '240.10'
   fi_di_x: '3.721'

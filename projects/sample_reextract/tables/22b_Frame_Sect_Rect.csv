@@ -1,5 +1,5 @@
 Name,Material,FromFile,t3,t2,RigidZone,NotSizeType,NotAutoFact,DesignType,AMod,A2Mod,A3Mod,JMod,I2Mod,I3Mod,MMod,WMod,Color,GUID,Notes
-Beam 250 x 430,M20,No,0.43,0.25,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Magenta,8103392d-d319-4240-9c79-8b8ce063343c,
-Column 355 x 355,M20,No,0.355,0.355,No,Auto,1,Column,1,1,1,1,0.7,0.7,1,1,Gray8Dark,eef79a2b-c05f-4e28-9475-ea460660f71d,
-Hidden Beam 125 x 125,M20,No,0.125,0.125,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Blue,d507ecd4-75f9-409f-b293-1c3c6c4ebb0f,
-S. Beam 250X250,M20,No,0.25,0.25,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Yellow,4f5825ac-9aea-47dc-bf67-3e005e9b85b6,
+Beam 250 x 430,M20,No,0.43,0.25,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Magenta,5a0f0589-0ddb-414d-84a1-54d57bdf9f20,
+Column 355 x 355,M20,No,0.355,0.355,No,Auto,1,Column,1,1,1,1,0.7,0.7,1,1,Gray8Dark,5a045a5b-e3e1-40ce-8110-78d5e3755a89,
+Hidden Beam 125 x 125,M20,No,0.125,0.125,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Blue,97d0bb6d-f481-4547-9868-ae06bea70a08,
+S. Beam 250X250,M20,No,0.25,0.25,No,Auto,1,Beam,1,1,1,1,0.35,0.35,1,1,Yellow,37a916e4-3d67-44e2-a0a8-8d4d179c01aa,

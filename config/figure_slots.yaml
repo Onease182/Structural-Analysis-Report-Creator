@@ -1,0 +1,317 @@
+# TASKS T7: every picture of the sample report, found by its caption, its paragraph text or the heading it sits under
+# (never by inventory index), and what the template does with it (rule D12, owner decisions 2026-12-16).
+# Read by src/figure_slots.py (shared by tools/make_template.py, src/format_check.py, tools/generate_figure_plan.py)
+# and by src/context_builder.py (table columns and number formats).
+#
+# find:
+#   caption: "Figure 1: ..."        the picture paragraph just above the Caption paragraph starting with this text
+#   text: "..."                      the picture paragraph whose own text starts with this text
+#   after: "...", nth: N             the N-th picture paragraph after the paragraph starting with this text
+#                                    (headings end the search)
+#   table_caption: "Figure 18: ..."  the sample table holding a caption paragraph starting with this text
+#   span: {first: "Figure 6", last: "Figure 8"}   from the picture of the first caption to the last caption;
+#                                    the span may hold only pictures, captions and empty paragraphs
+# action:
+#   keep         generic sketch or formula, the same for every project (owner 2026-12-16)
+#   user         user-supplied image slot: {{ key }} prints [[MISSING: key]] until an image input exists
+#   deferred     foundation work (D18): {{ key }} prints [[DEFERRED: foundation]]
+#   table        the picture(s) become the data table `table` (guarded: UNRESOLVED marker when the data is missing)
+#   split_table  a sample table of two pictures + two captions becomes table, caption, table, caption
+#   group        the span becomes a loop: per group (storey, load pattern, combination) table(s) + caption(s)
+#   guard        picture number `picture` of the paragraph is kept only when `condition` is true; otherwise the
+#                UNRESOLVED marker of `else`
+slots:
+  - {id: cover, find: {text: "Structural Analysis and Design Report"}, action: user, key: figure.project.cover}
+  - {id: cover_figure, find: {after: "Structural Analysis and Design Report", nth: 1}, action: user,
+     key: figure.project.report_figure}
+  - {id: plan, find: {caption: "Figure 1: Plan of Building"}, action: user, key: figure.building.plan_of_building}
+  - {id: section, find: {caption: "Figure 2: Section of Building"}, action: user,
+     key: figure.building.section_of_building}
+  - {id: concrete, find: {caption: "Figure 3: Material Property (Concrete)"}, action: table,
+     table: table.t7.concrete_materials}
+  - {id: rebar, find: {caption: "Figure 4: Material Property (Rebar)"}, action: table, table: table.t7.rebar_materials}
+  - {id: eccentricity_sketch, find: {text: "EQxEQxDesign eccentricity"}, action: keep,
+     reason: "accidental eccentricity sketch (cl. 5.6), the same for every project"}
+  - {id: eccentricity_plan, find: {text: "CResi,yCMedi,yCM"}, action: keep,
+     reason: "accidental eccentricity sketch with Figure 5 caption, the same for every project"}
+  - {id: frame_loads, find: {span: {first: "Figure 6:", last: "Figure 8:"}}, action: group,
+     table: table.t7.frame_loads, captions: [title]}
+  - {id: area_dead_loads, find: {span: {first: "Figure 9:", last: "Figure 10:"}}, action: group,
+     table: table.t7.area_dead_loads, captions: [title]}
+  - {id: area_live_loads, find: {span: {first: "Figure 11:", last: "Figure 14:"}}, action: group,
+     table: table.t7.area_live_loads, captions: [title]}
+  - {id: load_cases, find: {caption: "Figure 15: Load Cases"}, action: table, table: table.t7.load_cases}
+  - {id: mass_source, find: {text: "Table 7: Mass Source"}, action: table, table: table.t7.mass_source}
+  - {id: rayleigh_formula, find: {after: "Rayleigh method", nth: 1}, action: keep,
+     reason: "Rayleigh period formula (eq. 5.1(1)), the same for every project"}
+  - {id: design_check, find: {caption: "Figure 16: Design check for frames"}, action: user,
+     key: figure.elements.design_for_frames,
+     reason: "ETABS design-check screenshot: the design tables carry no pass/fail column for every member; kept as a slot (D12: when unsure keep the image slot)"}
+  - {id: beam_sheet_a, find: {after: "Design of Beams", nth: 1}, action: user, key: figure.elements.beams_design}
+  - {id: beam_sheet_b, find: {after: "Design of Beams", nth: 2}, action: user, key: figure.elements.beams_design_b}
+  - {id: column_sheet_a, find: {after: "Design of Columns", nth: 1}, action: user, key: figure.elements.columns_design}
+  - {id: column_sheet_b, find: {after: "Design of Columns", nth: 2}, action: user,
+     key: figure.elements.columns_design_b}
+  - {id: anchorage, find: {after: "Anchorage of Beam Longitudinal Reinforcement", nth: 1}, action: guard, picture: 2,
+     condition: materials.ld_table.applies, else: materials.ld_table.reason,
+     reason: "picture 1 (ldh formula and sketch) is generic; picture 2, the Ld table titled 'For FE 500 and M20', is worked out for the materials below"}
+  - {id: reactions, find: {caption: "Figure 17:"}, action: group, table: table.t7.support_reactions, captions: [title],
+     replace_caption: true}
+  - {id: foundation_sheet_a, find: {after: "Design of Foundations", nth: 2}, action: deferred,
+     key: figure.foundation.design_main}
+  - {id: foundation_sheet_b, find: {after: "Design of Foundations", nth: 3}, action: deferred,
+     key: figure.foundation.design_b}
+  - {id: foundation_sheet_c, find: {after: "Design of Foundations", nth: 4}, action: deferred,
+     key: figure.foundation.design_c}
+  - {id: foundation_sheet_d, find: {after: "Design of Foundations", nth: 5}, action: deferred,
+     key: figure.foundation.design_d}
+  - {id: stair_sheet_a, find: {after: "Design of Staircases", nth: 1}, action: user, key: figure.staircase.design_main}
+  - {id: stair_sheet_b, find: {after: "Design of Staircases", nth: 2}, action: user, key: figure.staircase.design_b}
+  - {id: stair_sheet_c, find: {after: "Design of Staircases", nth: 3}, action: user, key: figure.staircase.design_c}
+  - {id: drift_criteria, find: {after: "DISPLACEMENT AND DRIFT CHECK", nth: 1}, action: table,
+     table: table.t7.drift_criteria}
+  - {id: uls_displacement, find: {table_caption: "Figure 18:"}, action: split_table,
+     tables: [table.t7.uls_displacement_x, table.t7.uls_displacement_y],
+     captions: ["Maximum Story Displacement ({{ analysis.cases.uls_x }})",
+                "Maximum Story Displacement ({{ analysis.cases.uls_y }})"]}
+  - {id: sls_displacement, find: {table_caption: "Figure 20:"}, action: split_table,
+     tables: [table.t7.sls_displacement_x, table.t7.sls_displacement_y],
+     captions: ["Maximum Story Displacement ({{ analysis.cases.sls_x }})",
+                "Maximum Story Displacement ({{ analysis.cases.sls_y }})"]}
+  - {id: uls_drift, find: {table_caption: "Figure 22:"}, action: split_table,
+     tables: [table.t7.uls_drift_x, table.t7.uls_drift_y],
+     captions: ["Maximum Story Drift ({{ analysis.cases.uls_x }})", "Maximum Story Drift ({{ analysis.cases.uls_y }})"]}
+  - {id: sls_drift, find: {table_caption: "Figure 24:"}, action: split_table,
+     tables: [table.t7.sls_drift_x, table.t7.sls_drift_y],
+     captions: ["Maximum Story Drift ({{ analysis.cases.sls_x }})", "Maximum Story Drift ({{ analysis.cases.sls_y }})"]}
+  - {id: sls_drift_panel, find: {after: "DISPLACEMENT AND DRIFT CHECK", nth: 2}, action: table,
+     table: table.t7.sls_drift_utilisation}
+  - {id: torsion_sketch, find: {caption: "Figure 26: Torsional Irregularity"}, action: keep,
+     reason: "definition sketch of torsional irregularity (cl. 5.4.2.1), the same for every project"}
+  - {id: torsion_panel, find: {after: "Torsional Irregularity", nth: 2}, action: table, table: table.t7.torsion}
+  - {id: soft_storey_sketch, find: {caption: "Figure 27: Soft story check"}, action: keep,
+     reason: "definition sketch of soft storey (cl. 5.4.1.2), the same for every project"}
+  - {id: in_plane_sketch, find: {caption: "Figure 28: In-Plane Discontinuity"}, action: keep,
+     reason: "definition sketch, the same for every project"}
+  - {id: re_entrant_sketch, find: {caption: "Figure 29: Re-entrant corners"}, action: keep,
+     reason: "definition sketch, the same for every project"}
+  - {id: diaphragm_sketch, find: {caption: "Figure 30: Diaphragm Discontinuity"}, action: keep,
+     reason: "definition sketch, the same for every project"}
+  - {id: out_of_plane_sketch, find: {caption: "Figure 31: Out of plane offset"}, action: keep,
+     reason: "definition sketch, the same for every project"}
+  - {id: column_reinforcement, find: {after: "Design Summary", nth: 1}, action: table,
+     table: table.t7.column_reinforcement}
+  - {id: beam_schedule, find: {after: "Design Summary", nth: 2}, action: user, key: figure.summary.design,
+     reason: "hand-made beam schedule (provided bars and stirrups): no data source; kept as a slot"}
+  - {id: footing_schedule, find: {after: "Design Summary", nth: 3}, action: deferred,
+     key: figure.foundation.footing_schedule}
+  - {id: member_steel, find: {span: {first: "Figure 32:", last: "Figure 36:"}}, action: group,
+     table: table.t7.member_steel, tables_in_group: [beams, columns], captions: [beams_title, columns_title]}
+
+# Ld table guard (slot anchorage): the sample's table is titled "For FE 500 and M20" (text of the picture itself).
+ld_table:
+  concrete_fck_mpa: 20
+  rebar_fy_mpa: 500
+
+# Load-pattern types of 24_Load_Patterns.csv (ETABS 19 names) for the two area-load groups. An area-load pattern of
+# any other type stops the build with its name (never guessed into a group).
+area_load_types:
+  dead: ["Dead", "Super Dead"]
+  live: ["Live", "Roof Live", "Reducible Live"]
+
+# Data tables: columns (field, header) and number formats (python format spec). The template table is built from
+# these headers; the builder formats every numeric field with its spec.
+tables:
+  table.t7.concrete_materials:
+    source: ".e2k $ MATERIAL PROPERTIES (concrete materials used by frame or slab sections)"
+    columns:
+      - {field: material, header: "Material"}
+      - {field: fck, header: "fck (MPa)", format: ".1f"}
+      - {field: e, header: "E (MPa)", format: ",.0f"}
+      - {field: poisson, header: "Poisson's ratio", format: ".2f"}
+      - {field: unit_weight, header: "Unit weight (kN/m³)", format: ".2f"}
+  table.t7.rebar_materials:
+    source: ".e2k $ MATERIAL PROPERTIES (rebar materials used by concrete sections)"
+    columns:
+      - {field: material, header: "Material"}
+      - {field: fy, header: "fy (MPa)", format: ".0f"}
+      - {field: fu, header: "fu (MPa)", format: ".0f"}
+      - {field: e, header: "E (MPa)", format: ",.0f"}
+      - {field: unit_weight, header: "Unit weight (kN/m³)", format: ".2f"}
+  table.t7.frame_loads:
+    source: "36_Frame_Load_Distributed.csv, one group per storey and load pattern"
+    columns:
+      - {field: member, header: "Member"}
+      - {field: load_start, header: "Load at start (kN/m)", format: ".2f"}
+      - {field: load_end, header: "Load at end (kN/m)", format: ".2f"}
+      - {field: rel_start, header: "From (relative)", format: ".2f"}
+      - {field: rel_end, header: "To (relative)", format: ".2f"}
+  table.t7.area_dead_loads:
+    source: "35_Area_Load_Uniform.csv, patterns of type Dead / Super Dead, one group per storey and pattern"
+    columns:
+      - {field: area, header: "Area"}
+      - {field: load, header: "Load (kN/m²)", format: ".2f"}
+  table.t7.area_live_loads:
+    source: "35_Area_Load_Uniform.csv, patterns of type Live / Roof Live, one group per storey and pattern"
+    columns:
+      - {field: area, header: "Area"}
+      - {field: load, header: "Load (kN/m²)", format: ".2f"}
+  table.t7.load_cases:
+    source: "25_Load_Cases.csv"
+    columns:
+      - {field: case, header: "Load case"}
+      - {field: design_type, header: "Design type"}
+      - {field: pattern, header: "Load pattern"}
+      - {field: factor, header: "Load factor", format: ".2f"}   # ETABS LoadSF; not "scale factor" (that phrase is reserved for the ESM scale factor, which is never printed)
+  table.t7.mass_source:
+    source: "28_Mass_Source.csv"
+    columns:
+      - {field: source, header: "Mass source"}
+      - {field: pattern, header: "Load pattern"}
+      - {field: multiplier, header: "Multiplier", format: ".2f"}
+  table.t7.support_reactions:
+    source: "11_Joint_Reactions.csv, one group per combination extracted (cases.reaction_combo_keywords)"
+    columns:
+      - {field: joint, header: "Joint"}
+      - {field: step, header: "Step"}
+      - {field: fx, header: "FX (kN)", format: ".2f"}
+      - {field: fy, header: "FY (kN)", format: ".2f"}
+      - {field: fz, header: "FZ (kN)", format: ".2f"}
+      - {field: mx, header: "MX (kN·m)", format: ".2f"}
+      - {field: my, header: "MY (kN·m)", format: ".2f"}
+      - {field: mz, header: "MZ (kN·m)", format: ".2f"}
+  table.t7.drift_criteria:
+    source: "context drift tables (04_Story_Drifts.csv x Rmu x kd, S01_Story_Drifts.csv x kd), maximum per case"
+    columns:
+      - {field: check, header: "Check"}
+      - {field: case, header: "Load case"}
+      - {field: story, header: "Storey"}
+      - {field: value, header: "Maximum drift ratio", format: ".6f"}
+      - {field: limit, header: "Limit", format: ".3f"}
+      - {field: status, header: "Status"}
+  table.t7.uls_displacement_x: &disp
+    source: "33_Story_Max_Avg_Displacements.csv x Rmu x kd"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: step, header: "Step"}
+      - {field: maximum_mm, header: "Maximum (mm)", format: ".3f"}
+      - {field: average_mm, header: "Average (mm)", format: ".3f"}
+  table.t7.uls_displacement_y: *disp
+  table.t7.sls_displacement_x: &sdisp
+    source: "S14_Story_Max_Avg_Displacements.csv x kd"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: step, header: "Step"}
+      - {field: maximum_mm, header: "Maximum (mm)", format: ".3f"}
+      - {field: average_mm, header: "Average (mm)", format: ".3f"}
+  table.t7.sls_displacement_y: *sdisp
+  table.t7.uls_drift_x: &udrift
+    source: "04_Story_Drifts.csv x Rmu x kd"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: step, header: "Step"}
+      - {field: drift_ratio, header: "Drift ratio", format: ".6f"}
+      - {field: limit, header: "Limit", format: ".3f"}
+      - {field: status, header: "Status"}
+  table.t7.uls_drift_y: *udrift
+  table.t7.sls_drift_x: &sdrift
+    source: "S01_Story_Drifts.csv x kd"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: step, header: "Step"}
+      - {field: drift_ratio, header: "Drift ratio", format: ".6f"}
+      - {field: limit, header: "Limit", format: ".3f"}
+      - {field: status, header: "Status"}
+  table.t7.sls_drift_y: *sdrift
+  table.t7.sls_drift_utilisation:
+    source: "S01_Story_Drifts.csv x kd, maximum over the eccentricity steps per storey"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: drift_x, header: "Drift X", format: ".6f"}
+      - {field: util_x, header: "Utilisation X (%)", format: ".0f"}
+      - {field: drift_y, header: "Drift Y", format: ".6f"}
+      - {field: util_y, header: "Utilisation Y (%)", format: ".0f"}
+      - {field: status, header: "Status"}
+  table.t7.torsion:
+    source: "nbc105_drift.torsion_check (32_Joint_Displacements.csv, centre-of-mass step)"
+    columns:
+      - {field: direction, header: "Direction"}
+      - {field: story, header: "Storey"}
+      - {field: dmax, header: "δmax (mm)", format: ".3f"}
+      - {field: dmin, header: "δmin (mm)", format: ".3f"}
+      - {field: ratio, header: "δmax / δmin", format: ".3f"}
+      - {field: category, header: "Result"}
+  table.t7.column_reinforcement:
+    source: "07_Column_Design.csv (largest RatioRebar per column and storey), bar ladder of generate_sls_drift_report.py (D10)"
+    columns:
+      - {field: story, header: "Storey"}
+      - {field: column, header: "Column"}
+      - {field: section, header: "Section"}
+      - {field: required_pct, header: "Required (%)", format: ".2f"}
+      - {field: required_mm2, header: "Required (mm²)", format: ".0f"}
+      - {field: provided, header: "Provided bars"}
+      - {field: provided_mm2, header: "Provided (mm²)", format: ".0f"}
+      - {field: provided_pct, header: "Provided (%)", format: ".2f"}
+  table.t7.member_steel:
+    source: "08b_Beam_Flexure_Env.csv (largest AsTop / AsBot per location) and 07_Column_Design.csv, per storey"
+    groups:
+      beams:
+        - {field: beam, header: "Beam"}
+        - {field: section, header: "Section"}
+        - {field: top_i, header: "Top End-I (mm²)", format: ".0f"}
+        - {field: top_m, header: "Top Middle (mm²)", format: ".0f"}
+        - {field: top_j, header: "Top End-J (mm²)", format: ".0f"}
+        - {field: bot_i, header: "Bottom End-I (mm²)", format: ".0f"}
+        - {field: bot_m, header: "Bottom Middle (mm²)", format: ".0f"}
+        - {field: bot_j, header: "Bottom End-J (mm²)", format: ".0f"}
+      columns:
+        - {field: column, header: "Column"}
+        - {field: section, header: "Section"}
+        - {field: location, header: "Location"}
+        - {field: required_pct, header: "Required (%)", format: ".2f"}
+        - {field: required_mm2, header: "Required (mm²)", format: ".0f"}
+
+# Registry figure keys that no slot uses after T7, with the reason (listed in docs/figure_plan.md).
+retired_registry_keys:
+  figure.materials.concrete: "Figure 3 is the table table.t7.concrete_materials"
+  figure.materials.material_property_rebar: "Figure 4 is the table table.t7.rebar_materials"
+  figure.irregularity.eqx_eccentricity: "accidental eccentricity sketch kept as fixed content"
+  figure.irregularity.eqx_eccentricity_b: "accidental eccentricity sketch kept as fixed content"
+  figure.irregularity.acc_eccentricity: "accidental eccentricity sketch kept as fixed content"
+  figure.irregularity.acc_eccentricity_b: "accidental eccentricity sketch kept as fixed content"
+  figure.loads.wall_first: "Figures 6-8 are the group table table.t7.frame_loads"
+  figure.loads.wall_second: "Figures 6-8 are the group table table.t7.frame_loads"
+  figure.loads.wall_third: "Figures 6-8 are the group table table.t7.frame_loads"
+  figure.building.finish_first: "Figures 9-10 are the group table table.t7.area_dead_loads"
+  figure.building.finish_second: "Figures 9-10 are the group table table.t7.area_dead_loads"
+  figure.loads.live_first: "Figures 11-14 are the group table table.t7.area_live_loads"
+  figure.loads.live_second: "Figures 11-14 are the group table table.t7.area_live_loads"
+  figure.loads.roof_live_second: "Figures 11-14 are the group table table.t7.area_live_loads"
+  figure.loads.roof_live_top: "Figures 11-14 are the group table table.t7.area_live_loads"
+  figure.loads.cases: "Figure 15 (load cases) is the table table.t7.load_cases"
+  figure.project.mass_sources_considered: "Table 7 / Figure 15 (mass source) is the table table.t7.mass_source"
+  figure.project.mass_sources_b: "Table 7 / Figure 15 (mass source) is the table table.t7.mass_source"
+  figure.modal.uls_force_distribution: "Table 9 is already a data table (T1)"
+  figure.foundation.reaction_uls: "Figure 17 is the group table table.t7.support_reactions"
+  figure.foundation.reaction_uls_b: "Figure 17 is the group table table.t7.support_reactions"
+  figure.foundation.reaction_uls_c: "Figure 17 is the group table table.t7.support_reactions"
+  figure.drift.displacement: "drift panels are the tables table.t7.drift_criteria / sls_drift_utilisation"
+  figure.drift.displacement_b: "drift panels are the tables table.t7.drift_criteria / sls_drift_utilisation"
+  figure.irregularity.torsional: "torsion sketch kept as fixed content; the panel is table.t7.torsion"
+  figure.irregularity.soft_story: "soft storey sketch kept as fixed content"
+  figure.irregularity.soft_story_panel_b: "soft storey sketch kept as fixed content"
+  figure.irregularity.in_plane: "definition sketch kept as fixed content"
+  figure.irregularity.re_entrant_corners: "definition sketch kept as fixed content"
+  figure.irregularity.diaphragm: "definition sketch kept as fixed content"
+  figure.irregularity.out_of_plane_offset: "definition sketch kept as fixed content"
+  figure.summary.panel_a: "column reinforcement panel is the table table.t7.column_reinforcement"
+  figure.summary.panel_b: "footing schedule is the deferred slot figure.foundation.footing_schedule"
+  figure.elements.rebar_grid_a: "Figures 32-36 are the group table table.t7.member_steel"
+  figure.elements.rebar_grid_b: "Figures 32-36 are the group table table.t7.member_steel"
+  figure.elements.rebar_story1: "Figures 32-36 are the group table table.t7.member_steel"
+  figure.elements.rebar_story2: "Figures 32-36 are the group table table.t7.member_steel"
+  figure.elements.rebar_story3: "Figures 32-36 are the group table table.t7.member_steel"
+  table.drift.uls_displacement_figures_x_y: "picture table (Figure 18/19) split into table.t7.uls_displacement_x / _y"
+  table.drift.sls_displacement_figures_x_y: "picture table (Figure 20/21) split into table.t7.sls_displacement_x / _y"
+  table.drift.uls_story_drift_figures_x_y: "picture table (Figure 22/23) split into table.t7.uls_drift_x / _y"
+  table.drift.sls_story_drift_figures_x_y: "picture table (Figure 24/25) split into table.t7.sls_drift_x / _y"

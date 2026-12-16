@@ -83,7 +83,10 @@ def test_structure_doc_is_current(report):
 
 def test_template_keeps_every_sample_field_and_header(docs):
     sample, tpl = docs
-    assert fc.field_codes(sample) == fc.field_codes(tpl)
+    # every field of the sample is kept, except the captions the declared T7 slot rules merge into group loops
+    # (the expectation is the sample after the same slot code tools/make_template.py runs; owner gate d, T7)
+    assert fc.field_codes(fc.slotted(sample)) == fc.field_codes(tpl)
+    assert fc.field_codes(fc.slotted(sample))["SEQ"] < fc.field_codes(sample)["SEQ"]
     assert fc.sections(sample) == fc.sections(tpl)
     assert [h.split(": ")[0] + (": (linked)" if h.endswith("(linked)") else "") for h in fc.headers_footers(sample)] \
         == [h.split(": ")[0] + (": (linked)" if h.endswith("(linked)") else "") for h in fc.headers_footers(tpl)]
@@ -91,6 +94,12 @@ def test_template_keeps_every_sample_field_and_header(docs):
     for caption in ("Table 9:", "Table 12:"):
         p = _para(tpl, caption)
         assert any("SEQ" in (x.text or "") for x in p._p.iter(f"{W}instrText")), caption
+
+
+def _plain(doc):
+    """The document's tables that come from the sample (TASKS T7 generated tables, tagged, left out)."""
+    from src import figure_slots as fs
+    return [t for t in doc.tables if not fs.t7_tag(t._tbl)]
 
 
 # ------------------------------------------------------------------------------------- mutations: template
@@ -136,7 +145,7 @@ def test_mutation_paragraph_inserted(docs):
 def test_mutation_table_row_removed(docs):
     sample, tpl = docs
     tpl = Document(str(fc.TEMPLATE))
-    tr = tpl.tables[7].rows[3]._tr
+    tr = _plain(tpl)[7].rows[3]._tr
     tr.getparent().remove(tr)
     bad = _unexpected(fc.compare_tables(sample, tpl))
     assert [d.kind for d in bad] == ["row count"]
@@ -145,7 +154,7 @@ def test_mutation_table_row_removed(docs):
 def test_mutation_table_cell_fixed_text(docs):
     sample, tpl = docs
     tpl = Document(str(fc.TEMPLATE))
-    cell = tpl.tables[3].rows[0].cells[0]
+    cell = _plain(tpl)[3].rows[0].cells[0]
     _set_text(cell.paragraphs[0], "Member")
     bad = _unexpected(fc.compare_tables(sample, tpl))
     assert bad and bad[0].kind == "cell text" and bad[0].actual == "Member"
@@ -154,7 +163,7 @@ def test_mutation_table_cell_fixed_text(docs):
 def test_mutation_loop_table_header(docs):
     sample, tpl = docs
     tpl = Document(str(fc.TEMPLATE))
-    _set_text(tpl.tables[9].rows[0].cells[0].paragraphs[0], "Storey")
+    _set_text(_plain(tpl)[9].rows[0].cells[0].paragraphs[0], "Storey")
     assert any(d.kind == "cell text" and "row 0" in d.location for d in _unexpected(fc.compare_tables(sample, tpl)))
 
 
@@ -165,9 +174,10 @@ def test_mutation_caption_field_lost(docs):
     for x in list(p._p.iter(f"{W}instrText")):
         x.getparent().remove(x)
     bad = _unexpected(fc.compare_document_parts("sample->template", sample, tpl))
-    # the caption's field is now an empty field and one SEQ number is missing
+    # the caption's field is now an empty field and one SEQ number is missing (count after the T7 slot rules)
+    n = fc.field_codes(fc.slotted(sample))["SEQ"]
     assert sorted((d.kind, d.location, d.expected, d.actual) for d in bad) == [
-        ("field count", "(empty) fields", "0", "1"), ("field count", "SEQ fields", "50", "49")]
+        ("field count", "(empty) fields", "0", "1"), ("field count", "SEQ fields", str(n), str(n - 1))]
 
 
 # --------------------------------------------------------------------------------------- mutations: report
@@ -183,7 +193,7 @@ def test_mutation_report_paragraph_dropped(report, docs):
 def test_mutation_report_loop_row_dropped(report, docs):
     docx, ctx = report
     rep = Document(str(docx))
-    tr = rep.tables[9].rows[2]._tr
+    tr = _plain(rep)[9].rows[2]._tr
     tr.getparent().remove(tr)
     bad = _unexpected(fc.compare_rendered_tables(docs[1], rep, json.loads(ctx.read_text(encoding="utf-8"))))
     assert [(d.kind, d.location) for d in bad] == [("row count", "sample table 9")]
@@ -192,7 +202,7 @@ def test_mutation_report_loop_row_dropped(report, docs):
 def test_mutation_report_fixed_cell_text(report, docs):
     docx, ctx = report
     rep = Document(str(docx))
-    _set_text(rep.tables[12].rows[0].cells[0].paragraphs[0], "Period")
+    _set_text(_plain(rep)[12].rows[0].cells[0].paragraphs[0], "Period")
     bad = _unexpected(fc.compare_rendered_tables(docs[1], rep, json.loads(ctx.read_text(encoding="utf-8"))))
     assert bad and bad[0].kind == "cell text"
 
@@ -201,7 +211,9 @@ def test_mutation_report_section_layout(report, docs):
     docx, _ = report
     rep = Document(str(docx))
     rep.sections[0].left_margin = rep.sections[0].left_margin + 100000
-    assert [d.kind for d in _unexpected(fc.compare_document_parts("template->report", docs[1], rep))] == ["sections"]
+    ctx = json.loads(report[1].read_text(encoding="utf-8"))
+    assert [d.kind for d in _unexpected(fc.compare_document_parts("template->report", docs[1], rep, ctx=ctx))] \
+        == ["sections"]
 
 
 # --------------------------------------------------------------------------------------------- rule matching

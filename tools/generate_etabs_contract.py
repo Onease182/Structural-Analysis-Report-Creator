@@ -99,6 +99,7 @@ def build() -> dict:
             files[name] = {"etabs_table": None, "derived": True,
                            "csv_header": _header(ROOT / folder / f"{name}.csv")}
         contract["packages"][pkg] = {"folder_in_sample": folder, "files": files, "not_in_sample": not_in_sample}
+    add_added_tables(contract)
     uls_manifest = json.loads((ROOT / "tables" / "extraction_manifest.json").read_text(encoding="utf-8"))
     e2k_head = (ROOT / "tables" / "Chatra Bahadur Ramel_ULS.e2k").read_text(encoding="utf-8", errors="replace")[:400]
     if "ETABS 19.0.0" in e2k_head:
@@ -108,6 +109,32 @@ def build() -> dict:
     contract["etabs_version"] = "19.0.0"
     contract["sample_available_table_count"] = uls_manifest.get("available_table_count")
     return contract
+
+
+ADDED = ROOT / "config" / "etabs19_added_tables.yaml"
+
+
+def add_added_tables(contract: dict) -> None:
+    """Tables added after the fixtures (config/etabs19_added_tables.yaml): exact name checked against the sample's
+    ETABS 19 table list, exact fields taken from the committed probe of a real ETABS 19 run."""
+    added = yaml.safe_load(ADDED.read_text(encoding="utf-8"))
+    probe = json.loads((ROOT / added["probe"]).read_text(encoding="utf-8"))
+    if not str(probe.get("etabs_version", "")).startswith("19."):
+        raise SystemExit(f"{added['probe']}: ETABS version {probe.get('etabs_version')} is not 19")
+    if probe.get("units") != "kN-m-C":
+        raise SystemExit(f"{added['probe']}: units {probe.get('units')} are not kN-m-C")
+    for pkg, (folder, _manifest) in PACKAGES.items():
+        available = available_names(folder)
+        for name, spec in (added.get(pkg) or {}).items():
+            table = exact_name(spec["etabs_table"], available, f"config/etabs19_added_tables.yaml {name}")
+            fields = (probe["tables"].get(table) or {}).get("fields")
+            if not fields:
+                raise SystemExit(f"{added['probe']}: no fields recorded for '{table}'")
+            if name in contract["packages"][pkg]["files"]:
+                raise SystemExit(f"{name} is already a fixture table")
+            contract["packages"][pkg]["files"][name] = {
+                "etabs_table": table, "etabs_fields": fields, "csv_header": fields,
+                "added_after_fixtures": f"{added['probe']} (ETABS {probe['etabs_version']}, {probe['date'][:10]})"}
 
 
 def doc_section(contract: dict) -> str:
@@ -122,6 +149,7 @@ def doc_section(contract: dict) -> str:
             nf = len(spec.get("etabs_fields") or [])
             nc = len(spec.get("csv_header") or [])
             note = " (empty in the sample)" if spec.get("empty_in_sample") else ""
+            note += " (added after the fixtures; fields from the ETABS 19 probe)" if spec.get("added_after_fixtures") else ""
             lines.append(f"| {pkg.upper()} | `{name}.csv` | {table}{note} | {nf} | {nc} |")
         for name, spec in data["not_in_sample"].items():
             lines.append(f"| {pkg.upper()} | `{name}.csv` | not in the sample model (probe: \"{spec['probe_prefix']}\") | - | - |")

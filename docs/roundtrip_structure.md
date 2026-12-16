@@ -8,12 +8,14 @@ Report compared: `build/roundtrip_structure/sample/sample_Structural_Report.docx
 
 | Stage | Kind | Declared by a rule | Unexpected |
 |---|---|---|---|
+| sample->template | figure slot | 36 | 0 |
 | sample->template | fixed text | 10 | 0 |
 | sample->template | paragraph added | 2 | 0 |
 | sample->template | row count | 4 | 0 |
 | sample->template | row removed | 1 | 0 |
 | sample->template | style | 2 | 0 |
 | sample->template | table replaced | 1 | 0 |
+| template->report | field count | 1 | 0 |
 
 **Unexpected differences: 0.**
 
@@ -22,22 +24,59 @@ Report compared: `build/roundtrip_structure/sample/sample_Structural_Report.docx
 | Stage | Kind | Location | Sample | Template/report | Rule |
 |---|---|---|---|---|---|
 | sample->template | fixed text | paragraph 155 ('According to NBC105:2020, The material shoul | According to NBC105:2020, The material should be taken as per Cl.2.1. | According to {{ codes.edition }}, The material should be taken as per  | T4_TEXT_RULES: 'According to NBC105:2020, The material should be taken as per Cl.2.1.' -> 'According to {{ codes.edition |
-| sample->template | fixed text | paragraph 304 ('As per Clause 3.2.1 of NBC 105:2025, the Equ | As per Clause 3.2.1 of NBC 105:2025, the Equivalent Static Method may  | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes | T4_TEXT_RULES: 'which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, and |
-| sample->template | fixed text | paragraph 309 ('When lateral load resisting elements are ori | When lateral load resisting elements are oriented along mutually ortho | When lateral load resisting elements are oriented along mutually ortho | T4_TEXT_RULES: 'clause 3.6.1 of NBC 105:2020' -> 'clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}' |
-| sample->template | paragraph added | template paragraph 346 |  | {{ figure.design.slab_sheet }} | INSERTED_PARAGRAPHS: replaces sample table T15 (slab design sheet) |
-| sample->template | fixed text | paragraph 444 ('One of the basic virtues of earthquake resis | One of the basic virtues of earthquake resistant design of structures  | One of the basic virtues of earthquake resistant design of structures  | T4_TEXT_RULES: 'Clause 5.5 of NBC 105:2020' -> 'Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}' |
-| sample->template | paragraph added | template paragraph 450 |  | {{ analysis.torsional_irregularity_result }} | INSERTED_PARAGRAPHS: TASKS T4: torsion conclusion after the torsion figure caption |
-| sample->template | fixed text | paragraph 452 ('As per the clause 5.5.1.2, a soft story is t | As per the clause 5.5.1.2, a soft story is the one whose stiffness of  | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition  | T4_TEXT_RULES: '{{ codes.clauses.soft_storey }},' -> '{{ codes.clauses.soft_storey }} of {{ codes.edition }},'; T4_TEXT_ |
-| sample->template | fixed text | paragraph 457 ('As per the clause 5.5.1.4 of NBC 105:2020, i | As per the clause 5.5.1.4 of NBC 105:2020, if there is an in-plane off | As per the clause {{ codes.clauses.in_plane_discontinuity }} of {{ cod | T4_TEXT_RULES: 'clause 5.5.1.4 of' -> 'clause {{ codes.clauses.in_plane_discontinuity }} of' |
-| sample->template | fixed text | paragraph 458 ('No in-plane discontinuity is present in the  | No in-plane discontinuity is present in the structure. | {{ analysis.in_plane_discontinuity_result }} | T4_TEXT_RULES: 'No in-plane discontinuity is present in the structure.' -> '{{ analysis.in_plane_discontinuity_result }} |
-| sample->template | style | paragraph 458 ('No in-plane discontinuity is present in the  | Heading 4 | Body Text | config/template_rules.yaml style_override for {{ analysis.in_plane_discontinuity_result }} |
-| sample->template | style | paragraph 465 ('No mass irregularity is seen as the stories  | Heading 4 | Body Text | config/template_rules.yaml style_override for {{ analysis.mass_irregularity_result }} |
-| sample->template | fixed text | paragraph 469 ('The building is rectangular in shape with no | The building is rectangular in shape with no re-entrant corners. | {{ analysis.reentrant_corner_result }} | T4_TEXT_RULES: 'The building is rectangular in shape with no re-entrant corners.' -> '{{ analysis.reentrant_corner_resul |
-| sample->template | fixed text | paragraph 475 ('No cut-outs larger to cause diaphragm discon | No cut-outs larger to cause diaphragm discontinuity can be observed. | {{ analysis.diaphragm_discontinuity_result }} | T4_TEXT_RULES: 'No cut-outs larger to cause diaphragm discontinuity can be observed.' -> '{{ analysis.diaphragm_disconti |
-| sample->template | fixed text | paragraph 480 ('If there is a discontinuity in a lateral for | If there is a discontinuity in a lateral force resisting path such as  | If there is a discontinuity in a lateral force resisting path such as  | T4_TEXT_RULES: 'clause 5.5.2.4 of NBC 105:2020' -> 'clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition } |
+| sample->template | fixed text | paragraph 288 ('As per Clause 3.2.1 of NBC 105:2025, the Equ | As per Clause 3.2.1 of NBC 105:2025, the Equivalent Static Method may  | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes | T4_TEXT_RULES: 'which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, and |
+| sample->template | fixed text | paragraph 293 ('When lateral load resisting elements are ori | When lateral load resisting elements are oriented along mutually ortho | When lateral load resisting elements are oriented along mutually ortho | T4_TEXT_RULES: 'clause 3.6.1 of NBC 105:2020' -> 'clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}' |
+| sample->template | paragraph added | template paragraph 330 |  | {{ figure.design.slab_sheet }} | INSERTED_PARAGRAPHS: replaces sample table T15 (slab design sheet) |
+| sample->template | fixed text | paragraph 446 ('One of the basic virtues of earthquake resis | One of the basic virtues of earthquake resistant design of structures  | One of the basic virtues of earthquake resistant design of structures  | T4_TEXT_RULES: 'Clause 5.5 of NBC 105:2020' -> 'Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}' |
+| sample->template | paragraph added | template paragraph 452 |  | {{ analysis.torsional_irregularity_result }} | INSERTED_PARAGRAPHS: TASKS T4: torsion conclusion after the torsion figure caption |
+| sample->template | fixed text | paragraph 455 ('As per the clause 5.5.1.2, a soft story is t | As per the clause 5.5.1.2, a soft story is the one whose stiffness of  | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition  | T4_TEXT_RULES: '{{ codes.clauses.soft_storey }},' -> '{{ codes.clauses.soft_storey }} of {{ codes.edition }},'; T4_TEXT_ |
+| sample->template | fixed text | paragraph 460 ('As per the clause 5.5.1.4 of NBC 105:2020, i | As per the clause 5.5.1.4 of NBC 105:2020, if there is an in-plane off | As per the clause {{ codes.clauses.in_plane_discontinuity }} of {{ cod | T4_TEXT_RULES: 'clause 5.5.1.4 of' -> 'clause {{ codes.clauses.in_plane_discontinuity }} of' |
+| sample->template | fixed text | paragraph 461 ('No in-plane discontinuity is present in the  | No in-plane discontinuity is present in the structure. | {{ analysis.in_plane_discontinuity_result }} | T4_TEXT_RULES: 'No in-plane discontinuity is present in the structure.' -> '{{ analysis.in_plane_discontinuity_result }} |
+| sample->template | style | paragraph 461 ('No in-plane discontinuity is present in the  | Heading 4 | Body Text | config/template_rules.yaml style_override for {{ analysis.in_plane_discontinuity_result }} |
+| sample->template | style | paragraph 468 ('No mass irregularity is seen as the stories  | Heading 4 | Body Text | config/template_rules.yaml style_override for {{ analysis.mass_irregularity_result }} |
+| sample->template | fixed text | paragraph 472 ('The building is rectangular in shape with no | The building is rectangular in shape with no re-entrant corners. | {{ analysis.reentrant_corner_result }} | T4_TEXT_RULES: 'The building is rectangular in shape with no re-entrant corners.' -> '{{ analysis.reentrant_corner_resul |
+| sample->template | fixed text | paragraph 478 ('No cut-outs larger to cause diaphragm discon | No cut-outs larger to cause diaphragm discontinuity can be observed. | {{ analysis.diaphragm_discontinuity_result }} | T4_TEXT_RULES: 'No cut-outs larger to cause diaphragm discontinuity can be observed.' -> '{{ analysis.diaphragm_disconti |
+| sample->template | fixed text | paragraph 483 ('If there is a discontinuity in a lateral for | If there is a discontinuity in a lateral force resisting path such as  | If there is a discontinuity in a lateral force resisting path such as  | T4_TEXT_RULES: 'clause 5.5.2.4 of NBC 105:2020' -> 'clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition } |
+| sample->template | figure slot | slot cover | paragraph: 1 element(s) | figure.project.cover | config/figure_slots.yaml slot cover (user) |
+| sample->template | figure slot | slot cover_figure | paragraph: 1 element(s) | figure.project.report_figure | config/figure_slots.yaml slot cover_figure (user) |
+| sample->template | figure slot | slot plan | paragraph: 1 element(s) | figure.building.plan_of_building | config/figure_slots.yaml slot plan (user) |
+| sample->template | figure slot | slot section | paragraph: 1 element(s) | figure.building.section_of_building | config/figure_slots.yaml slot section (user) |
+| sample->template | figure slot | slot concrete | paragraph: 1 element(s) | table.t7.concrete_materials | config/figure_slots.yaml slot concrete (table) |
+| sample->template | figure slot | slot rebar | paragraph: 1 element(s) | table.t7.rebar_materials | config/figure_slots.yaml slot rebar (table) |
+| sample->template | figure slot | slot frame_loads | span: 8 element(s) | table.t7.frame_loads | config/figure_slots.yaml slot frame_loads (group) |
+| sample->template | figure slot | slot area_dead_loads | span: 6 element(s) | table.t7.area_dead_loads | config/figure_slots.yaml slot area_dead_loads (group) |
+| sample->template | figure slot | slot area_live_loads | span: 11 element(s) | table.t7.area_live_loads | config/figure_slots.yaml slot area_live_loads (group) |
+| sample->template | figure slot | slot load_cases | paragraph: 1 element(s) | table.t7.load_cases | config/figure_slots.yaml slot load_cases (table) |
+| sample->template | figure slot | slot mass_source | paragraph: 1 element(s) | table.t7.mass_source | config/figure_slots.yaml slot mass_source (table) |
+| sample->template | figure slot | slot design_check | paragraph: 1 element(s) | figure.elements.design_for_frames | config/figure_slots.yaml slot design_check (user) |
+| sample->template | figure slot | slot beam_sheet_a | paragraph: 1 element(s) | figure.elements.beams_design | config/figure_slots.yaml slot beam_sheet_a (user) |
+| sample->template | figure slot | slot beam_sheet_b | paragraph: 1 element(s) | figure.elements.beams_design_b | config/figure_slots.yaml slot beam_sheet_b (user) |
+| sample->template | figure slot | slot column_sheet_a | paragraph: 1 element(s) | figure.elements.columns_design | config/figure_slots.yaml slot column_sheet_a (user) |
+| sample->template | figure slot | slot column_sheet_b | paragraph: 1 element(s) | figure.elements.columns_design_b | config/figure_slots.yaml slot column_sheet_b (user) |
+| sample->template | figure slot | slot anchorage | paragraph: 1 element(s) | kept | config/figure_slots.yaml slot anchorage (guard) |
+| sample->template | figure slot | slot reactions | paragraph: 1 element(s) | table.t7.support_reactions | config/figure_slots.yaml slot reactions (group) |
+| sample->template | figure slot | slot foundation_sheet_a | paragraph: 1 element(s) | figure.foundation.design_main | config/figure_slots.yaml slot foundation_sheet_a (deferred) |
+| sample->template | figure slot | slot foundation_sheet_b | paragraph: 1 element(s) | figure.foundation.design_b | config/figure_slots.yaml slot foundation_sheet_b (deferred) |
+| sample->template | figure slot | slot foundation_sheet_c | paragraph: 1 element(s) | figure.foundation.design_c | config/figure_slots.yaml slot foundation_sheet_c (deferred) |
+| sample->template | figure slot | slot foundation_sheet_d | paragraph: 1 element(s) | figure.foundation.design_d | config/figure_slots.yaml slot foundation_sheet_d (deferred) |
+| sample->template | figure slot | slot stair_sheet_a | paragraph: 1 element(s) | figure.staircase.design_main | config/figure_slots.yaml slot stair_sheet_a (user) |
+| sample->template | figure slot | slot stair_sheet_b | paragraph: 1 element(s) | figure.staircase.design_b | config/figure_slots.yaml slot stair_sheet_b (user) |
+| sample->template | figure slot | slot stair_sheet_c | paragraph: 1 element(s) | figure.staircase.design_c | config/figure_slots.yaml slot stair_sheet_c (user) |
+| sample->template | figure slot | slot drift_criteria | paragraph: 1 element(s) | table.t7.drift_criteria | config/figure_slots.yaml slot drift_criteria (table) |
+| sample->template | figure slot | slot uls_displacement | table: 1 element(s) | table.t7.uls_displacement_x, table.t7.uls_displacement_y | config/figure_slots.yaml slot uls_displacement (split_table) |
+| sample->template | figure slot | slot sls_displacement | table: 1 element(s) | table.t7.sls_displacement_x, table.t7.sls_displacement_y | config/figure_slots.yaml slot sls_displacement (split_table) |
+| sample->template | figure slot | slot uls_drift | table: 1 element(s) | table.t7.uls_drift_x, table.t7.uls_drift_y | config/figure_slots.yaml slot uls_drift (split_table) |
+| sample->template | figure slot | slot sls_drift | table: 1 element(s) | table.t7.sls_drift_x, table.t7.sls_drift_y | config/figure_slots.yaml slot sls_drift (split_table) |
+| sample->template | figure slot | slot sls_drift_panel | paragraph: 1 element(s) | table.t7.sls_drift_utilisation | config/figure_slots.yaml slot sls_drift_panel (table) |
+| sample->template | figure slot | slot torsion_panel | paragraph: 1 element(s) | table.t7.torsion | config/figure_slots.yaml slot torsion_panel (table) |
+| sample->template | figure slot | slot column_reinforcement | paragraph: 1 element(s) | table.t7.column_reinforcement | config/figure_slots.yaml slot column_reinforcement (table) |
+| sample->template | figure slot | slot beam_schedule | paragraph: 1 element(s) | figure.summary.design | config/figure_slots.yaml slot beam_schedule (user) |
+| sample->template | figure slot | slot footing_schedule | paragraph: 1 element(s) | figure.foundation.footing_schedule | config/figure_slots.yaml slot footing_schedule (deferred) |
+| sample->template | figure slot | slot member_steel | span: 16 element(s) | table.t7.member_steel | config/figure_slots.yaml slot member_steel (group) |
 | sample->template | table replaced | sample table 15 | 88x8 table | {{ figure.design.slab_sheet }} | REPLACED_TABLES[15] |
 | sample->template | row removed | sample table 6 row 19 | For 250 mm Wall (Rat Trap Bond) \|  \|  \| 10.3 \| KN/M \|  |  | config/load_assessment.yaml removed_rows |
 | sample->template | row count | sample table 9 | 6 rows | 5 rows | LOOP_TABLE_* table 9: 1 header row(s) + for/row/endfor + 1 footer(s) |
 | sample->template | row count | sample table 10 | 7 rows | 6 rows | LOOP_TABLE_* table 10: 1 header row(s) + for/row/endfor + 2 footer(s) |
 | sample->template | row count | sample table 11 | 7 rows | 6 rows | LOOP_TABLE_* table 11: 1 header row(s) + for/row/endfor + 2 footer(s) |
 | sample->template | row count | sample table 14 | 11 rows | 5 rows | LOOP_TABLE_* table 14: 2 header row(s) + for/row/endfor + 0 footer(s) |
+| template->report | field count | SEQ fields | 41 | 48 | config/figure_slots.yaml group slots: each caption in a group loop is printed once per group |
