@@ -1,0 +1,31 @@
+# Conclusion sentences of the irregularity section (TASKS T4c). The builder picks one variant from the computed or
+# declared result and fills the {fields}; numbers come from the ETABS data and config/code_limits.yaml /
+# config/nbc105_drift.yaml. The "not present" sentences are the sample report's own conclusions
+# (paragraphs 455, 458, 465, 469, 475, 480 of "Chatra Bahadur Ramtel.docx"; spelling corrected).
+soft_storey:
+  not_present: "No soft storey is observed in the building."
+  present: "Soft storey irregularity exists: {details}."
+mass_irregularity:
+  not_present: "No mass irregularity is seen: the largest difference between the effective masses of two consecutive storeys is {pct}% ({pair}), which does not exceed {limit}%.{excluded}"
+  present: "Mass irregularity exists: the difference between the effective masses of {pair} is {pct}%, more than {limit}%.{excluded}"
+  excluded: " {stories} not considered (declared light roof, penthouse or mezzanine floor)."
+torsion:
+  none: "The largest ratio of maximum to minimum storey displacement, with the lateral force at the centre of mass, is {ratio} ({direction} direction, {story}), which does not exceed {limit}. The building is not torsionally irregular."
+  irregular: "The ratio of maximum to minimum storey displacement, with the lateral force at the centre of mass, is {ratio} ({direction} direction, {story}), more than {limit}: torsional irregularity exists as per clause {clause} of {edition}."
+  extreme: "The ratio of maximum to minimum storey displacement, with the lateral force at the centre of mass, is {ratio} ({direction} direction, {story}), more than {extreme}: extreme torsional irregularity exists. As per clause {clause_extreme} of {edition}, extreme torsional irregularity shall not be permitted; the building configuration shall be revised."
+declarations:
+  irregularity.in_plane_discontinuity:
+    "No": "No in-plane discontinuity is present in the structure."
+    "Yes": "In-plane discontinuity is present in the structure (engineer declaration from the drawings)."
+  irregularity.reentrant_corner:
+    "No": "The building is rectangular in shape with no re-entrant corners."
+    "Yes": "Re-entrant corner irregularity is present in the building (engineer declaration from the drawings)."
+  irregularity.diaphragm_discontinuity:
+    "No": "No cut-outs larger to cause diaphragm discontinuity can be observed."
+    "Yes": "Diaphragm discontinuity irregularity is present in the building (engineer declaration from the drawings)."
+  irregularity.out_of_plane_offset:
+    "No": "No out-of-plane offset can be seen as per the drawings."
+    "Yes": "Out-of-plane offset irregularity is present as per the drawings (engineer declaration)."
+esm_applicability:
+  # The sample's own conclusion (para 304), printed only when H satisfies the cl. 3.2.1 height criterion.
+  height_criterion_met: "which is {relation} {limit} m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, and Modal Response Spectrum Analysis is not required."

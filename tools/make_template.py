@@ -588,6 +588,71 @@ class ReplacementLogger:
         path.write_text("\n".join(lines), encoding="utf-8")
 
 
+# TASKS T4 text rules, anchored on the sample's wording (never on an inventory index). Each anchor must occur in
+# exactly one body paragraph, otherwise the build stops: a silent miss would leave 2020 clauses or fixed
+# conclusions in the report. (anchor, old text, new text); old text None = replace the whole paragraph.
+T4_TEXT_RULES: list[tuple[str, str | None, str]] = [
+    # 4e clause wording: NBC 105:2025 numbering and edition
+    ("has given provisions to check the structural irregularity", "Clause 5.5 of NBC 105:2020",
+     "Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}"),
+    ("load combinations as specified in clause 3.6.1", "clause 3.6.1 of NBC 105:2020",
+     "clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}"),
+    ("According to NBC105:2020, The material should be taken as per Cl.2.1.", None,
+     "According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_properties }}."),
+    ("in-plane offset of a vertical seismic force-resisting element", "clause 5.5.1.4 of",
+     "clause {{ codes.clauses.in_plane_discontinuity }} of"),
+    ("the building is said to have out of plane irregularity", "clause 5.5.2.4 of NBC 105:2020",
+     "clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}"),
+    # 4c soft storey: NBC 105:2025 cl. 5.4.1.2 compares with the storey above only
+    ("a soft story is the one whose stiffness", "in an adjacent story above or below,", "in the story above,"),
+    ("a soft story is the one whose stiffness", "of the three storys above or below.", "of the three storeys above."),
+    # 4c conclusions chosen from the computed / declared result
+    ("No in-plane discontinuity is present in the structure.", None, "{{ analysis.in_plane_discontinuity_result }}"),
+    ("The building is rectangular in shape with no re-entrant corners.", None, "{{ analysis.reentrant_corner_result }}"),
+    ("No cut-outs larger to cause diaphragm discontinuity can be observed.", None, "{{ analysis.diaphragm_discontinuity_result }}"),
+    ("the building is said to have out of plane irregularity", "No out-of-plane offset can be seen as per the drawings.",
+     "{{ analysis.out_of_plane_offset_result }}"),
+    # 4b ESM applicability: the height conclusion is printed only when true
+    ("Modal Response Spectrum Analysis is not required",
+     "which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, "
+     "and Modal Response Spectrum Analysis is not required.", "{{ analysis.esm_applicability_statement }}"),
+]
+
+
+def apply_t4_engineering_text(body, logger: "ReplacementLogger") -> None:
+    """TASKS T4b/c/e template text: clause wording, soft-storey definition, conclusion variants, torsion conclusion."""
+    paragraphs = [p for p in body.iter(f"{{{W_NS}}}p")]
+
+    def one(anchor: str, exact: bool = False):
+        # exact: the whole paragraph text (TOC entries repeat some sentences with a page number appended)
+        hits = [p for p in paragraphs
+                if (get_paragraph_text(p).strip() == anchor if exact else anchor in get_paragraph_text(p))]
+        if len(hits) != 1:
+            raise RuntimeError(f"T4 template rule: anchor {anchor!r} matches {len(hits)} paragraphs, expected 1")
+        return hits[0]
+
+    for anchor, old, new in T4_TEXT_RULES:
+        p = one(anchor, exact=old is None and anchor.endswith("."))
+        before = get_paragraph_text(p)
+        if old is None:
+            replace_paragraph_text_with_placeholder(p, new)
+        elif not replace_text_in_paragraph(p, old, new):
+            raise RuntimeError(f"T4 template rule: {old!r} not found in the paragraph anchored by {anchor!r}")
+        logger.log("T4 text rule", before[:100], new[:100])
+    # Torsion conclusion (cl. 5.4.2.1/5.4.2.2): a new paragraph after the torsion figure caption, formatted like the
+    # soft-storey conclusion paragraph.
+    soft = one("{{ analysis.soft_storey_result }}")
+    captions = [p for p in paragraphs
+                if re.fullmatch(r"Figure\s*\d*\s*:\s*Torsional Irregularity", get_paragraph_text(p).strip())]
+    if len(captions) != 1:
+        raise RuntimeError(f"T4 template rule: torsion figure caption matches {len(captions)} paragraphs, expected 1")
+    caption = captions[0]
+    new_p = copy.deepcopy(soft)
+    replace_paragraph_text_with_placeholder(new_p, "{{ analysis.torsional_irregularity_result }}")
+    caption.addnext(new_p)
+    logger.log("T4 inserted paragraph", "after 'Figure : Torsional Irregularity'", "{{ analysis.torsional_irregularity_result }}")
+
+
 def generate_template(args: argparse.Namespace) -> ReplacementLogger:
     # Load everything
     entries = load_registry(args.registry)
@@ -1363,6 +1428,9 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
 
     # --- Save ---
     scrub_sample_literals(doc)
+    apply_t4_engineering_text(body, logger)
+    # the T4 pass places conclusion placeholders in paragraphs the sample styled as headings: restyle them too
+    apply_style_overrides(list(body), idx_to_child, rules, logger)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(args.output))
     return logger

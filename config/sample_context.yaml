@@ -1,11 +1,18 @@
 analysis:
+  diaphragm_discontinuity_result: No cut-outs larger to cause diaphragm discontinuity
+    can be o
+  esm_applicability_statement: which is less than 15 m. Therefore, the Equivalent
+    Static Me
   foundation_reaction_combination: 1.5DL+1.5LL
   in_plane_discontinuity_result: No in-plane discontinuity is present in the structure.
   mass_irregularity_result: No mass irregularity is seen as the stories are nearly
     ident
+  out_of_plane_offset_result: No out-of-plane offset can be seen as per the drawings.
   reentrant_corner_result: The building is rectangular in shape with no re-entrant
     corn
+  scale_factor_applicable: 'True'
   soft_storey_result: No soft stoy is observed in the building.
+  torsional_irregularity_result: analysis.torsional_irregularity_result
 building:
   has_staircase: 'True'
   height_ground_floor_m: '3.175'

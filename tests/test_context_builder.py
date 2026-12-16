@@ -110,13 +110,19 @@ class ContextBuilderTests(unittest.TestCase):
             # But this is READ from the .e2k, not hard-coded
 
     def test_limits_from_config(self) -> None:
-        """Limits must come from config/formats.yaml, not be hard-coded."""
+        """Limits come from config, not code (TASKS T4g): drift and torsion only from config/nbc105_drift.yaml, the
+        rest from config/code_limits.yaml; config/formats.yaml holds number formats only."""
         builder = ContextBuilder()
-        limits = builder.config.get("limits", {})
-        self.assertEqual(limits["sls_drift_ratio"], 0.006)
-        self.assertEqual(limits["uls_drift_ratio"], 0.025)
-        self.assertEqual(limits["torsional_ratio"], 1.5)
-        self.assertEqual(limits["min_column_steel_pct"], 1.0)
+        drift = yaml.safe_load((ROOT / "config" / "nbc105_drift.yaml").read_text(encoding="utf-8"))
+        self.assertNotIn("limits", builder.config)
+        self.assertEqual(builder._limit("sls_drift_ratio"), drift["drift"]["sls_limit"])
+        self.assertEqual(builder._limit("ultimate_story_drift_ratio"), drift["drift"]["uls_limit"])
+        self.assertEqual(builder._limit("torsional_disp_ratio"), drift["torsion"]["irregular_ratio"])
+        self.assertEqual(builder._limit("torsional_extreme_ratio"), drift["torsion"]["extreme_ratio"])
+        limits = yaml.safe_load((ROOT / "config" / "code_limits.yaml").read_text(encoding="utf-8"))["limits"]
+        self.assertEqual(builder._limit("column_steel_min_pct"), limits["codes.limits.column_steel_min_pct"]["value"])
+        with self.assertRaises(KeyError):
+            builder._limit("not_a_limit")
 
     def test_real_uls_story_elevations_are_derived_bottom_up(self) -> None:
         builder = ContextBuilder()

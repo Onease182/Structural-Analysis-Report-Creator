@@ -110,19 +110,17 @@ Each entry is a template reference that has no value yet, with the reason the bu
 - `figure.project.mass_sources_b` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); results images become data tables in TASKS T7 (D12)
 - `figure.project.report_figure` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); results images become data tables in TASKS T7 (D12)
 - `figure.staircase.design_c` (IMAGE_MISSING): user-supplied image not given (workbook Figures sheet); results images become data tables in TASKS T7 (D12)
-- `design.beam.max_status` (UNRESOLVED): not computed yet, pending TASKS T4 (engineering rules and remaining computable keys, 4h); registry source: computed
-- `design.beam.min_status` (UNRESOLVED): not computed yet, pending TASKS T4 (engineering rules and remaining computable keys, 4h); registry source: computed
 - `table.design.beam_ast_prov` (UNRESOLVED): Provided steel from the bar-selection ladder of generate_sls_drift_report.py (D10, TASKS T5).
-- `table.design.beam_ast_req` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: etabs_api
-- `table.design.beam_basic_ld_ratio` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_check_result` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_effective_depth` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_effective_span` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_fs` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_mod_factor` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_overall_depth` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_permissible_ld` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_provided_ld` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
-- `table.design.beam_pt` (UNRESOLVED): not computed yet, pending TASKS T5 (beam deflection check per IS 456:2000); registry source: computed
+- `table.design.beam_ast_req` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api
+- `table.design.beam_basic_ld_ratio` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_check_result` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_effective_depth` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_effective_span` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_fs` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_mod_factor` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_overall_depth` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_permissible_ld` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_provided_ld` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
+- `table.design.beam_pt` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
 
 <!-- END GENERATED: contract -->

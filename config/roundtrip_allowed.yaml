@@ -137,3 +137,14 @@ owner_approved:
     table_index: 6
     row_label: "For 250 mm Wall  (Rat Trap Bond)"
     sample_rows: 39
+
+  # Owner 2026-12-16 (TASKS T4): approved explicitly.
+  - description: "T4: torsion conclusion paragraph inserted after the torsion figure (cl. 5.4.2.1/5.4.2.2 verdict)"
+    match_type: computed_variant
+    key: analysis.torsional_irregularity_result
+
+  - description: "T4: soft-storey definition follows NBC 105:2025 cl. 5.4.1.2 (storey above only; 'storeys' spelling)"
+    match_type: exact_text
+    old_fragment: "As per the clause 5.5.1.2, a soft story is the one whose stiffness of the lateral force resisting system is less than 70% of the lateral force resisting system stiffness in an adjacent story above or below, or less than 80% of the average lateral force resisting system stiffness of the three storys above or below."
+    new_fragment: "As per the clause 5.4.1.2 of NBC 105:2025, a soft story is the one whose stiffness of the lateral force resisting system is less than 70% of the lateral force resisting system stiffness in the story above, or less than 80% of the average lateral force resisting system stiffness of the three storeys above."
+

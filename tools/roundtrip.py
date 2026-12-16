@@ -150,8 +150,14 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
                 "analysis.in_plane_discontinuity_result": "No in-plane discontinuity is present in the structure.",
                 "analysis.mass_irregularity_result": "No mass irregularity is seen as the stories are nearly identical.",
                 "analysis.reentrant_corner_result": "The building is rectangular in shape with no re-entrant corners.",
+                "analysis.diaphragm_discontinuity_result": "No cut-outs larger to cause diaphragm discontinuity can be observed.",
+                "analysis.out_of_plane_offset_result": "No out-of-plane offset can be seen as per the drawings.",
             }
             _set(key, sample_sentences.get(key, entry.get("example") or key))
+        elif key == "analysis.esm_applicability_statement":
+            # the sample's own conclusion of para 304 (TASKS T4b)
+            _set(key, "which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, "
+                      "and Modal Response Spectrum Analysis is not required.")
         elif key == "foundation.support_condition":
             _set(key, "the foundation is assumed to be fixed.")
         elif key == "codes.edition":

@@ -1001,7 +1001,7 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     dirs = " & ".join(d for d, t in done.items() if t["category"] == worst)
     verdict = {None: "Cannot be concluded: centre-of-mass step unresolved", "none": f"Not torsionally irregular (ratio \u2264 {lim:g})",
                "irregular": f"Torsionally irregular in {dirs} (ratio > {lim:g})",
-               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g}), not permitted"}[worst]
+               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g}): not permitted, revise the configuration (cl. 5.4.2.2)"}[worst]
     state = "warn" if ok is None else ("ok" if ok else "bad")
     badge = {None: "INCOMPLETE", "none": "NOT IRREGULAR", "irregular": "IRREGULAR", "extreme": "EXTREME IRREGULARITY"}[worst]
     pbg, ptx = PILL[state]
@@ -1035,7 +1035,7 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     rows.append({"h": 0.52, "cells": [cell("Result", ha="left", bold=True),
                                       cell(verdict, span=5, bg=pbg, color=ptx, bold=True, size=10.5),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    notes = [f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme and not permitted (cl. 5.4.2.2). "
+    notes = [f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme, not permitted, and the building configuration shall be revised (cl. 5.4.2.2). "
              "\u03b4max and \u03b4min are the largest and smallest displacements of the joints of the story (ETABS joint displacements, unscaled, "
              "so R\u03bc cancels in the ratio). The force is at the centre of mass: the zero-eccentricity step, "
              + "; ".join(f"{d}: {t['basis']}" for d, t in tors.items())

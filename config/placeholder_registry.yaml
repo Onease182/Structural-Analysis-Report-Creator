@@ -4375,3 +4375,77 @@ items:
   inventory_item_index: 488
   example: Ok
   etabs_table_or_e2k_section: null
+- key: analysis.torsional_irregularity_result
+  description: "Computed torsion conclusion (NBC 105:2025 cl. 5.4.2.1/5.4.2.2, nbc105_drift.py)."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: null
+  format:
+    decimals: null
+  condition: "Variant chosen from the delta_max/delta_min ratio at the centre-of-mass step (TASKS T4c/T4g)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.diaphragm_discontinuity_result
+  description: "Declared diaphragm-discontinuity conclusion."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: not_present
+  format:
+    decimals: null
+  condition: "Variant chosen from the workbook declaration irregularity.diaphragm_discontinuity (TASKS T4c)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.out_of_plane_offset_result
+  description: "Declared out-of-plane-offset conclusion."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: not_present
+  format:
+    decimals: null
+  condition: "Variant chosen from the workbook declaration irregularity.out_of_plane_offset (TASKS T4c)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.esm_applicability_statement
+  description: "ESM applicability conclusion (cl. 3.2.1 height criterion stated in the sample text)."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: height_criterion_met
+  format:
+    decimals: null
+  condition: "Printed only when the total height satisfies the height criterion; otherwise UNRESOLVED (TASKS T4b)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.scale_factor_applicable
+  description: "ESM-vs-modal scale factor applicability flag (D6: equivalent static only)."
+  type: bool
+  unit: null
+  source: computed
+  required: true
+  example: false
+  format:
+    decimals: null
+  condition: "Always false: the models have no response-spectrum case (TASKS T4b)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: codes.clauses.extreme_torsion
+  description: "Clause citation value for extreme torsional irregularity (not permitted)"
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: excel
+  required: true
+  condition: "Owner decision D11: extreme torsional irregularity, ratio > 2.5, not permitted. New in NBC 105:2025; the sample (2020 wording) has no such clause."
+  inventory_item_index: null
+  example: null
+  sample_clause: null
+  target_clause_2025: 5.4.2.2
+  mapping_status: nbc2025_new

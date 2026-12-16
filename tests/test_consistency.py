@@ -8,6 +8,7 @@ No expected value is taken from the sample report.
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import sys
 import tempfile
@@ -143,12 +144,72 @@ def check_uls_drifts(ctx: dict, tables: Path) -> None:
     assert math.isclose(float(get(ctx, "drift.uls_raw_y")), max(joint_story_drifts(tables, "EQY-ULS", "Uy")), abs_tol=2e-6)
 
 
+def zero_ecc_step(tables: Path, direction: str) -> int:
+    """Step of the load at the centre of mass: position of the plain token in the .e2k DIR "X X+ECC X-ECC"."""
+    text = (tables / E2K_NAME).read_text(encoding="utf-8", errors="replace")
+    m = re.search(rf'^\s*SEISMIC\s+"{re.escape(CASES[direction])}".*?DIR\s+"([^"]+)"', text, re.M)
+    tokens = m.group(1).split()
+    return tokens.index(direction) + 1
+
+
 def check_torsion(ctx: dict, tables: Path) -> None:
-    d = read(tables, "33_Story_Max_Avg_Displacements.csv")
+    """NBC 105:2025 cl. 5.4.2.1: delta_max / delta_min of the joint displacements of each storey, load at the centre
+    of mass (zero-eccentricity step), recomputed from 32_Joint_Displacements.csv; category from config/nbc105_drift.yaml."""
+    j = read(tables, "32_Joint_Displacements.csv")
+    lim = yaml.safe_load((ROOT / "config/nbc105_drift.yaml").read_text(encoding="utf-8"))["torsion"]
+    ratios = {}
     for direction, case in CASES.items():
-        rows = d[(d.OutputCase == case) & (d.Direction == direction)]
-        ratio = (rows.Maximum.abs() / rows.Average.abs()).max()
-        assert math.isclose(float(get(ctx, f"irregularity.torsion_{direction.lower()}_ratio")), ratio, abs_tol=0.0015)
+        comp = "Ux" if direction == "X" else "Uy"
+        sub = j[(j.OutputCase == case) & (j.StepNumber == zero_ecc_step(tables, direction)) & (j.Story != "Base")]
+        per_story = {}
+        for story, g in sub.groupby("Story"):
+            u = g[comp].abs()
+            per_story[story] = u.max() / u.min()
+        ratios[direction] = max(per_story.values())
+        details = get(ctx, "irregularity.torsion_details")[direction]
+        assert math.isclose(float(details["ratio"]), ratios[direction], rel_tol=1e-9)
+    worst = max(ratios.values())
+    assert math.isclose(float(get(ctx, "irregularity.torsion_ratio")), worst, rel_tol=1e-9)
+    expected = "none" if worst <= lim["irregular_ratio"] else ("irregular" if worst <= lim["extreme_ratio"] else "extreme")
+    assert get(ctx, "irregularity.torsion_category") == expected
+    blocking = " ".join(get(ctx, "qa.blocking_issues"))
+    assert ("Extreme torsional irregularity" in blocking) == (expected == "extreme")
+
+
+def check_soft_storey(ctx: dict, tables: Path) -> None:
+    """Cl. 5.4.1.2: storey stiffness vs the storey above (and the average of three above), zero-eccentricity step."""
+    s = read(tables, "10_Story_Stiffness.csv")
+    limits = yaml.safe_load((ROOT / "config/code_limits.yaml").read_text(encoding="utf-8"))["limits"]
+    adj, avg = limits["codes.limits.soft_storey_adj_pct"]["value"], limits["codes.limits.soft_storey_avg_pct"]["value"]
+    top_down = [st for st, _ in reversed(stories_bottom_up(tables))]
+    soft = False
+    expected_rows = []
+    for direction, case in CASES.items():
+        k = s[(s.OutputCase == case) & (s.StepNumber == zero_ecc_step(tables, direction))].set_index("Story")[f"Stiff{direction}"]
+        for i, story in enumerate(top_down[1:], start=1):
+            pct = 100 * k[story] / k[top_down[i - 1]]
+            pct3 = 100 * k[story] / k[top_down[i - 3:i]].mean() if i >= 3 else None
+            expected_rows.append((direction, story, round(pct, 9)))
+            soft |= pct < adj or (pct3 is not None and pct3 < avg)
+    actual = sorted((r["direction"], r["story"], round(r["pct_of_above"], 9)) for r in get(ctx, "analysis.soft_storey_rows"))
+    assert actual == sorted(expected_rows)
+    assert get(ctx, "analysis.soft_storey_result").startswith("No soft storey") == (not soft)
+
+
+def check_mass_irregularity(ctx: dict, tables: Path) -> None:
+    """Cl. 5.4.1.5: consecutive-storey mass difference against the smaller mass (config basis), excluding the storeys
+    declared in the workbook (irregularity.mass_excluded_storeys)."""
+    m = read(tables, "09_Centers_Mass_Rigid.csv").groupby("Story")[["MassX", "MassY"]].sum()
+    cfg = yaml.safe_load((ROOT / "config/code_limits.yaml").read_text(encoding="utf-8"))
+    assert cfg["mass_irregularity"]["basis"] == "smaller_mass"
+    limit = cfg["limits"]["codes.limits.mass_irregularity_diff_pct"]["value"]
+    excluded = [x.strip() for x in str(get(ctx, "irregularity.mass_excluded_storeys")).split(",")]
+    seq = [st for st, _ in reversed(stories_bottom_up(tables)) if st not in excluded]
+    worst = max(100 * (max(m.loc[a, c], m.loc[b, c]) - min(m.loc[a, c], m.loc[b, c])) / min(m.loc[a, c], m.loc[b, c])
+                for c in ("MassX", "MassY") for a, b in zip(seq, seq[1:]))
+    text = get(ctx, "analysis.mass_irregularity_result")
+    assert f"{worst:.1f}%" in text, (worst, text)
+    assert text.startswith("No mass irregularity") == (worst <= limit)
 
 
 def check_rayleigh(ctx: dict, tables: Path) -> None:
@@ -190,7 +251,14 @@ def check_column_steel(ctx: dict, tables: Path) -> None:
 
 
 CHECKS = [check_base_shear, check_story_forces, check_uls_displacements, check_uls_drifts, check_torsion,
-          check_rayleigh, check_empirical_period, check_column_steel]
+          check_soft_storey, check_mass_irregularity, check_rayleigh, check_empirical_period, check_column_steel]
+
+
+def _min_joint(story: str, case: str, comp: str) -> int:
+    """Joint with the smallest displacement of a storey (data lookup, used only to aim a mutation)."""
+    j = read(TABLES, "32_Joint_Displacements.csv")
+    sub = j[(j.Story == story) & (j.OutputCase == case) & (j.StepNumber == 1)]
+    return int(sub.loc[sub[comp].abs().idxmin(), "UniqueName"])
 
 
 # ---------------------------------------------------------------------------------------------- tests
@@ -228,9 +296,15 @@ MUTATIONS = [
     # (file, mutation, context key that must change or None, checks that must fail with the unchanged context,
     #  checks that must fail with the rebuilt context because the builder copies a value the other data contradict)
     ("33_Story_Max_Avg_Displacements.csv", scale("Maximum", 1.2, Story="Story2", OutputCase="EQX-ULS"),
-     "table.drift.uls_displacement_figures_x_y", [check_uls_displacements, check_torsion], [check_torsion]),
-    ("33_Story_Max_Avg_Displacements.csv", scale("Ratio", 1.3, Story="Story2", OutputCase="EQX-ULS"),
-     "irregularity.torsion_x_ratio", [], [check_torsion]),
+     "table.drift.uls_displacement_figures_x_y", [check_uls_displacements], []),
+    # every step of one joint scaled: the linear relation u1 = (u2+u3)/2 that identifies the centre-of-mass step holds
+    ("32_Joint_Displacements.csv", scale("Ux", 0.8, Story="Story2", OutputCase="EQX-ULS",
+                                         UniqueName=_min_joint("Story2", "EQX-ULS", "Ux")),
+     "irregularity.torsion_ratio", [check_torsion], []),
+    ("10_Story_Stiffness.csv", scale("StiffX", 0.3, Story="Story1", OutputCase="EQX-ULS", StepNumber=1),
+     "analysis.soft_storey_result", [check_soft_storey], []),
+    ("09_Centers_Mass_Rigid.csv", scale("MassY", 2.0, Story="Story1"), "analysis.mass_irregularity_result",
+     [check_mass_irregularity], []),
     ("33_Story_Max_Avg_Displacements.csv", scale("Average", 1.1, Story="Story3", OutputCase="EQX-ULS", StepNumber=1),
      "modal.rayleigh_period_x_s", [check_rayleigh], []),
     ("09_Centers_Mass_Rigid.csv", scale("MassX", 1.1, Story="Story2"), "modal.rayleigh_period_x_s",

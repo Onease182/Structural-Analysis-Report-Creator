@@ -70,7 +70,9 @@ def test_irregularity_declarations_have_dropdowns_and_sample_answers():
     ws = wb["Irregularity Declarations"]
     keys = {ws.cell(r, 1).value: ws.cell(r, 3).value for r in range(2, ws.max_row + 1)}
     assert keys == {"irregularity.in_plane_discontinuity": "No", "irregularity.reentrant_corner": "No",
-                    "irregularity.out_of_plane_offset": "No"}
+                    "irregularity.out_of_plane_offset": "No", "irregularity.diaphragm_discontinuity": "No",
+                    # owner, 2026-12-16: Story3 is the stair-cover roof, not considered for mass irregularity
+                    "irregularity.mass_excluded_storeys": "Story3"}
     lists = [dv.formula1 for dv in ws.data_validations.dataValidation]
     assert lists and all(f == '"Yes,No"' for f in lists)
 
