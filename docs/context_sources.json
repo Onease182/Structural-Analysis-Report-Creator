@@ -1574,7 +1574,7 @@
       "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "not computed: an owner decision: foundation-reaction caption, foundation work is halted (D18); reaction results become data tables in TASKS T7 (D12); registry source: etabs_api"
+      "filter": "not computed: an owner decision: foundation-reaction caption, foundation work is halted (D18); TASKS T7 (images to tables) skipped by the owner on 2026-12-16; registry source: etabs_api"
     },
     "table.elements.wall_desc": {
       "source": "unresolved",

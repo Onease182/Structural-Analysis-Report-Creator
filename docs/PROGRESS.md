@@ -1,7 +1,7 @@
 # Progress
 
 Resume point for every session (CLAUDE.md section 2). One line per task: status, commit, date.
-Completion: 5 / 15 tasks DONE (T0-T14); T5 and T6 skipped by the owner.
+Completion: 5 / 15 tasks DONE (T0-T14); T5, T6 and T7 skipped by the owner.
 
 | Task | Status | Commit | Date | Evidence |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Completion: 5 / 15 tasks DONE (T0-T14); T5 and T6 skipped by the owner.
 | T4 Engineering rules in builder | DONE | 516b16e | 2026-12-16 | contract 190 refs: OK 162, UNRESOLVED 12 (all T5, skipped), IMAGE_MISSING 10, DEFERRED 6, MISSING 0; round-trip 0 unexpected; pytest 225 passed; sample torsion X 2.58 = extreme (QA blocking) |
 | T5 Beam deflection IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
 | T6 Slab design IS 456 | SKIPPED | | 2026-12-15 | owner: skip for now; keys UNRESOLVED with that reason |
-| T7 Images to tables | TODO | | | `docs/figure_plan.md` has 56 "UNRESOLVED" occurrences |
+| T7 Images to tables | SKIPPED | | 2026-12-16 | owner: skip; images stay as image slots with `[[MISSING: key]]` markers; figure plan not rebuilt |
 | T8 Report builder (PDF) | TODO | | | no builder/PDF step |
 | T9 ETABS extraction integration | TODO | | | `etabs_extract_tables.py:42` hard-codes case names; no `docs/hardcode_audit.md` |
 | T10 Format round-trip | TODO | | | no `docs/format_comparison.md` |

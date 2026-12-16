@@ -49,8 +49,8 @@ PENDING_TASKS = (
     ("table.seismic.design_parameters", "an owner decision: the column schema of sample Table 12 needs owner review "
                                         "(registry condition); the template prints Table 12 through the individual seismic.* keys"),
     ("analysis.foundation_reaction_combination", "an owner decision: foundation-reaction caption, foundation work is halted "
-                                                 "(D18); reaction results become data tables in TASKS T7 (D12)"),
-    ("figure.", "TASKS T7 (images to tables / user-supplied image slots)"),
+                                                 "(D18); TASKS T7 (images to tables) skipped by the owner on 2026-12-16"),
+    ("figure.", "TASKS T7 (images to tables) skipped by the owner on 2026-12-16; image slot kept"),
 )
 PENDING_DEFAULT = "TASKS T4 (engineering rules and remaining computable keys, 4h)"
 
@@ -1429,7 +1429,7 @@ class ContextBuilder:
             if entry.get("type") == "image":
                 self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
                 self.key_reasons[key] = ("user-supplied image not given (workbook Figures sheet); "
-                                         "results images become data tables in TASKS T7 (D12)")
+                                         "TASKS T7 (results images to data tables) skipped by the owner on 2026-12-16")
                 continue
             if key in self._excel_missing:
                 reason = self._excel_missing[key]

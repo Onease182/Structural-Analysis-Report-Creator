@@ -14,7 +14,7 @@
 - UNRESOLVED: table.seismic.design_parameters: not computed: an owner decision: the column schema of sample Table 12 needs owner review (registry condition); the template prints Table 12 through the individual seismic.* keys; registry source: computed
 - UNRESOLVED: table.design.slab_design_output: not computed: TASKS T6 (slab design per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api
 - UNRESOLVED: table.design.beam_deflection_check: not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
-- UNRESOLVED: analysis.foundation_reaction_combination: not computed: an owner decision: foundation-reaction caption, foundation work is halted (D18); reaction results become data tables in TASKS T7 (D12); registry source: etabs_api
+- UNRESOLVED: analysis.foundation_reaction_combination: not computed: an owner decision: foundation-reaction caption, foundation work is halted (D18); TASKS T7 (images to tables) skipped by the owner on 2026-12-16; registry source: etabs_api
 - UNRESOLVED: table.elements.wall_desc: Not referenced by the template.
 - UNRESOLVED: building.occupancy_sentence: Not referenced by the template (fixed sample text).
 - UNRESOLVED: table.design.beam_effective_span: not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed
