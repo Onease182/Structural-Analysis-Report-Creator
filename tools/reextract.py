@@ -62,7 +62,7 @@ def _ok(ret, what: str) -> None:
         raise RuntimeError(f"ETABS {what} returned {code}")
 
 
-def extract(name: str) -> dict:
+def extract(name: str, copy_workbook: bool = True) -> dict:
     import etabs_extract_sls_drifts as sls_x
     import etabs_extract_tables as uls_x
     import make_sls_e2k
@@ -111,7 +111,8 @@ def extract(name: str) -> dict:
         info["etabs_pids_stopped"] = sorted(left)
     shutil.copy2(source, cfg.tables_dir / source.name)
     shutil.copy2(sls_e2k, cfg.sls_tables_dir / sls_e2k.name)
-    shutil.copy2(ROOT / "inputs" / "Project_Input.xlsx", cfg.project_dir / "Project_Input.xlsx")
+    if copy_workbook:  # the re-extraction check reuses the sample workbook; a real project keeps its own
+        shutil.copy2(ROOT / "inputs" / "Project_Input.xlsx", cfg.project_dir / "Project_Input.xlsx")
     shutil.rmtree(work, ignore_errors=True)
     info["finished"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
     (cfg.project_dir / "reextraction_run.json").write_text(json.dumps(info, indent=2), encoding="utf-8")

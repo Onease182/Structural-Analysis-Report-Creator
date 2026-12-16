@@ -201,6 +201,9 @@ python tools/roundtrip.py --format-pdf       # T10 sample vs generated PDF throu
 python tools/check_contract.py               # template/context contract
 python -m src.build_report --project sample [--strict]   # context -> DOCX -> Word fields -> PDF in build/sample/
 python qa.py --project sample [--no-word] [--strict]      # QA report build/sample/qa_report.html (T11)
+python main.py init-project NAME              # T12: new project (folders, blank workbook, config.yaml)
+python main.py all --project NAME            # extract (skipped when done), inputs, context, build, qa; --force reruns
+python main.py extract --project NAME [--own-etabs]   # ETABS 19 open with the saved model (or own ETABS from model.uls_e2k)
 ```
 
-(The orchestration command `main.py` is created in TASKS T12.)
+(`run_report.bat` passes its arguments to `main.py`.)

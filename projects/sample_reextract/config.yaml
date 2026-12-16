@@ -20,3 +20,10 @@ factors:
   rmu: 4
   omega_u: 1.5
   omega_s: 1.25
+# ETABS units of the extraction (fixed: the scripts set kN-m-C and the builder accepts nothing else)
+units: kN-m-C
+options:
+  # deflection scale factor kd of NBC 105:2025 cl. 6.5 applied to ESM deflections (engineer's choice)
+  apply_kd: false
+  # neighbour-building input for the cl. 5.5.2 separation check (repo-relative file), null = none
+  building_separation: null

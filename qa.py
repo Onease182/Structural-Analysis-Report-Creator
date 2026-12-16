@@ -481,10 +481,15 @@ def render_html(res: QAResult, meta: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
-def run(project: str, use_word: bool = True, out_root: Path = br.BUILD) -> QAResult:
+def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing: bool = False) -> QAResult:
+    """Build the report (or, with existing=True, use the last build of build/<NAME>) and write the QA report."""
     cfg = pc.load(project)
     paths = br.project_paths(project)
-    build = br.build(project, out_root=out_root, use_word=use_word)
+    if existing:
+        build = br.load_build(project, out_root)
+        use_word = build.pdf is not None
+    else:
+        build = br.build(project, out_root=out_root, use_word=use_word)
     out = out_root / project
     context_json = out / "context" / "context.json"
     ctx = json.loads(context_json.read_text(encoding="utf-8"))

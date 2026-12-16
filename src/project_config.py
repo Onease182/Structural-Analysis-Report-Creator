@@ -19,7 +19,10 @@ ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "projects"
 FIXTURE_DIRS = (ROOT / "tables", ROOT / "sls_tables")
 REQUIRED = ("cases.uls.X", "cases.uls.Y", "cases.sls.X", "cases.sls.Y", "cases.base_reaction_extra",
-            "cases.reaction_combo_keywords", "factors.rmu", "factors.omega_u", "factors.omega_s")
+            "cases.reaction_combo_keywords", "factors.rmu", "factors.omega_u", "factors.omega_s", "units")
+# The extraction scripts set ETABS to kN-m-C and the builder accepts nothing else (TASKS T12, owner 2026-12-16:
+# the project config states the units, it cannot change them; code limits stay in config/ for every project).
+UNITS = "kN-m-C"
 
 
 class ProjectConfigError(ValueError):
@@ -76,6 +79,17 @@ class ProjectConfig:
     def e2k_dir(self) -> Path:
         return guard_output(self.project_dir / "e2k")
 
+    @property
+    def apply_kd(self) -> bool:
+        """options.apply_kd: deflection scale factor kd of NBC 105:2025 cl. 6.5 on ESM deflections."""
+        return bool(self.get("options.apply_kd"))
+
+    @property
+    def building_separation(self) -> Path | None:
+        """options.building_separation: neighbour-building input file for the cl. 5.5.2 check (null = none)."""
+        value = (self.data.get("options") or {}).get("building_separation")
+        return (ROOT / value) if value else None
+
     def model_e2k(self) -> Path | None:
         """Source ULS .e2k for (re-)extraction, repo-relative in the config (optional key)."""
         value = (self.data.get("model") or {}).get("uls_e2k")
@@ -122,6 +136,17 @@ def load(name: str) -> ProjectConfig:
     for key in ("cases.base_reaction_extra", "cases.reaction_combo_keywords"):
         if not isinstance(cfg.get(key), list):
             raise ProjectConfigError(f"{rel(path)}: '{key}' must be a list")
+    if cfg.get("units") != UNITS:
+        raise ProjectConfigError(f"{rel(path)}: 'units' must be {UNITS!r} (the only units the extraction and the "
+                                 f"builder support), got {cfg.get('units')!r}")
+    if not isinstance(cfg.get("options.apply_kd"), bool):
+        raise ProjectConfigError(f"{rel(path)}: 'options.apply_kd' must be true or false")
+    sep = cfg.building_separation
+    if sep is not None and not sep.exists():
+        raise ProjectConfigError(f"{rel(path)}: options.building_separation {rel(sep)} not found")
+    if "limits" in data:
+        raise ProjectConfigError(f"{rel(path)}: 'limits' is not a project setting; code limits are in config/ "
+                                 "(code_limits.yaml, nbc105_drift.yaml) with their clauses")
     return cfg
 
 

@@ -431,9 +431,10 @@ def build(name: str, strict: bool = False, out_root: Path = BUILD, use_word: boo
     paths = project_paths(name)
     out = out_root / name
     out.mkdir(parents=True, exist_ok=True)
-    builder = ContextBuilder()
+    cfg = pc.load(name)
+    builder = ContextBuilder(apply_kd=cfg.apply_kd, separation_input=cfg.building_separation)
     ctx = builder.build(paths.tables, paths.sls_tables, paths.e2k, paths.workbook, out / "context")
-    mismatches = project_config_mismatches(pc.load(name), builder, ctx)
+    mismatches = project_config_mismatches(cfg, builder, ctx)
     if mismatches:
         conflicts = out / "context" / "conflicts.md"
         conflicts.write_text(conflicts.read_text(encoding="utf-8").rstrip("\n") + "\n"
@@ -469,8 +470,23 @@ def build(name: str, strict: bool = False, out_root: Path = BUILD, use_word: boo
     result.info["markers"] = sorted(set(MARKER_RE.findall(text)))
     result.info["headings"] = len(heads)
     write_log(result, builder, ctx, status, paths, strict)
+    (out / "build_info.json").write_text(json.dumps(
+        {"docx": str(docx), "pdf": str(result.pdf) if result.pdf else None, "problems": result.problems,
+         "info": result.info}, indent=1, default=str), encoding="utf-8")
     if strict and result.problems:
         raise StrictModeError("strict build: PDF checks failed:\n  " + "\n  ".join(result.problems))
+    return result
+
+
+def load_build(name: str, out_root: Path = BUILD) -> BuildResult:
+    """The BuildResult a previous build() of this project saved in build/<NAME>/build_info.json."""
+    path = out_root / name / "build_info.json"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found: build the report first")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    result = BuildResult(Path(data["docx"]), Path(data["pdf"]) if data["pdf"] else None, out_root / name / "build_log.md",
+                         info=data["info"])
+    result.problems = data["problems"]
     return result
 
 
