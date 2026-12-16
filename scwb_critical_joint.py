@@ -6,7 +6,7 @@ of the most critical joint. The same hand calculation is also written as a JPG n
 Word file (<out stem>_Hand_Calc.jpg). X and Y are checked separately (not a simultaneous
 Mx-My interaction).
 
-    python scwb_critical_joint.py --tables sls_tables --uls-tables tables --out report/SCWB_Biaxial_Check.docx
+    python scwb_critical_joint.py --project NAME --out report/SCWB_Biaxial_Check.docx
 Optional: --img report/my_name.jpg  to choose the image file name.
 Any other option is passed on to generate_sls_drift_report.py.
 """
@@ -371,8 +371,8 @@ def write_outputs(path, img_path, cfg, uls_dir, colres, beamres) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(allow_abbrev=False)
-    ap.add_argument("--tables", default="sls_tables")
-    ap.add_argument("--uls-tables", default="tables")
+    ap.add_argument("--tables", default=None, help="default: projects/NAME/sls_tables (with --project)")
+    ap.add_argument("--uls-tables", default=None, help="default: projects/NAME/tables (with --project)")
     ap.add_argument("--out", default="report/SCWB_Biaxial_Check.docx")
     ap.add_argument("--img", default=None, help="JPG of the critical-joint hand calculation "
                                                 "(default: <out stem>_Hand_Calc.jpg next to --out)")
@@ -388,8 +388,8 @@ def main():
     g.scwb_panel = wrap
     # the generator is only run to build its objects: its images go to a throw-away folder
     with tempfile.TemporaryDirectory() as tmp:
-        sys.argv = ["x", *rest, "--tables", a.tables, "--uls-tables", a.uls_tables,
-                    "--output", str(Path(tmp) / "SLS_Drift_Check.jpg")]
+        folders = [x for flag, v in (("--tables", a.tables), ("--uls-tables", a.uls_tables)) if v for x in (flag, v)]
+        sys.argv = ["x", *rest, *folders, "--output", str(Path(tmp) / "SLS_Drift_Check.jpg")]
         g.main()
     if not store or store["colres"] is None or store["beamres"] is None:
         sys.exit("[ERROR] Column and beam reinforcement are both needed for the biaxial check.")

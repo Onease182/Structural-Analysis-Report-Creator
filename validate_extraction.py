@@ -6,9 +6,13 @@ Validate the CSV package produced by etabs_extract_tables.py and generate:
     report_data.json
     validation_report.html
 
-Usage from the folder containing the `tables` directory:
+Usage:
 
-    python validate_extraction.py --input tables --output validation
+    python validate_extraction.py --project NAME      # projects/NAME/tables -> projects/NAME/validation
+    python validate_extraction.py --input tables --output <folder>   # any package folder
+
+Besides the column checks it compares every CSV header with the ETABS 19 contract (config/etabs19_tables.yaml) and
+checks the ETABS version recorded in the manifest (only 19.x is supported, D19).
 
 The script is intentionally independent of ETABS. It can therefore be run on
 any computer after the extraction package has been copied from the ETABS
@@ -30,6 +34,12 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src import etabs_common as ec  # noqa: E402
+from src import project_config as pc  # noqa: E402
 
 
 OPTIONAL_MISSING_TABLES = {"27_Response_Spectrum"}
@@ -72,19 +82,48 @@ EXPECTED_COLUMNS: dict[str, list[str]] = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", default=None, help="projects/NAME/tables in, projects/NAME/validation out")
     parser.add_argument(
         "--input",
         type=Path,
-        default=Path("tables"),
+        default=None,
         help="Folder containing extracted CSV files and extraction_manifest.json.",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("validation"),
+        default=None,
         help="Folder in which report_data.json and validation_report.html are written.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.project:
+        proj = pc.load(args.project)
+        args.input = args.input or proj.tables_dir
+        args.output = args.output or (proj.project_dir / "validation")
+    if args.input is None or args.output is None:
+        parser.error("give --project NAME, or both --input and --output")
+    return args
+
+
+def contract_checks(frames: dict[str, pd.DataFrame], manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    """ETABS version of the manifest and CSV headers against the ETABS 19 contract."""
+    checks: list[dict[str, Any]] = []
+    version = manifest.get("etabs_version") if isinstance(manifest, dict) else None
+    if version is None:
+        checks.append(status_for("WARN", "ETABS version not recorded in extraction_manifest.json (extracted before T9)."))
+    elif str(version).split(".")[0] != ec.SUPPORTED_MAJOR:
+        checks.append(status_for("FAIL", f"Extracted with ETABS {version}; only ETABS 19.x is supported (D19)."))
+    else:
+        checks.append(status_for("PASS", f"Extracted with ETABS {version}."))
+    files = ec.contract()["packages"]["uls"]["files"]
+    for name, df in frames.items():
+        spec = files.get(name)
+        if spec is None or spec.get("csv_header") is None:
+            continue
+        if list(df.columns) != list(spec["csv_header"]):
+            checks.append(status_for("FAIL", f"{name}: CSV header differs from config/etabs19_tables.yaml: "
+                                             f"expected {spec['csv_header']}, found {list(df.columns)}", table=name))
+    return checks
 
 
 def json_value(value: Any) -> Any:
@@ -183,9 +222,14 @@ def validate_tables(
     for name in requested_names:
         entry = manifest_tables.get(name, {})
         expected = EXPECTED_COLUMNS.get(name, [])
+        not_in_model = ec.contract()["packages"]["uls"].get("not_in_sample") or {}
         if entry.get("status") == "missing" or name not in frames:
-            severity = "WARN" if name in OPTIONAL_MISSING_TABLES else "FAIL"
-            message = "Optional table is unavailable." if severity == "WARN" else "Required table is missing."
+            if name in not_in_model:
+                severity, message = "WARN", ("Not offered by this model (no element of that kind); the ETABS 19 "
+                                             "contract has no table name for it.")
+            else:
+                severity = "WARN" if name in OPTIONAL_MISSING_TABLES else "FAIL"
+                message = "Optional table is unavailable." if severity == "WARN" else "Required table is missing."
             checks.append(status_for(severity, f"{name}: {message}", table=name))
             table_summary[name] = {
                 "status": "missing",
@@ -505,11 +549,13 @@ def main() -> int:
     manifest = load_manifest(input_dir)
     frames, read_errors = load_csvs(input_dir)
     checks, table_summary = validate_tables(frames, manifest, read_errors)
+    checks += contract_checks(frames, manifest)
 
     report: dict[str, Any] = {
         "generated_at": datetime.now().astimezone().isoformat(),
         "extraction": {
             "model_filename": manifest.get("model_filename"),
+            "etabs_version": manifest.get("etabs_version"),
             "extraction_timestamp": manifest.get("extraction_timestamp"),
             "present_units_enum": manifest.get("present_units_enum"),
             "analysis_ran": manifest.get("analysis_ran"),

@@ -1,6 +1,9 @@
 """
 generate_structural_report.py
 
+DEPRECATED (TASKS T9): superseded by `python -m src.build_report --project NAME`, which renders the master template
+and exports the PDF deliverable through Word. Kept working for reference; it warns when run.
+
 Compile report_data.json, produced by validate_extraction.py, into an editable
 professional Word report with the agreed structural-analysis report structure.
 
@@ -21,6 +24,8 @@ fields (Ctrl+A, then F9 in Word) to populate page numbers.
 from __future__ import annotations
 
 import argparse
+import sys
+import warnings
 import json
 import math
 from datetime import datetime
@@ -554,6 +559,9 @@ def build_report(data: dict[str, Any], title: str, project: str, author: str) ->
 
 
 def main() -> int:
+    warnings.warn("generate_structural_report.py is deprecated; use `python -m src.build_report --project NAME`",
+                  DeprecationWarning, stacklevel=1)
+    print("[DEPRECATED] generate_structural_report.py: use `python -m src.build_report --project NAME`", file=sys.stderr)
     args = parse_args()
     if not args.input.exists():
         raise SystemExit(f"Input report_data.json does not exist: {args.input}")

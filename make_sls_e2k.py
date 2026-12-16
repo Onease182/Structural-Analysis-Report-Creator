@@ -42,6 +42,14 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import yaml  # noqa: E402
+
+from src import project_config as pc  # noqa: E402
+
+STIFFNESS = HERE / "config" / "effective_stiffness.yaml"
+SPECTRUM = HERE / "config" / "nbc105_spectrum.yaml"
 
 
 def name_rx(name: str) -> re.Pattern:
@@ -206,21 +214,48 @@ def convert(text: str, args: argparse.Namespace) -> tuple[str, list[str], list[s
     return body, log, problems
 
 
-def main() -> int:
+def resolve_settings(a: argparse.Namespace) -> argparse.Namespace:
+    """Fill case names and factors from the project config and the config files (explicit flags must agree)."""
+    proj = pc.load(a.project)
+    stiff = yaml.safe_load(STIFFNESS.read_text(encoding="utf-8"))
+    spectrum = yaml.safe_load(SPECTRUM.read_text(encoding="utf-8"))
+    o = pc.check_cli_override
+    a.uls_x, a.uls_y = o(proj, "--uls-x", a.uls_x, proj.uls_cases["X"]), o(proj, "--uls-y", a.uls_y, proj.uls_cases["Y"])
+    a.sls_x, a.sls_y = o(proj, "--sls-x", a.sls_x, proj.sls_cases["X"]), o(proj, "--sls-y", a.sls_y, proj.sls_cases["Y"])
+    a.rmu = float(o(proj, "--rmu", a.rmu, proj.rmu))
+    a.omega_u = float(o(proj, "--omega-u", a.omega_u, proj.omega_u))
+    a.omega_s = float(o(proj, "--omega-s", a.omega_s, proj.omega_s))
+    a.beam_uls = float(o(proj, "--beam-uls", a.beam_uls, stiff["uls"]["beam"]))
+    a.col_uls = float(o(proj, "--col-uls", a.col_uls, stiff["uls"]["column"]))
+    a.beam_sls = float(o(proj, "--beam-sls", a.beam_sls, stiff["sls"]["beam"]))
+    a.col_sls = float(o(proj, "--col-sls", a.col_sls, stiff["sls"]["column"]))
+    a.cs_factor = float(o(proj, "--cs-factor", a.cs_factor, spectrum["sls_factor"]))
+    a.uls_dir = a.uls_dir or str(proj.e2k_dir)
+    a.sls_dir = a.sls_dir or str(proj.e2k_dir)
+    if not a.uls and proj.model_e2k() is not None:
+        a.uls = str(proj.model_e2k())
+    if a.out:
+        pc.guard_output(Path(a.out))
+    return a
+
+
+def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--uls", help="ULS .e2k (default: newest non-SLS .e2k in --uls-dir)")
-    p.add_argument("--uls-dir", default=str(HERE / "e2k_models"))
+    p.add_argument("--project", required=True,
+                   help="reads projects/NAME/config.yaml (case names, Rmu, Omega_u, Omega_s); default folders projects/NAME/e2k")
+    p.add_argument("--uls", help="ULS .e2k (default: model.uls_e2k of the project config, else newest non-SLS .e2k in --uls-dir)")
+    p.add_argument("--uls-dir", default=None, help="default: projects/NAME/e2k")
     p.add_argument("--out", help="output SLS .e2k (default: <sls-dir>/<stem>_SLS.e2k)")
-    p.add_argument("--sls-dir", default=str(HERE / "e2k_models"),
-                   help="where the generated *_SLS.e2k is written (default: e2k_models, same folder as the ULS .e2k)")
-    p.add_argument("--uls-x", default="EQX-ULS"); p.add_argument("--uls-y", default="EQY-ULS")
-    p.add_argument("--sls-x", default="EQX-SLS"); p.add_argument("--sls-y", default="EQY-SLS")
-    p.add_argument("--beam-uls", type=float, default=0.35); p.add_argument("--col-uls", type=float, default=0.70)
-    p.add_argument("--beam-sls", type=float, default=0.70); p.add_argument("--col-sls", type=float, default=0.90)
-    p.add_argument("--rmu", type=float, default=4.0, help="ductility factor (Table 5-2)")
-    p.add_argument("--omega-u", type=float, default=1.5, help="ULS overstrength")
-    p.add_argument("--omega-s", type=float, default=1.25, help="SLS overstrength")
-    p.add_argument("--cs-factor", type=float, default=0.20, help="SLS spectrum factor Cs = f*C")
+    p.add_argument("--sls-dir", default=None, help="where the generated *_SLS.e2k is written (default: projects/NAME/e2k)")
+    # the options below repeat the project config / config files; given explicitly they must agree with them
+    p.add_argument("--uls-x", default=None); p.add_argument("--uls-y", default=None)
+    p.add_argument("--sls-x", default=None); p.add_argument("--sls-y", default=None)
+    p.add_argument("--beam-uls", type=float, default=None); p.add_argument("--col-uls", type=float, default=None)
+    p.add_argument("--beam-sls", type=float, default=None); p.add_argument("--col-sls", type=float, default=None)
+    p.add_argument("--rmu", type=float, default=None, help="ductility factor (Table 5-2)")
+    p.add_argument("--omega-u", type=float, default=None, help="ULS overstrength")
+    p.add_argument("--omega-s", type=float, default=None, help="SLS overstrength")
+    p.add_argument("--cs-factor", type=float, default=None, help="SLS spectrum factor Cs = f*C (config/nbc105_spectrum.yaml)")
     p.add_argument("--ct", type=float, default=None,
                    help="exact elastic design coefficient C(T)=Z*I*Ch(T) of the ULS model (use when the e2k SHEARCOEFF is rounded)")
     p.add_argument("--cd-uls", type=float, default=None, dest="cd_uls",
@@ -230,7 +265,7 @@ def main() -> int:
     p.add_argument("--strict", action="store_true",
                    help="stop if any ULS modifier is not the standard value (default: keep it and report)")
     p.add_argument("--force", action="store_true", help="write the file even if problems were found")
-    a = p.parse_args()
+    a = resolve_settings(p.parse_args(argv))
 
     uls = Path(a.uls) if a.uls else find_latest_e2k(Path(a.uls_dir))
     if not uls or not uls.exists():

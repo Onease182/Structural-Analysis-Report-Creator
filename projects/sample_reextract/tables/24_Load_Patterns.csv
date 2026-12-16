@@ -1,0 +1,18 @@
+Name,IsAuto,Type,SelfWtMult,AutoLoad,GUID
+~LLRF,Yes,Other,0,,78ac5761-49af-4a0e-ae69-2e3f7a524f21
+Dead,No,Dead,1,,c96ba920-f662-4925-a964-ceba17b229d2
+EQX-ULS,No,Seismic,0,User Coefficient,4e9eddd6-0f0e-4f35-aa7e-05c34d106384
+EQX-ULS(1/3),Yes,Seismic,0,User Coefficient,cda39914-76a4-4136-b604-ef07a0f2df67
+EQX-ULS(2/3),Yes,Seismic,0,User Coefficient,b2595474-3626-40b1-a3f0-9b1e9722ac9c
+EQX-ULS(3/3),Yes,Seismic,0,User Coefficient,eebe8b8a-0c6c-4155-9511-e117e08016f5
+EQY-ULS,No,Seismic,0,User Coefficient,d8f2b2d6-c076-4123-b923-d13879a1e0e3
+EQY-ULS(1/3),Yes,Seismic,0,User Coefficient,4b4e0756-ff9b-4d24-bb3c-29b5d83eac92
+EQY-ULS(2/3),Yes,Seismic,0,User Coefficient,34e674b5-8ecc-4251-a9d7-e5cff8f57587
+EQY-ULS(3/3),Yes,Seismic,0,User Coefficient,475f6555-f325-4a59-8b86-41cd31ed0a2e
+Floor Finish,No,Super Dead,0,,6ff19180-32fa-4593-8bfb-4d0d47de667a
+Live,No,Live,0,,163e074c-f3da-4ed2-bdd4-c051ffed6e2a
+Roof Live,No,Roof Live,0,,26e3c242-0a1e-446d-aaad-166122a98c3e
+Stair Dead,No,Super Dead,0,,d45a309d-ac9e-42f4-8c4a-ec422f1a3803
+Stair Live,No,Live,0,,0e6580c9-061d-4635-a83e-8da0eccc675f
+Wall Load,No,Super Dead,0,,41bcd8c8-2242-4d05-ab6a-3628d0e97f8a
+Water Tank,No,Super Dead,0,,28c7b81b-97e8-426b-affb-46cf0ccdf641

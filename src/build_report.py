@@ -40,6 +40,7 @@ if str(ROOT) not in sys.path:
 from src.context_builder import (DEFERRED_MARKER_PREFIX, IMAGE_MISSING_PREFIX, UNRESOLVED_VALUE,  # noqa: E402
                                  ContextBuilder)
 from src.engineering_checks import OutOfScopeError  # noqa: E402
+from src import project_config as pc  # noqa: E402
 
 TEMPLATE = ROOT / "templates" / "master_template.docx"
 REGISTRY = ROOT / "config" / "placeholder_registry.yaml"
@@ -54,6 +55,31 @@ WD_EXPORT_HEADING_BOOKMARKS = 1
 
 class StrictModeError(RuntimeError):
     """--strict found a gap; no report is produced."""
+
+
+class ProjectConfigMismatch(RuntimeError):
+    """projects/<NAME>/config.yaml disagrees with what the builder computed; no report is produced."""
+
+
+def project_config_mismatches(cfg: pc.ProjectConfig, builder: ContextBuilder, ctx: dict[str, Any]) -> list[str]:
+    """The extraction settings (project config) must equal the builder's own values: Rmu and Omega from
+    config/seismic_formulas.yaml for the structural system, case names from the ULS/SLS .e2k load patterns."""
+    out = []
+    pairs = [("factors.rmu", cfg.rmu, (ctx.get("seismic") or {}).get("response_modification_factor_rmu"), "seismic.response_modification_factor_rmu"),
+             ("factors.omega_u", cfg.omega_u, (ctx.get("design") or {}).get("overstrength_ultimate"), "design.overstrength_ultimate"),
+             ("factors.omega_s", cfg.omega_s, (ctx.get("design") or {}).get("overstrength_serviceability"), "design.overstrength_serviceability")]
+    for key, want, got, ctx_key in pairs:
+        try:
+            same = got is not None and float(got) == float(want)
+        except (TypeError, ValueError):
+            same = False
+        if not same:
+            out.append(f"{pc.rel(cfg.path)} {key} = {want!r} but the builder has {ctx_key} = {got!r}")
+    for d in ("X", "Y"):
+        for kind, want, got in (("uls", cfg.uls_cases[d], builder._seismic_case(d)), ("sls", cfg.sls_cases[d], builder._sls_case(d))):
+            if got != want:
+                out.append(f"{pc.rel(cfg.path)} cases.{kind}.{d} = {want!r} but the {kind.upper()} .e2k defines {got!r}")
+    return out
 
 
 @dataclass
@@ -392,6 +418,13 @@ def build(name: str, strict: bool = False, out_root: Path = BUILD, use_word: boo
     out.mkdir(parents=True, exist_ok=True)
     builder = ContextBuilder()
     ctx = builder.build(paths.tables, paths.sls_tables, paths.e2k, paths.workbook, out / "context")
+    mismatches = project_config_mismatches(pc.load(name), builder, ctx)
+    if mismatches:
+        conflicts = out / "context" / "conflicts.md"
+        conflicts.write_text(conflicts.read_text(encoding="utf-8").rstrip("\n") + "\n"
+                             + "".join(f"- PROJECT CONFIG: {m}\n" for m in mismatches), encoding="utf-8")
+        raise ProjectConfigMismatch("project config disagrees with the model/builder, no report written:\n  "
+                                    + "\n  ".join(mismatches))
     status = contract_status(ctx)
     problems = strict_problems(ctx, status)
     if strict and problems:
@@ -479,7 +512,7 @@ def main() -> int:
     except OutOfScopeError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    except StrictModeError as exc:
+    except (StrictModeError, ProjectConfigMismatch, pc.ProjectConfigError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     print(f"[OK] PDF: {result.pdf}\n     Log: {result.log}\n     Pages: {result.info.get('pages_pdf')}; "

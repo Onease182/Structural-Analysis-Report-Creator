@@ -116,12 +116,36 @@ def test_adjacent_block_needs_rmu_and_data(tmp_path):
     assert nd.load_adjacent_blocks(tmp_path / "missing.yaml", tmp_path) == []
 
 
-def test_rmu_is_not_hard_coded_in_the_script(monkeypatch):
+def test_rmu_is_not_hard_coded_in_the_script(monkeypatch, tmp_path):
+    """Rmu comes from projects/<NAME>/config.yaml (TASKS T9; owner approved the changed assertion 2026-12-16)."""
+    import shutil
+    import uuid
+    import yaml
     import generate_sls_drift_report as g
-    monkeypatch.setattr(sys, "argv", ["x"])
+    out = str(tmp_path / "x.jpg")
+    monkeypatch.setattr(sys, "argv", ["x", "--project", "sample", "--output", out])
     cfg = g.parse_args()
-    assert cfg.uls_scale == 4.0 and "seismic_formulas.yaml" in cfg.uls_scale_src
-    monkeypatch.setattr(sys, "argv", ["x", "--uls-scale", "3.5"])
+    assert cfg.uls_scale == 4.0 and "factors.rmu" in cfg.uls_scale_src
+    name = f"_t9_rmu_{uuid.uuid4().hex[:8]}"
+    folder = ROOT / "projects" / name
+    folder.mkdir(parents=True)
+    try:
+        data = yaml.safe_load((ROOT / "projects/sample/config.yaml").read_text(encoding="utf-8"))
+        data["factors"]["rmu"] = 3
+        (folder / "config.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["x", "--project", name, "--output", out])
+        assert g.parse_args().uls_scale == 3.0                      # follows the project config
+    finally:
+        shutil.rmtree(folder)
+    monkeypatch.setattr(sys, "argv", ["x", "--project", "sample", "--output", out, "--uls-scale", "3.5"])
+    with pytest.raises(SystemExit, match="disagrees"):
+        g.parse_args()
+    explicit = ["x", "--tables", "sls_tables", "--uls-tables", "tables", "--output", out, "--case-x", "EQX-SLS",
+                "--case-y", "EQY-SLS", "--uls-x", "EQX-ULS", "--uls-y", "EQY-ULS"]
+    monkeypatch.setattr(sys, "argv", explicit)
+    with pytest.raises(SystemExit, match="--uls-scale is required"):
+        g.parse_args()
+    monkeypatch.setattr(sys, "argv", explicit + ["--uls-scale", "3.5"])
     assert g.parse_args().uls_scale == 3.5
 
 

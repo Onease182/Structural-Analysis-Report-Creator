@@ -1,0 +1,11 @@
+Name,Group,MassSource,StiffType,LoadType,LoadName,LoadSF,DesignType,GUID,Notes
+Dead,None,MsSrc1,P-Delta,Load,Dead,1,Program Determined,c1b77452-2a77-4add-8aec-daf09bcb74de,
+Dead,,,,Load,Stair Dead,1,,,
+Dead,,,,Load,Wall Load,1,,,
+Dead,,,,Load,Floor Finish,1,,,
+Dead,,,,Load,Water Tank,1,,,
+EQX-SLS,None,MsSrc1,P-Delta,Load,EQX-SLS,1,Program Determined,51a72463-0264-4c27-8b08-0a270d2b8587,
+EQY-SLS,None,MsSrc1,P-Delta,Load,EQY-SLS,1,Program Determined,ff7b5eff-3ebd-4188-b733-0bf384ec77f9,
+Live,None,MsSrc1,P-Delta,Load,Live,1,Program Determined,b3e0509a-f2c9-49ff-b69d-1ad449f7fbcb,
+Live,,,,Load,Stair Live,1,,,
+Roof Live,None,MsSrc1,P-Delta,Load,Roof Live,1,Program Determined,f19428f1-ba02-4def-bc42-2391af874c97,

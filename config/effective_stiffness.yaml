@@ -1,0 +1,6 @@
+# Effective section stiffness (x Ec Ig) of the ULS and SLS models.
+# Source: NBC 105:2025 Table 3-1 (cracked stiffness, ULS / SLS), as stated in CLAUDE.md section 4
+# ("beam modifiers 0.35 -> 0.70, column 0.70 -> 0.90"). Used by make_sls_e2k.py to turn the ULS model into the SLS model.
+source: "NBC 105:2025 Table 3-1"
+uls: {beam: 0.35, column: 0.70}
+sls: {beam: 0.70, column: 0.90}

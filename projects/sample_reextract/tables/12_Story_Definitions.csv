@@ -1,0 +1,4 @@
+Tower,Story,Height,IsMaster,SimilarTo,IsSpliced,Color,GUID
+T1,Story3,3.175,No,None,No,Cyan,cddf40fa-6365-43ed-98e9-085c239afd64
+T1,Story2,3.175,No,None,No,Magenta,77f9d7af-1b0e-408b-a7db-410fd17785e5
+T1,Story1,3.175,No,None,No,Gray8Dark,938741b8-863b-4bbb-84c3-34cb2dcb2f11

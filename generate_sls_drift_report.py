@@ -119,6 +119,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nbc105_drift as nd
+from src import project_config as pc  # noqa: E402
 
 DEFAULT_COLUMN_LADDER = "4-16+4-12,8-16,4-20+4-16,8-20,4-25+4-20,8-25"
 DEFAULT_BEAM_LADDER = "3-12,2-16+1-12,3-16,2-20+1-16,3-20,2-20+2-16,4-20,5-20,6-20,3-25,4-25,5-25"
@@ -134,22 +135,26 @@ STATUS_FILL = {"PASS": GREEN, "COMPLIANT": GREEN, "FAIL": RED, "NON-COMPLIANT": 
 # ----------------------------------------------------------------------------
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--tables", type=Path, default=Path("sls_tables"))
-    p.add_argument("--output", type=Path, default=Path("report/SLS_Drift_Check.jpg"))
-    p.add_argument("--case-x", default="EQX-SLS")
-    p.add_argument("--case-y", default="EQY-SLS")
+    p.add_argument("--project", default=None,
+                   help="project NAME: projects/NAME/config.yaml gives case names and Rmu; tables from projects/NAME/sls_tables and "
+                        "projects/NAME/tables, images to projects/NAME/report. Without it, --tables, --uls-tables, the case "
+                        "names and --uls-scale must all be given")
+    p.add_argument("--tables", type=Path, default=None, help="SLS package folder (default: projects/NAME/sls_tables)")
+    p.add_argument("--output", type=Path, default=None, help="default: projects/NAME/report/SLS_Drift_Check.jpg")
+    p.add_argument("--case-x", default=None, help="SLS case, X (default: project config)")
+    p.add_argument("--case-y", default=None, help="SLS case, Y (default: project config)")
     p.add_argument("--drift-config", type=Path, default=None, help="default: config/nbc105_drift.yaml (limits, clauses, kd table)")
     p.add_argument("--limit", type=float, default=None, help="SLS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
     p.add_argument("--kd", type=float, default=1.0, help="kd applied to the compliance result (default 1.0 = not applied)")
     p.add_argument("--kd-info", type=float, default=None, help="kd for the informative sensitivity only (default: Table 6-1 value for the number of storeys)")
-    p.add_argument("--uls-x", default="EQX-ULS", help="ULS load case, X direction")
-    p.add_argument("--uls-y", default="EQY-ULS", help="ULS load case, Y direction")
+    p.add_argument("--uls-x", default=None, help="ULS load case, X direction (default: project config)")
+    p.add_argument("--uls-y", default=None, help="ULS load case, Y direction (default: project config)")
     p.add_argument("--uls-limit", type=float, default=None, help="ULS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
     p.add_argument("--uls-disp-factor", type=float, default=None, help="reference only: ULS roof displacement / H (default: config)")
     p.add_argument("--sls-disp-factor", type=float, default=None, help="reference only: SLS roof displacement / H (default: config)")
     p.add_argument("--uls-scale", type=float, default=None,
                    help="ductility factor Rmu applied to ULS displacements and drifts (NBC 105:2025 cl. 5.5.1.1). "
-                        "Default: config/seismic_formulas.yaml response_modification_factor.moment_resisting_frames")
+                        "Default: factors.rmu of the project config")
     p.add_argument("--uls-e2k", type=Path, default=None,
                    help=".e2k of the ULS model (gives the accidental-eccentricity step order); default: e2k_models/<model stem>.e2k")
     p.add_argument("--separation", type=Path, default=Path("inputs/building_separation.yaml"),
@@ -158,8 +163,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--separation-output", type=Path, default=None, help="default: Building_Separation_Check.jpg beside --output")
     p.add_argument("--uls-tables", type=Path, default=None,
                    help="folder written by etabs_extract_tables.py from the ULS-stiffness model (Table 3-1: beams 0.35, "
-                        "columns 0.70). Default: ./tables if it exists, else the --tables folder "
-                        "(ULS then uses the same stiffness as SLS)")
+                        "columns 0.70). Default: projects/NAME/tables")
     p.add_argument("--height", type=float, default=None, help="total building height H in metres (default: from story data)")
     p.add_argument("--torsion-limit", type=float, default=None, help="torsional irregularity if ratio exceeds this (default: config, cl. 5.4.2.1)")
     p.add_argument("--torsion-extreme", type=float, default=None, help="extreme torsional irregularity above this (default: config, cl. 5.4.2.2)")
@@ -174,8 +178,8 @@ def parse_args() -> argparse.Namespace:
                    help="allowed bar combinations (n-dia[+n-dia]), comma separated; the smallest one that covers the required As is used")
     p.add_argument("--col-allow-lower-reduction", dest="col_allow_lower_reduction", action="store_true",
                    help="allow a lower storey to have LESS column steel than the storey above (default: lower storey is raised to match)")
-    p.add_argument("--col-min-steel", type=float, default=1.0, help="minimum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2b: 1.0 %%)")
-    p.add_argument("--col-max-steel", type=float, default=4.0, help="maximum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2c: 4.0 %%)")
+    p.add_argument("--col-min-steel", type=float, default=None, help="minimum column steel, %% of gross area (default: config/code_limits.yaml)")
+    p.add_argument("--col-max-steel", type=float, default=None, help="maximum column steel, %% of gross area (default: config/code_limits.yaml)")
     p.add_argument("--grid-tol", type=float, default=0.15, help="max distance (m) from a grid line to name a column by grid ID")
     p.add_argument("--no-grid-names", action="store_true", help="use ETABS labels instead of grid IDs")
     p.add_argument("--ties", default=None, help="override the Ties text (default: selected from the demand, see --tie-dias)")
@@ -207,7 +211,7 @@ def parse_args() -> argparse.Namespace:
                         "through bars are filtered to combinations with at least this many bars (default 3)")
     p.add_argument("--beam-min-size", type=float, default=230, help="ignore beams whose smaller cross-section dimension is below this "
                         "value (mm); beams smaller than --beam-min-size x --beam-min-size are skipped (default 230)")
-    p.add_argument("--beam-max-steel", type=float, default=2.5, help="maximum beam tension steel, %% of b x d (NBC 105:2025 cl. 4.1.2c: 2.5 %%)")
+    p.add_argument("--beam-max-steel", type=float, default=None, help="maximum beam tension steel, %% of b x d (default: config/code_limits.yaml)")
     p.add_argument("--beam-cover", type=float, default=30, help="distance from the extreme fibre to the bar centroid (mm), d = D - this "
                         "(default 30 = 25mm clear cover + half bar diameter; 50 was too conservative and made d/4 < 100)")
     p.add_argument("--fy-long", type=float, default=500, help="longitudinal steel yield strength (MPa), minimum-steel check")
@@ -229,7 +233,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--col-names", default="", help='rename ETABS labels to grid designations, e.g. "C3=D3,C4=E3"')
     p.add_argument("--hull-tol", type=float, default=0.01, help="tolerance (m) for corner/edge classification")
     p.add_argument("--context", type=Path, default=None, help="optional report_context.json")
-    p.add_argument("--project", default=None)
+    p.add_argument("--project-title", default=None, help="project name printed on the images")
     p.add_argument("--client", default=None)
     p.add_argument("--location", default=None)
     p.add_argument("--designer", default=None)
@@ -251,15 +255,30 @@ def finalize_cfg(cfg: argparse.Namespace) -> argparse.Namespace:
                       ("sls_disp_factor", dc["total_displacement_reference"]["sls_factor_of_H"])):
         if getattr(cfg, attr) is None:
             setattr(cfg, attr, float(val))
-    if cfg.uls_scale is None:
-        f = yaml.safe_load((Path(__file__).resolve().parent / "config" / "seismic_formulas.yaml").read_text(encoding="utf-8"))
-        v = (f.get("response_modification_factor") or {}).get("moment_resisting_frames")
-        if v is None:
-            raise SystemExit("Ductility factor Rmu not available: give --uls-scale or set "
-                             "response_modification_factor.moment_resisting_frames in config/seismic_formulas.yaml")
-        cfg.uls_scale, cfg.uls_scale_src = float(v), "config/seismic_formulas.yaml (response_modification_factor.moment_resisting_frames)"
-    else:
-        cfg.uls_scale_src = "--uls-scale"
+    limits = yaml.safe_load((Path(__file__).resolve().parent / "config" / "code_limits.yaml").read_text(encoding="utf-8"))["limits"]
+    for attr, key in (("col_min_steel", "codes.limits.column_steel_min_pct"), ("col_max_steel", "codes.limits.column_steel_max_pct"),
+                      ("beam_max_steel", "codes.limits.beam_steel_max_pct")):
+        if getattr(cfg, attr) is None:
+            setattr(cfg, attr, float(limits[key]["value"]))
+    proj = pc.load(cfg.project) if cfg.project else None
+    try:
+        o = pc.check_cli_override
+        cfg.case_x = o(proj, "--case-x", cfg.case_x, proj.sls_cases["X"] if proj else None)
+        cfg.case_y = o(proj, "--case-y", cfg.case_y, proj.sls_cases["Y"] if proj else None)
+        cfg.uls_x = o(proj, "--uls-x", cfg.uls_x, proj.uls_cases["X"] if proj else None)
+        cfg.uls_y = o(proj, "--uls-y", cfg.uls_y, proj.uls_cases["Y"] if proj else None)
+        given_scale = cfg.uls_scale
+        cfg.uls_scale = float(o(proj, "--uls-scale", cfg.uls_scale, proj.rmu if proj else None))
+        cfg.uls_scale_src = f"{pc.rel(proj.path)} (factors.rmu)" if proj and given_scale is None else "--uls-scale"
+        if proj:
+            cfg.tables = cfg.tables or proj.project_dir / "sls_tables"
+            cfg.uls_tables = cfg.uls_tables or proj.project_dir / "tables"
+            cfg.output = cfg.output or pc.guard_output(proj.project_dir / "report" / "SLS_Drift_Check.jpg")
+        for flag, value in (("--tables", cfg.tables), ("--uls-tables", cfg.uls_tables), ("--output", cfg.output)):
+            if value is None:
+                raise pc.ProjectConfigError(f"{flag} is required when --project is not given")
+    except pc.ProjectConfigError as exc:
+        raise SystemExit(str(exc)) from None
     return cfg
 
 
@@ -3282,7 +3301,7 @@ def project_info(cfg, ctx: dict, manifest: dict) -> dict:
     model = manifest.get("model_filename") or ctx.get("MODEL_FILENAME")
     model = Path(str(model).replace("\\", "/")).name if model else None
     client = cfg.client or ctx.get("CLIENT_NAME")
-    project = (cfg.project or ctx.get("PROJECT_NAME")
+    project = (cfg.project_title or ctx.get("PROJECT_NAME")
                or (f"{ctx['BUILDING_USE']} building" if ctx.get("BUILDING_USE") else None)
                or (Path(model).stem if model else None))
     return {"Project": clean(project), "Client": clean(client),
@@ -3342,7 +3361,11 @@ def merge_pages(parts: list[Path], info: dict, out: Path, fmt: str = "pdf") -> l
 
 # ----------------------------------------------------------------------------
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):   # console text has Greek letters; cp1252 consoles cannot print them
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     cfg = parse_args()
+    cfg.output.parent.mkdir(parents=True, exist_ok=True)
     if not cfg.tables.exists():
         raise SystemExit(f"Tables folder not found: {cfg.tables}")
     manifest = json.loads((cfg.tables / "sls_extraction_manifest.json").read_text(encoding="utf-8")) \
@@ -3401,7 +3424,7 @@ def main() -> int:
 
     # ---- ULS drifts, displacements, torsion --------------------------------
     uls_cases = {"X": cfg.uls_x, "Y": cfg.uls_y}
-    uls_dir = cfg.uls_tables or (Path("tables") if Path("tables").is_dir() else cfg.tables)
+    uls_dir = cfg.uls_tables
     if not uls_dir.exists():
         raise SystemExit(f"ULS tables folder not found: {uls_dir}")
     separate = uls_dir.resolve() != cfg.tables.resolve()
