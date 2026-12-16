@@ -197,6 +197,7 @@ python -m src.context_builder --tables tables --sls-tables sls_tables --e2k "tab
 python tools/make_template.py                # rebuild templates/master_template.docx from the sample
 python tools/roundtrip.py                    # format round-trip
 python tools/check_contract.py               # template/context contract
+python -m src.build_report --project sample [--strict]   # context -> DOCX -> Word fields -> PDF in build/sample/
 ```
 
 (The orchestration command `main.py` is created in TASKS T12.)
