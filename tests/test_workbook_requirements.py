@@ -134,7 +134,12 @@ def test_override_tables_read_rows():
         path = Path(td) / "Project_Input.xlsx"
         InputWorkbook().generate(path)
         wb = load_workbook(path)
-        wb["Beam Supports"].append(["Story1", "B12", "Cantilever"])
+        ws = wb["Beam Supports"]
+        for row in ws.iter_rows(min_row=2, max_col=3):   # generated sample rows (T5) removed: the test reads its own row
+            for cell in row:
+                cell.value = None
+        for ci, value in enumerate(["Story1", "B12", "Cantilever"], start=1):
+            ws.cell(2, ci, value)
         wb.save(path)
         data, problems = InputWorkbook().read(path)
     assert problems == []

@@ -32,8 +32,12 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   combined footing is rectangular; quantities omit laps and hooks; the economic choice needs unit rates in the
   workbook. Footing design needs `37_Joint_Reactions_Cases.csv`, which the sample fixtures predate (they are never
   re-extracted, D17): on the sample the footing tables are UNRESOLVED; `projects/sample_reextract` has the table.
-- **Beam deflection check (IS 456 cl. 23.2) skipped** (TASKS T5): its 12 table values are UNRESOLVED, so
-  `--strict` refuses to build the sample.
+- **Beam deflection check (IS 456 cl. 23.2)** (TASKS T5, `src/beam_deflection.py`, `config/is456.yaml`): span/depth
+  method only (no calculated deflection); compression-steel and flange factors taken as 1.0; spans over 10 m are
+  UNRESOLVED (cl. 23.2.1 (b) reduction not implemented); hidden beams are not checked; a beam without a column at both
+  ends needs its support type on the workbook sheet 'Beam Supports'; a rectangular column not aligned with the beam
+  axis is UNRESOLVED. The effective-span rules of cl. 22.2 and the Fig. 4 fit are flagged for engineer review.
+  Table 14 prints the governing beam only; all beams are in `context.json` (`design.beam_deflection`) and the QA.
 - **Slab design sheet (IS 456) skipped** (TASKS T6): the sample's slab table is replaced by an image slot.
 - **Results images are data tables** (TASKS T7, `config/figure_slots.yaml`): the generic sketches of the sample
   (eccentricity, Rayleigh formula, irregularity definitions, ldh formula) stay as fixed pictures; the Ld table is

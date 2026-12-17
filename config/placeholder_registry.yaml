@@ -4297,6 +4297,123 @@ items:
   inventory_item_index: null
   example: 10.61 < 43.7, OK
   etabs_table_or_e2k_section: null
+- key: table.design.beam_item_d
+  description: 'Table 14 item text: effective depth with the governing beam''s D and cover'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_basic
+  description: 'Table 14 item text: basic L/d with the support type'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_ast_req
+  description: 'Table 14 item text: Ast required (bottom at mid-span, or top at the support of a cantilever)'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_ast_prov
+  description: 'Table 14 item text: Ast provided with the bars'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_pt
+  description: 'Table 14 item text: pt with its arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_fs
+  description: 'Table 14 item text: fs with its arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_mod
+  description: 'Table 14 item text: Fig. 4 factor with pt and fs'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_perm
+  description: 'Table 14 item text: permissible L/d arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_prov
+  description: 'Table 14 item text: provided L/d arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
 - key: consultancy.name
   description: Consultancy name printed on the report cover
   type: text

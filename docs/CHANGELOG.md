@@ -10,12 +10,19 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 | Version | Task | Change |
 |---|---|---|
+| 1.3.0 | T5 | Table 14 (beam deflection): the item texts with the sample's arithmetic (d = 430 − 35, continuous, 2-12φ, pt / fs / permissible / provided arithmetic) become keys filled with the governing beam's numbers. |
 | 1.2.0 | T15 | The four "Design of Foundations" pictures and the footing-schedule picture become footing tables (pads, bearing, checks, property-line options, schedule); Table 3 foundation type, the elements-table foundation row and the bearing remark are filled from the design. |
 | 1.1.0 | T7 | Results images of the sample become data tables (45 picture slots of `config/figure_slots.yaml`, located by caption/heading text): material, load, load-case, mass-source, reaction, displacement, drift, torsion and reinforcement tables; user-supplied and deferred image slots; sketches kept; Ld table guarded. |
 | 1.0.0 | T13 | First stamped version: the template as of T10 (captions keep their number fields, no empty header/footer parts, sample wording "story/storys" kept, NBC 105:2025 clause wording from the T4 rules). |
 
 ## Tasks
 
+- **T5 Beam deflection check** (owner 2026-12-17): IS 456 cl. 23.2 span/depth check of every beam
+  (`src/beam_deflection.py`, rules and clauses in `config/is456.yaml`); effective span per cl. 22.2 from the ETABS
+  geometry (column widths at the supports, continuity from in-line beams); Ast required from `08_Beam_Design.csv`,
+  provided from the bar ladder (D10); Table 14 shows the governing beam; QA line in section (c). Workbook sheet
+  'Beam Supports' filled for the sample's cantilevers and secondary beams. The Fig. 4 formula of TASKS T5 had a sign
+  error (corrected, owner).
 - **T16 Input front end** (owner 2026-12-17): local Flask page (`python -m src.frontend`, or
   `ReportCreator.exe` from `tools/build_exe.py`) for every user input: settings, every workbook sheet, property-line
   columns on a plan, images, and the run steps with outputs. New image input: `images/<key>.png|.jpg` beside the

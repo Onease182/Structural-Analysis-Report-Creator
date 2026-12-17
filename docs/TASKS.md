@@ -64,13 +64,13 @@ unresolved keys from 62 to 124; the consistency tests never touch the builder; 4
 ## T5 - Beam deflection check per IS 456:2000 (registry keys `table.design.beam_*`)
 Columns follow the template table: effective span, overall depth, effective depth, basic L/d, Ast required,
 pt, fs, modification factor, permissible L/d, provided L/d, result.
-- [ ] Basic L/d (Cl. 23.2.1): 7 cantilever, 20 simply supported, 26 continuous (support type from the workbook).
-- [ ] fs = 0.58 fy (Ast_required / Ast_provided); pt = 100 Ast_provided / (b d); tension modification factor
-      `Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(pt))`, limited to 2.0 (the IS 456 Fig. 4 curves); compression-steel factor (Fig. 5) only if
+- [x] Basic L/d (Cl. 23.2.1): 7 cantilever, 20 simply supported, 26 continuous (support type from the workbook).
+- [x] fs = 0.58 fy (Ast_required / Ast_provided); pt = 100 Ast_provided / (b d); tension modification factor
+      `Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(1/pt))` (corrected by the owner 2026-12-17; the earlier text had `log10(pt)`), limited to 2.0 (the IS 456 Fig. 4 curves); compression-steel factor (Fig. 5) only if
       compression steel is provided; flanged factor 1.0 for rectangular sections.
-- [ ] Permissible L/d = basic x modification factors; check `provided L/d <= permissible L/d`; wording "Ok"/"Not Ok".
-- [ ] Ast required from `08_Beam_Design.csv` (`AsTop`/`AsBot`); Ast provided from the bar ladder (D10). Document every formula in `config/is456.yaml` with its clause and mark "needs engineer review".
-- [ ] Tests: hand-checked example beam (write the arithmetic in the test), mutation test, and a test that a failing beam produces "Not Ok".
+- [x] Permissible L/d = basic x modification factors; check `provided L/d <= permissible L/d`; wording "Ok"/"Not Ok".
+- [x] Ast required from `08_Beam_Design.csv` (`AsTop`/`AsBot`); Ast provided from the bar ladder (D10). Document every formula in `config/is456.yaml` with its clause and mark "needs engineer review".
+- [x] Tests: hand-checked example beam (write the arithmetic in the test), mutation test, and a test that a failing beam produces "Not Ok".
 
 ## T6 - Slab design per IS 456:2000 (replaces the T15 image slot)
 - [ ] Panels from the `.e2k` (area objects between beams / grid spans): lx (short), ly (long) clear spans, edge conditions (edge shared with another slab = continuous; boundary edge = discontinuous; override from the workbook).

@@ -1,6 +1,6 @@
 # Template Replacement Log
 
-Total replacements: **217**.
+Total replacements: **226**.
 
 | # | Location | Old text (preview) | Placeholder |
 |---|----------|-------------------|-------------|
@@ -118,106 +118,115 @@ Total replacements: **217**.
 | 112 | table T16 cell (11,1) | 43.7 | `{{ table.design.beam_permissible_ld }}` |
 | 113 | table T16 cell (12,1) | 10.61 | `{{ table.design.beam_provided_ld }}` |
 | 114 | table T16 cell (13,1) | 10.61 < 43.7, OK | `{{ table.design.beam_check_result }}` |
-| 115 | table T6 cell (3,1) | 20.400 | `{{ table.loads.load_assessment.plaster_uw }}` |
-| 116 | table T6 cell (4,1) | 18.850 | `{{ table.loads.load_assessment.brick_uw }}` |
-| 117 | table T6 cell (5,1) | 19.625 | `{{ table.loads.load_assessment.avg_uw }}` |
-| 118 | table T6 cell (8,1) | 75.5 | `{{ table.loads.load_assessment.shutter_uw }}` |
-| 119 | table T6 cell (9,1) | 2.63 | `{{ table.loads.load_assessment.shutter_line }}` |
-| 120 | table T6 cell (12,1) | 0.380 | `{{ table.loads.load_assessment.beam_depth }}` |
-| 121 | table T6 cell (13,1) | 2.795 | `{{ table.loads.load_assessment.clear_height }}` |
-| 122 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
-| 123 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
-| 124 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
-| 125 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
-| 126 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
-| 127 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
-| 128 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
-| 129 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
-| 130 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
-| 131 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
-| 132 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
-| 133 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
-| 134 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
-| 135 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
-| 136 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
-| 137 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
-| 138 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
-| 139 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
-| 140 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
-| 141 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
-| 142 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
-| 143 | table T6 row 19 | For 250 mm Wall  (Rat Trap Bond) \|   \|   \| 10.3 \| KN/M \|   | `(row removed)` |
-| 144 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
-| 145 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
-| 146 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
-| 147 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
-| 148 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
-| 149 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
-| 150 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
-| 151 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 152 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
-| 153 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
-| 154 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
-| 155 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
-| 156 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |
-| 157 | T7 slot cover | [picture] Structural Analysis and Design Report | `{{ figure.project.cover }}` |
-| 158 | T7 slot cover_figure | [picture]  | `{{ figure.project.report_figure }}` |
-| 159 | T7 slot plan | [picture]  | `{{ figure.building.plan_of_building }}` |
-| 160 | T7 slot section | [picture]  | `{{ figure.building.section_of_building }}` |
-| 161 | T7 slot concrete | [picture] | `table table.t7.concrete_materials` |
-| 162 | T7 slot rebar | [picture] | `table table.t7.rebar_materials` |
-| 163 | T7 slot eccentricity_sketch | [picture] | `kept: accidental eccentricity sketch (cl. 5.6), the same for every project` |
-| 164 | T7 slot eccentricity_plan | [picture] | `kept: accidental eccentricity sketch with Figure 5 caption, the same for every project` |
-| 165 | T7 slot frame_loads | [8 paragraphs: pictures and captions] | `group table table.t7.frame_loads` |
-| 166 | T7 slot area_dead_loads | [6 paragraphs: pictures and captions] | `group table table.t7.area_dead_loads` |
-| 167 | T7 slot area_live_loads | [11 paragraphs: pictures and captions] | `group table table.t7.area_live_loads` |
-| 168 | T7 slot load_cases | [picture] | `table table.t7.load_cases` |
-| 169 | T7 slot mass_source | [picture] | `table table.t7.mass_source` |
-| 170 | T7 slot rayleigh_formula | [picture] | `kept: Rayleigh period formula (eq. 5.1(1)), the same for every project` |
-| 171 | T7 slot design_check | [picture]  | `{{ figure.elements.design_for_frames }}` |
-| 172 | T7 slot beam_sheet_a | [picture]  | `{{ figure.elements.beams_design }}` |
-| 173 | T7 slot beam_sheet_b | [picture]  | `{{ figure.elements.beams_design_b }}` |
-| 174 | T7 slot column_sheet_a | [picture]  | `{{ figure.elements.columns_design }}` |
-| 175 | T7 slot column_sheet_b | [picture]  | `{{ figure.elements.columns_design_b }}` |
-| 176 | T7 slot anchorage | [picture 2] | `kept if materials.ld_table.applies, else {{ materials.ld_table.reason }}` |
-| 177 | T7 slot reactions | [2 paragraphs: pictures and captions] | `group table table.t7.support_reactions` |
-| 178 | T7 slot foundation_sheet_a | [picture] | `table table.foundation.pads` |
-| 179 | T7 slot foundation_sheet_b | [picture] | `table table.foundation.bearing` |
-| 180 | T7 slot foundation_sheet_c | [picture] | `table table.foundation.pad_checks` |
-| 181 | T7 slot foundation_sheet_d | [picture] | `table table.foundation.property_line` |
-| 182 | T7 slot stair_sheet_a | [picture]  | `{{ figure.staircase.design_main }}` |
-| 183 | T7 slot stair_sheet_b | [picture]  | `{{ figure.staircase.design_b }}` |
-| 184 | T7 slot stair_sheet_c | [picture]  | `{{ figure.staircase.design_c }}` |
-| 185 | T7 slot drift_criteria | [picture] | `table table.t7.drift_criteria` |
-| 186 | T7 slot uls_displacement | [2 pictures in a table] | `table.t7.uls_displacement_x, table.t7.uls_displacement_y` |
-| 187 | T7 slot sls_displacement | [2 pictures in a table] | `table.t7.sls_displacement_x, table.t7.sls_displacement_y` |
-| 188 | T7 slot uls_drift | [2 pictures in a table] | `table.t7.uls_drift_x, table.t7.uls_drift_y` |
-| 189 | T7 slot sls_drift | [2 pictures in a table] | `table.t7.sls_drift_x, table.t7.sls_drift_y` |
-| 190 | T7 slot sls_drift_panel | [picture] | `table table.t7.sls_drift_utilisation` |
-| 191 | T7 slot torsion_sketch | [picture] | `kept: definition sketch of torsional irregularity (cl. 5.4.2.1), the same for every project` |
-| 192 | T7 slot torsion_panel | [picture] | `table table.t7.torsion` |
-| 193 | T7 slot soft_storey_sketch | [picture] | `kept: definition sketch of soft storey (cl. 5.4.1.2), the same for every project` |
-| 194 | T7 slot in_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
-| 195 | T7 slot re_entrant_sketch | [picture] | `kept: definition sketch, the same for every project` |
-| 196 | T7 slot diaphragm_sketch | [picture] | `kept: definition sketch, the same for every project` |
-| 197 | T7 slot out_of_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
-| 198 | T7 slot column_reinforcement | [picture] | `table table.t7.column_reinforcement` |
-| 199 | T7 slot beam_schedule | [picture]  | `{{ figure.summary.design }}` |
-| 200 | T7 slot footing_schedule | [picture] | `table table.foundation.schedule` |
-| 201 | T7 slot member_steel | [16 paragraphs: pictures and captions] | `group table table.t7.member_steel` |
-| 202 | T4 text rule | One of the basic virtues of earthquake resistant design of structures is that the structure shall be | `Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}` |
-| 203 | T4 text rule | When lateral load resisting elements are oriented along mutually orthogonal horizontal directions, t | `clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}` |
-| 204 | T4 text rule | According to NBC105:2020, The material should be taken as per Cl.2.1. | `According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_prop` |
-| 205 | T4 text rule | As per the clause 5.5.1.4 of {{ codes.edition }}, if there is an in-plane offset of a vertical seism | `clause {{ codes.clauses.in_plane_discontinuity }} of` |
-| 206 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}` |
-| 207 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }}, a soft story is the one whose stiffness of the la | `{{ codes.clauses.soft_storey }} of {{ codes.edition }},` |
-| 208 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `in the story above,` |
-| 209 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `of the three storeys above.` |
-| 210 | T4 text rule | No in-plane discontinuity is present in the structure. | `{{ analysis.in_plane_discontinuity_result }}` |
-| 211 | T4 text rule | The building is rectangular in shape with no re-entrant corners. | `{{ analysis.reentrant_corner_result }}` |
-| 212 | T4 text rule | No cut-outs larger to cause diaphragm discontinuity can be observed. | `{{ analysis.diaphragm_discontinuity_result }}` |
-| 213 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `{{ analysis.out_of_plane_offset_result }}` |
-| 214 | T4 text rule | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes.edition }}, the Equivalent St | `{{ analysis.esm_applicability_statement }}` |
-| 215 | T4 inserted paragraph | after 'Figure : Torsional Irregularity' | `{{ analysis.torsional_irregularity_result }}` |
-| 216 | style override for analysis.in_plane_discontinuity_result | style: Heading4 | `style: BodyText` |
-| 217 | style override for analysis.mass_irregularity_result | style: BodyText | `style: BodyText` |
+| 115 | table T16 cell (4,0) | Effective depth, d = D − d_cb = 430 − 35 | `{{ table.design.beam_item_d }}` |
+| 116 | table T16 cell (5,0) | Basic L/d ratio (Cl. 23.2.1, continuous) | `{{ table.design.beam_item_basic }}` |
+| 117 | table T16 cell (6,0) | Ast,req (bottom, ETABS) | `{{ table.design.beam_item_ast_req }}` |
+| 118 | table T16 cell (7,0) | Ast,prov (2-12φ) | `{{ table.design.beam_item_ast_prov }}` |
+| 119 | table T16 cell (8,0) | % Tension reinforcement provided, pt = 100·Ast,prov/(b·d) =  | `{{ table.design.beam_item_pt }}` |
+| 120 | table T16 cell (9,0) | fs = 0.58 · fy · (Ast,req / Ast,prov) = 0.58 × 500 × (186/22 | `{{ table.design.beam_item_fs }}` |
+| 121 | table T16 cell (10,0) | Modification factor, from Fig. 4 IS 456 (pt = 0.229 %, fs =  | `{{ table.design.beam_item_mod }}` |
+| 122 | table T16 cell (11,0) | Permissible L/d = 26 × 1.68 | `{{ table.design.beam_item_perm }}` |
+| 123 | table T16 cell (12,0) | Provided L/d = 4191 / 395 | `{{ table.design.beam_item_prov }}` |
+| 124 | table T6 cell (3,1) | 20.400 | `{{ table.loads.load_assessment.plaster_uw }}` |
+| 125 | table T6 cell (4,1) | 18.850 | `{{ table.loads.load_assessment.brick_uw }}` |
+| 126 | table T6 cell (5,1) | 19.625 | `{{ table.loads.load_assessment.avg_uw }}` |
+| 127 | table T6 cell (8,1) | 75.5 | `{{ table.loads.load_assessment.shutter_uw }}` |
+| 128 | table T6 cell (9,1) | 2.63 | `{{ table.loads.load_assessment.shutter_line }}` |
+| 129 | table T6 cell (12,1) | 0.380 | `{{ table.loads.load_assessment.beam_depth }}` |
+| 130 | table T6 cell (13,1) | 2.795 | `{{ table.loads.load_assessment.clear_height }}` |
+| 131 | table T6 cell (14,1) | 0.737 | `{{ table.loads.load_assessment.parapet_height }}` |
+| 132 | table T6 cell (17,3) | 19.2 | `{{ table.loads.load_assessment.wall_350 }}` |
+| 133 | table T6 cell (18,3) | 13.7 | `{{ table.loads.load_assessment.wall_250 }}` |
+| 134 | table T6 cell (20,3) | 6.9 | `{{ table.loads.load_assessment.wall_125 }}` |
+| 135 | table T6 cell (21,3) | 1.81 | `{{ table.loads.load_assessment.parapet }}` |
+| 136 | table T6 cell (22,3) | 7.2 | `{{ table.loads.load_assessment.deduct_250 }}` |
+| 137 | table T6 cell (23,3) | 4.8 | `{{ table.loads.load_assessment.deduct_125 }}` |
+| 138 | table T6 cell (27,1) | 20.400 | `{{ table.loads.load_assessment.mortar_uw }}` |
+| 139 | table T6 cell (27,3) | 0.020 | `{{ table.loads.load_assessment.mortar_t }}` |
+| 140 | table T6 cell (27,4) | 0.41 | `{{ table.loads.load_assessment.mortar_load }}` |
+| 141 | table T6 cell (28,1) | 24.000 | `{{ table.loads.load_assessment.tile_uw }}` |
+| 142 | table T6 cell (28,3) | 10.000 | `{{ table.loads.load_assessment.tile_t }}` |
+| 143 | table T6 cell (28,4) | 0.240 | `{{ table.loads.load_assessment.tile_load }}` |
+| 144 | table T6 cell (31,4) | 1.50 | `{{ table.loads.load_assessment.roof_live }}` |
+| 145 | table T6 cell (34,1) | 0.27 | `{{ table.loads.load_assessment.stair_step }}` |
+| 146 | table T6 cell (34,2) | 25 | `{{ table.loads.load_assessment.stair_rcc_uw }}` |
+| 147 | table T6 cell (34,3) | 7.75 | `{{ table.loads.load_assessment.stair_dl_udl }}` |
+| 148 | table T6 cell (34,4) | 12.20 | `{{ table.loads.load_assessment.stair_dl_line }}` |
+| 149 | table T6 cell (35,3) | 4 | `{{ table.loads.load_assessment.stair_ll }}` |
+| 150 | table T6 cell (35,4) | 6.30 | `{{ table.loads.load_assessment.stair_ll_line }}` |
+| 151 | table T6 cell (37,1) | 19.620 | `{{ table.loads.load_assessment.water_tank }}` |
+| 152 | table T6 row 19 | For 250 mm Wall  (Rat Trap Bond) \|   \|   \| 10.3 \| KN/M \|   | `(row removed)` |
+| 153 | table T15 | [88×8 slab design table] | `{{ figure.design.slab_sheet }} (image placeholder)` |
+| 154 | hard-coded clause in paragraph | Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per 4.1. | `Ch(t)=Spectral Shape factor as per cl.4.1.2 Z= Seismic Zoning Factor as per {{ c` |
+| 155 | hard-coded clause in paragraph | For Parallel System (Cl. 3.6.1) | `For Parallel System (Cl. {{ codes.clauses.load_combinations }})` |
+| 156 | table T9 footer | [row 5] | `placeholders: ['totals.wi_kg', 'totals.wi_hik', 'totals.fi']` |
+| 157 | table T9 (loop) | [6 rows → 5 rows] | `for + template + endfor + 1 footer(s)` |
+| 158 | table T10 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_x', 'totals.wi_di2_x']` |
+| 159 | table T10 footer | [row 6] | `placeholders: ['modal.rayleigh_period_x_s']` |
+| 160 | table T10 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 161 | table T11 footer | [row 5] | `placeholders: ['totals.fi', 'totals.fi_di_y', 'totals.wi_di2_y']` |
+| 162 | table T11 footer | [row 6] | `placeholders: ['modal.rayleigh_period_y_s']` |
+| 163 | table T11 (loop) | [7 rows → 6 rows] | `for + template + endfor + 2 footer(s)` |
+| 164 | table T14 (loop) | [11 rows → 5 rows] | `for + template + endfor + 0 footer(s)` |
+| 165 | paragraphs idx=400..409 | Design of Staircases block | `{%p if building.has_staircase %}...{%p endif %}` |
+| 166 | T7 slot cover | [picture] Structural Analysis and Design Report | `{{ figure.project.cover }}` |
+| 167 | T7 slot cover_figure | [picture]  | `{{ figure.project.report_figure }}` |
+| 168 | T7 slot plan | [picture]  | `{{ figure.building.plan_of_building }}` |
+| 169 | T7 slot section | [picture]  | `{{ figure.building.section_of_building }}` |
+| 170 | T7 slot concrete | [picture] | `table table.t7.concrete_materials` |
+| 171 | T7 slot rebar | [picture] | `table table.t7.rebar_materials` |
+| 172 | T7 slot eccentricity_sketch | [picture] | `kept: accidental eccentricity sketch (cl. 5.6), the same for every project` |
+| 173 | T7 slot eccentricity_plan | [picture] | `kept: accidental eccentricity sketch with Figure 5 caption, the same for every project` |
+| 174 | T7 slot frame_loads | [8 paragraphs: pictures and captions] | `group table table.t7.frame_loads` |
+| 175 | T7 slot area_dead_loads | [6 paragraphs: pictures and captions] | `group table table.t7.area_dead_loads` |
+| 176 | T7 slot area_live_loads | [11 paragraphs: pictures and captions] | `group table table.t7.area_live_loads` |
+| 177 | T7 slot load_cases | [picture] | `table table.t7.load_cases` |
+| 178 | T7 slot mass_source | [picture] | `table table.t7.mass_source` |
+| 179 | T7 slot rayleigh_formula | [picture] | `kept: Rayleigh period formula (eq. 5.1(1)), the same for every project` |
+| 180 | T7 slot design_check | [picture]  | `{{ figure.elements.design_for_frames }}` |
+| 181 | T7 slot beam_sheet_a | [picture]  | `{{ figure.elements.beams_design }}` |
+| 182 | T7 slot beam_sheet_b | [picture]  | `{{ figure.elements.beams_design_b }}` |
+| 183 | T7 slot column_sheet_a | [picture]  | `{{ figure.elements.columns_design }}` |
+| 184 | T7 slot column_sheet_b | [picture]  | `{{ figure.elements.columns_design_b }}` |
+| 185 | T7 slot anchorage | [picture 2] | `kept if materials.ld_table.applies, else {{ materials.ld_table.reason }}` |
+| 186 | T7 slot reactions | [2 paragraphs: pictures and captions] | `group table table.t7.support_reactions` |
+| 187 | T7 slot foundation_sheet_a | [picture] | `table table.foundation.pads` |
+| 188 | T7 slot foundation_sheet_b | [picture] | `table table.foundation.bearing` |
+| 189 | T7 slot foundation_sheet_c | [picture] | `table table.foundation.pad_checks` |
+| 190 | T7 slot foundation_sheet_d | [picture] | `table table.foundation.property_line` |
+| 191 | T7 slot stair_sheet_a | [picture]  | `{{ figure.staircase.design_main }}` |
+| 192 | T7 slot stair_sheet_b | [picture]  | `{{ figure.staircase.design_b }}` |
+| 193 | T7 slot stair_sheet_c | [picture]  | `{{ figure.staircase.design_c }}` |
+| 194 | T7 slot drift_criteria | [picture] | `table table.t7.drift_criteria` |
+| 195 | T7 slot uls_displacement | [2 pictures in a table] | `table.t7.uls_displacement_x, table.t7.uls_displacement_y` |
+| 196 | T7 slot sls_displacement | [2 pictures in a table] | `table.t7.sls_displacement_x, table.t7.sls_displacement_y` |
+| 197 | T7 slot uls_drift | [2 pictures in a table] | `table.t7.uls_drift_x, table.t7.uls_drift_y` |
+| 198 | T7 slot sls_drift | [2 pictures in a table] | `table.t7.sls_drift_x, table.t7.sls_drift_y` |
+| 199 | T7 slot sls_drift_panel | [picture] | `table table.t7.sls_drift_utilisation` |
+| 200 | T7 slot torsion_sketch | [picture] | `kept: definition sketch of torsional irregularity (cl. 5.4.2.1), the same for every project` |
+| 201 | T7 slot torsion_panel | [picture] | `table table.t7.torsion` |
+| 202 | T7 slot soft_storey_sketch | [picture] | `kept: definition sketch of soft storey (cl. 5.4.1.2), the same for every project` |
+| 203 | T7 slot in_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 204 | T7 slot re_entrant_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 205 | T7 slot diaphragm_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 206 | T7 slot out_of_plane_sketch | [picture] | `kept: definition sketch, the same for every project` |
+| 207 | T7 slot column_reinforcement | [picture] | `table table.t7.column_reinforcement` |
+| 208 | T7 slot beam_schedule | [picture]  | `{{ figure.summary.design }}` |
+| 209 | T7 slot footing_schedule | [picture] | `table table.foundation.schedule` |
+| 210 | T7 slot member_steel | [16 paragraphs: pictures and captions] | `group table table.t7.member_steel` |
+| 211 | T4 text rule | One of the basic virtues of earthquake resistant design of structures is that the structure shall be | `Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}` |
+| 212 | T4 text rule | When lateral load resisting elements are oriented along mutually orthogonal horizontal directions, t | `clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}` |
+| 213 | T4 text rule | According to NBC105:2020, The material should be taken as per Cl.2.1. | `According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_prop` |
+| 214 | T4 text rule | As per the clause 5.5.1.4 of {{ codes.edition }}, if there is an in-plane offset of a vertical seism | `clause {{ codes.clauses.in_plane_discontinuity }} of` |
+| 215 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}` |
+| 216 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }}, a soft story is the one whose stiffness of the la | `{{ codes.clauses.soft_storey }} of {{ codes.edition }},` |
+| 217 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `in the story above,` |
+| 218 | T4 text rule | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition }}, a soft story is the one wh | `of the three storeys above.` |
+| 219 | T4 text rule | No in-plane discontinuity is present in the structure. | `{{ analysis.in_plane_discontinuity_result }}` |
+| 220 | T4 text rule | The building is rectangular in shape with no re-entrant corners. | `{{ analysis.reentrant_corner_result }}` |
+| 221 | T4 text rule | No cut-outs larger to cause diaphragm discontinuity can be observed. | `{{ analysis.diaphragm_discontinuity_result }}` |
+| 222 | T4 text rule | If there is a discontinuity in a lateral force resisting path such as an out-of-plane of at least on | `{{ analysis.out_of_plane_offset_result }}` |
+| 223 | T4 text rule | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes.edition }}, the Equivalent St | `{{ analysis.esm_applicability_statement }}` |
+| 224 | T4 inserted paragraph | after 'Figure : Torsional Irregularity' | `{{ analysis.torsional_irregularity_result }}` |
+| 225 | style override for analysis.in_plane_discontinuity_result | style: Heading4 | `style: BodyText` |
+| 226 | style override for analysis.mass_irregularity_result | style: BodyText | `style: BodyText` |

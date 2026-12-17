@@ -253,6 +253,10 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
             "table.design.beam_permissible_ld", "table.design.beam_provided_ld",
             "table.design.beam_check_result",
         ]
+        item_keys = {4: 'table.design.beam_item_d', 5: 'table.design.beam_item_basic', 6: 'table.design.beam_item_ast_req', 7: 'table.design.beam_item_ast_prov', 8: 'table.design.beam_item_pt', 9: 'table.design.beam_item_fs', 10: 'table.design.beam_item_mod', 11: 'table.design.beam_item_perm', 12: 'table.design.beam_item_prov'}  # T5: item texts (column 0) are template keys
+        for ri, key in item_keys.items():
+            if ri < len(beam_tbl.rows):
+                _set(key, normalize(beam_tbl.rows[ri].cells[0].text))
         for ri, row in enumerate(beam_tbl.rows):
             if ri < len(beam_keys) and beam_keys[ri]:
                 val = normalize(row.cells[1].text) if len(row.cells) > 1 else ""

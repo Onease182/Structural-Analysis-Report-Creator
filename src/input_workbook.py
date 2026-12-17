@@ -186,6 +186,10 @@ class InputWorkbook:
                         ws.add_data_validation(dv)
                         dv.add(f"{ws.cell(2, ci).column_letter}2:{ws.cell(2, ci).column_letter}201")
                     ws.column_dimensions[ws.cell(1, ci).column_letter].width = 26
+                if with_sample_values:
+                    for ri, row in enumerate(table.get("sample_rows") or [], start=2):
+                        for ci, value in enumerate(row, start=1):
+                            ws.cell(ri, ci, value)
         wb.save(str(output_path))
 
     # ------------------------------------------------------------------ read

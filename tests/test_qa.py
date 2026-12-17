@@ -222,3 +222,32 @@ def test_qa_with_word_checks_toc_and_pdf(tmp_path):
     assert a["Table of contents lists every heading"] == "green"
     assert a["PDF: headings in order, no leftover tags"] == "green"
     assert a["Word processes started by the build are closed"] == "green"
+
+
+# ------------------------------------------------------------------------------------ beam deflection (TASKS T5)
+def _beam_line(ctx):
+    res = qa.QAResult("t")
+    qa.beam_deflection(res, ctx)
+    return res.checks[0]
+
+
+def test_beam_deflection_line_green_on_sample(sample_run):
+    res, ctx, _ = sample_run
+    line = _by(res, "Beam deflection")[0]
+    assert line.status == "green"
+    assert line.value.startswith(f"{len(ctx['design']['beam_deflection']['rows'])} of ")
+
+
+def test_mutation_beam_not_ok_is_red(sample_run):
+    _, ctx, _ = sample_run
+    bad = copy.deepcopy(ctx)
+    bad["design"]["beam_deflection"]["not_ok"] = ["Story1 B17"]
+    assert _beam_line(bad).status == "red"
+
+
+def test_mutation_printed_table_not_governing_is_red(sample_run):
+    _, ctx, _ = sample_run
+    bad = copy.deepcopy(ctx)
+    bad["table"]["design"]["beam_provided_ld"] = "1.00"
+    line = _beam_line(bad)
+    assert line.status == "red" and "not the governing beam" in line.note

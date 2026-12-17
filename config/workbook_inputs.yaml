@@ -99,7 +99,23 @@ sheets:
         - {name: Story, type: text}
         - {name: Beam label, type: text}
         - {name: Support type, type: choice, choices: [Simply supported, Continuous, Cantilever]}
-      note: "Optional: beams whose support type differs from 'Design Inputs' default. Empty in the sample."
+      note: "Beams whose support type differs from the 'Design Inputs' default. Required for every beam that does not have a column at both ends (cantilevers, beams carried on beams): without a row the beam is UNRESOLVED in the deflection check (TASKS T5)."
+      sample_rows_source: "not in the sample; read from the sample geometry by Claude (owner 2026-12-17): one end on a column and the other free = Cantilever; secondary beams carried on beams = Simply supported. Needs engineer review."
+      sample_rows:
+        - [Story3, B11, Cantilever]
+        - [Story3, B12, Cantilever]
+        - [Story3, B26, Cantilever]
+        - [Story3, B28, Cantilever]
+        - [Story2, B11, Cantilever]
+        - [Story2, B12, Cantilever]
+        - [Story2, B13, Cantilever]
+        - [Story2, B14, Cantilever]
+        - [Story1, B11, Cantilever]
+        - [Story1, B12, Cantilever]
+        - [Story1, B13, Cantilever]
+        - [Story1, B14, Cantilever]
+        - [Story1, B17, Simply supported]
+        - [Story1, B18, Simply supported]
 
   - name: Slab Edges
     rows:

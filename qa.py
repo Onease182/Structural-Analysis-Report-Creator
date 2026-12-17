@@ -411,6 +411,30 @@ def etabs_version(res: QAResult, paths: br.ProjectPaths) -> None:
 
 
 # --------------------------------------------------------------------------------- (f) review, (g) deferred
+# --------------------------------------------------------------------------------- (c) beam deflection (T5)
+def beam_deflection(res: QAResult, ctx: dict[str, Any]) -> None:
+    """Span/depth check of every beam (IS 456 cl. 23.2): red when a beam is Not Ok, amber when a beam is unchecked;
+    the printed Table 14 must be the beam with the largest provided / permissible ratio."""
+    bdf = ctx.get("design", {}).get("beam_deflection")
+    if not isinstance(bdf, dict):
+        res.add("c", "Beam deflection (span/depth, IS 456 cl. 23.2)", "amber", "not computed", "",
+                "context design.beam_deflection", "UNRESOLVED: see docs/unresolved.md")
+        return
+    rows = bdf["rows"]
+    worst = max(rows, key=lambda r: r["provided"] / r["permissible"], default=None)
+    printed = ctx.get("table", {}).get("design", {}).get("beam_provided_ld")
+    same = worst is not None and printed == f"{worst['provided']:.2f}" and bdf["governing"] == f"{worst['story']} {worst['beam']}"
+    status = "red" if bdf["not_ok"] or not same else "amber" if bdf["unresolved"] else "green"
+    res.add("c", "Beam deflection (span/depth, IS 456 cl. 23.2)", status,
+            f"{len(rows) - len(bdf['not_ok'])} of {len(rows)} Ok; governing {bdf['governing']}"
+            + (f" {worst['provided']:.2f} / {worst['permissible']:.1f}" if worst else ""),
+            "provided L/d <= permissible", "src/beam_deflection.py, config/is456.yaml",
+            "; ".join(filter(None, ["Not Ok: " + ", ".join(bdf["not_ok"]) if bdf["not_ok"] else "",
+                                    "printed Table 14 is not the governing beam" if not same else "",
+                                    f"{len(bdf['unresolved'])} beams unchecked (docs/unresolved.md)" if bdf["unresolved"] else "",
+                                    f"{len(bdf['excluded'])} hidden beams excluded (owner 2026-12-17)" if bdf["excluded"] else ""])))
+
+
 # --------------------------------------------------------------------------------- (h) footings
 def footings(res: QAResult, ctx: dict[str, Any], paths: br.ProjectPaths) -> None:
     """Service pressure under DL + LL recomputed from the per-case reactions with pandas (independent of
@@ -558,6 +582,7 @@ def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing
     integrity(res, build, use_word)
     contract(res, ctx, build.docx, context_json)
     engineering(res, ctx, paths, cfg)
+    beam_deflection(res, ctx)
     footings(res, ctx, paths)
     model_consistency(res, paths)
     etabs_version(res, paths)

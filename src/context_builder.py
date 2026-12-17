@@ -44,7 +44,6 @@ ETABS_UNITS_KN_M_C = 6
 
 # Keys whose computation belongs to a later task: the UNRESOLVED reason names that task.
 PENDING_TASKS = (
-    ("table.design.beam_", "TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15"),
     ("table.design.slab_design_output", "TASKS T6 (slab design per IS 456:2000), skipped by the owner on 2026-12-15"),
     ("table.seismic.design_parameters", "an owner decision: the column schema of sample Table 12 needs owner review "
                                         "(registry condition); the template prints Table 12 through the individual seismic.* keys"),
@@ -346,10 +345,6 @@ class ContextBuilder:
         thickness = self._get("staircase.waist_slab_thickness_mm")
         if thickness is not None:
             self._set("table.elements.stair_desc", f"{float(thickness):g} mm", "computed: workbook staircase.waist_slab_thickness_mm", "staircase.waist_slab_thickness_mm", "value in mm + ' mm'")
-        support = self._get("design.beam_support_default")
-        if support is not None:
-            self._set("table.design.beam_boundary", support, "computed: workbook design.beam_support_default",
-                      "Design Inputs", "default support type; per-beam choice in TASKS T5")
         # Load-assessment table (template T6): workbook inputs + storey height + depth of the named beam section.
         from src.input_workbook import load_assessment
         storey = self._get("building.story_height_m")
@@ -848,6 +843,7 @@ class ContextBuilder:
         self._build_table_contexts()
         self._build_t7_tables()
         self._build_foundation()
+        self._build_beam_deflection()
         self._set("qa.blocking_issues", list(self.qa_blocking) or ["none"], "computed: src/context_builder.py",
                   "blocking findings", "extreme torsional irregularity and other not-permitted configurations")
 
@@ -1551,6 +1547,125 @@ class ContextBuilder:
                       **{name: [fmt(r, cols) for r in g[name]] for name, cols in group_cols.items()}} for g in rows]
         self._set(f"{key}.available", True, source, "data present", cfg.get("source", ""))
         self._set(f"{key}.{field_name}", value, source, field_name, cfg.get("source", ""))
+
+    # ------------------------------------------------------------------ T5: beam deflection check
+    BEAM_DEFLECTION_KEYS = ("table.design.beam_boundary", "table.design.beam_effective_span",
+                            "table.design.beam_overall_depth", "table.design.beam_effective_depth",
+                            "table.design.beam_basic_ld_ratio", "table.design.beam_ast_req", "table.design.beam_ast_prov",
+                            "table.design.beam_pt", "table.design.beam_fs", "table.design.beam_mod_factor",
+                            "table.design.beam_permissible_ld", "table.design.beam_provided_ld",
+                            "table.design.beam_check_result")
+
+    BEAM_DEFLECTION_LABELS = {
+        "table.design.beam_boundary": "Boundary condition of beam", "table.design.beam_effective_span": "Effective span (L)",
+        "table.design.beam_overall_depth": "Overall depth (D)", "table.design.beam_effective_depth": "Effective depth (d)",
+        "table.design.beam_basic_ld_ratio": "Basic L/d (IS 456 cl. 23.2.1)", "table.design.beam_ast_req": "Ast required",
+        "table.design.beam_ast_prov": "Ast provided", "table.design.beam_pt": "pt", "table.design.beam_fs": "fs",
+        "table.design.beam_mod_factor": "Modification factor (Fig. 4)", "table.design.beam_permissible_ld": "Permissible L/d",
+        "table.design.beam_provided_ld": "Provided L/d", "table.design.beam_check_result": "Check"}
+
+    BEAM_ITEM_OF = {  # value key -> its computed item text key (Table 14 column 0)
+        "table.design.beam_effective_depth": "table.design.beam_item_d", "table.design.beam_basic_ld_ratio": "table.design.beam_item_basic",
+        "table.design.beam_ast_req": "table.design.beam_item_ast_req", "table.design.beam_ast_prov": "table.design.beam_item_ast_prov",
+        "table.design.beam_pt": "table.design.beam_item_pt", "table.design.beam_fs": "table.design.beam_item_fs",
+        "table.design.beam_mod_factor": "table.design.beam_item_mod", "table.design.beam_permissible_ld": "table.design.beam_item_perm",
+        "table.design.beam_provided_ld": "table.design.beam_item_prov"}
+
+    def _build_beam_deflection(self) -> None:
+        """Span/depth check of every beam per IS 456 cl. 23.2 (TASKS T5, src/beam_deflection.py); Table 14 prints
+        the governing beam (largest provided / permissible L/d, owner 2026-12-17)."""
+        import src.beam_deflection as bd
+        src = "computed: src/beam_deflection.py + config/is456.yaml (TASKS T5)"
+        try:
+            res = self._beam_deflection(bd)
+        except bd.Unresolved as e:
+            for key in (*self.BEAM_DEFLECTION_KEYS, *self.BEAM_ITEM_OF.values(), "table.design.beam_deflection_check"):
+                self._unresolve_key(key, f"beam deflection check: {e}")
+            return
+        for u in res["unresolved"]:
+            self._unresolved(f"beam deflection check: {u['beam']}: {u['reason']}")
+        g = res["governing"]
+        if g is None:
+            for key in (*self.BEAM_DEFLECTION_KEYS, *self.BEAM_ITEM_OF.values(), "table.design.beam_deflection_check"):
+                self._unresolve_key(key, "beam deflection check: no beam could be checked (docs/unresolved.md)")
+        else:
+            words = self.config["status_words"]
+            sign = "<" if g["provided"] < g["permissible"] else "=" if g["provided"] == g["permissible"] else ">"
+            values = {
+                "table.design.beam_boundary": f"{g['support']} (beam {g['beam']}, {g['story']})",
+                "table.design.beam_effective_span": f"{g['L_mm']:.0f} mm",
+                "table.design.beam_overall_depth": f"{g['D_mm']:.0f} mm",
+                "table.design.beam_effective_depth": f"{g['d_mm']:.0f} mm",
+                "table.design.beam_basic_ld_ratio": f"{g['basic']:g}",
+                "table.design.beam_ast_req": f"{g['ast_req']:.0f} mm²",
+                "table.design.beam_ast_prov": f"{g['ast_prov']:.0f} mm²",
+                "table.design.beam_pt": f"{g['pt']:.3f} %",
+                "table.design.beam_fs": f"{g['fs']:.0f} N/mm²",
+                "table.design.beam_mod_factor": f"{g['kt']:.2f}",
+                "table.design.beam_permissible_ld": f"{g['permissible']:.1f}",
+                "table.design.beam_provided_ld": f"{g['provided']:.2f}",
+                "table.design.beam_check_result": f"{g['provided']:.2f} {sign} {g['permissible']:.1f}, "
+                                                  f"{words['pass'] if g['ok'] else words['fail']}",
+            }
+            bars = "+".join(f"{n}-{dia:g}φ" for n, dia in g["bars"])
+            items = {
+                "table.design.beam_item_d": f"Effective depth, d = D − d_cb = {g['D_mm']:g} − {g['D_mm'] - g['d_mm']:g}",
+                "table.design.beam_item_basic": f"Basic L/d ratio (Cl. 23.2.1, {g['support'].lower()})",
+                "table.design.beam_item_ast_req": "Ast,req (top at the support, ETABS)" if g["support"] == "Cantilever"
+                                                  else "Ast,req (bottom, ETABS)",
+                "table.design.beam_item_ast_prov": f"Ast,prov ({bars})",
+                "table.design.beam_item_pt": f"% Tension reinforcement provided, pt = 100·Ast,prov/(b·d) = "
+                                             f"100×{g['ast_prov']:.0f}/({g['b_mm']:g}×{g['d_mm']:g})",
+                "table.design.beam_item_fs": f"fs = 0.58 · fy · (Ast,req / Ast,prov) = 0.58 × {g['fy']:g} × "
+                                             f"({g['ast_req']:.0f}/{g['ast_prov']:.0f})",
+                "table.design.beam_item_mod": f"Modification factor, from Fig. 4 IS 456 (pt = {g['pt']:.3f} %, fs = {g['fs']:.0f})",
+                "table.design.beam_item_perm": f"Permissible L/d = {g['basic']:g} × {g['kt']:.2f}",
+                "table.design.beam_item_prov": f"Provided L/d = {g['L_mm']:.0f} / {g['d_mm']:g}",
+            }
+            for key, value in {**values, **items}.items():
+                self._set(key, value, src, "governing beam", f"{g['story']} {g['beam']} ({g['span_rule']})")
+            labels = {**self.BEAM_DEFLECTION_LABELS, **{k: items[i] for k, i in self.BEAM_ITEM_OF.items()}}
+            self._set("table.design.beam_deflection_check",
+                      [{"item": labels[key], "value": values[key]} for key in self.BEAM_DEFLECTION_KEYS],
+                      src, "governing beam", f"{g['story']} {g['beam']}: Table 14 rows (Item, Value)")
+        rows = [{"story": r["story"], "beam": r["beam"], "section": r["section"], "support": r["support"],
+                 "span_rule": r["span_rule"], "L_mm": round(r["L_mm"], 1), "d_mm": r["d_mm"], "basic": r["basic"],
+                 "ast_req": round(r["ast_req"], 1), "ast_prov": r["ast_prov"], "pt": round(r["pt"], 4),
+                 "fs": round(r["fs"], 2), "kt": round(r["kt"], 4), "permissible": round(r["permissible"], 3),
+                 "provided": round(r["provided"], 3), "ok": r["ok"]} for r in res["rows"]]
+        self._set("design.beam_deflection", {"rows": rows, "unresolved": res["unresolved"], "excluded": res["excluded"],
+                                              "governing": None if g is None else f"{g['story']} {g['beam']}",
+                                              "not_ok": [f"{r['story']} {r['beam']}" for r in res["rows"] if not r["ok"]]},
+                  src, "all beams", "QA input")
+
+    def _beam_deflection(self, bd: Any) -> dict[str, Any]:
+        tables = getattr(self, "_tables_dir", None)
+        if tables is None:
+            raise bd.Unresolved("ETABS tables directory missing")
+        design = (getattr(self, "_excel_inputs", {}) or {}).get("design") or {}
+        cover = design.get("beam_effective_cover_mm")
+        if cover in (None, ""):
+            raise bd.Unresolved("workbook design.beam_effective_cover_mm is empty")
+        return bd.check_project(tables, self._e2k_text or "", self._rebar_fy_by_section(bd),
+                                design.get("beam_support_default"), design.get("beam_support_overrides") or [],
+                                float(cover), lambda a: select_ladder_area(a, DEFAULT_BEAM_LADDER))
+
+    def _rebar_fy_by_section(self, bd: Any) -> dict[str, float]:
+        """Frame section -> fy (N/mm2) of its longitudinal rebar material (.e2k)."""
+        e2k = self._e2k_data or {}
+        units = re.search(r'^\s*UNITS\s+"(\w+)"\s+"(\w+)"', self._e2k_text or "", re.M)
+        if not e2k or not units:
+            raise bd.Unresolved("ULS .e2k (materials) missing")
+        if select_ladder_area is None or DEFAULT_BEAM_LADDER is None:
+            raise bd.Unresolved("bar ladder of generate_sls_drift_report.py unavailable")
+        mpa = self.E2K_FORCE_TO_N[units.group(1).upper()] / self.E2K_LENGTH_TO_MM[units.group(2).upper()] ** 2
+        mats = {m["Material"]: m for m in e2k.get("materials", [])}
+        out = {}
+        for c in e2k.get("concrete_sections", []):
+            mat = mats.get(c.get("LONGBARMATERIAL"))
+            if mat is not None and mat.get("FY") not in (None, ""):
+                out[c["Section"]] = round(float(mat["FY"]) * mpa, 3)
+        return out
 
     # ------------------------------------------------------------------ T15: footing design
     FOUNDATION_TABLES = ("table.foundation.pads", "table.foundation.bearing", "table.foundation.pad_checks",
