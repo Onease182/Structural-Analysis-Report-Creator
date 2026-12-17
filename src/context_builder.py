@@ -44,7 +44,6 @@ ETABS_UNITS_KN_M_C = 6
 
 # Keys whose computation belongs to a later task: the UNRESOLVED reason names that task.
 PENDING_TASKS = (
-    ("table.design.slab_design_output", "TASKS T6 (slab design per IS 456:2000), skipped by the owner on 2026-12-15"),
     ("table.seismic.design_parameters", "an owner decision: the column schema of sample Table 12 needs owner review "
                                         "(registry condition); the template prints Table 12 through the individual seismic.* keys"),
     ("analysis.foundation_reaction_combination", "an owner decision: the sample's foundation-reaction caption is replaced by "
@@ -844,6 +843,7 @@ class ContextBuilder:
         self._build_t7_tables()
         self._build_foundation()
         self._build_beam_deflection()
+        self._build_slab_design()
         self._set("qa.blocking_issues", list(self.qa_blocking) or ["none"], "computed: src/context_builder.py",
                   "blocking findings", "extreme torsional irregularity and other not-permitted configurations")
 
@@ -1665,6 +1665,81 @@ class ContextBuilder:
             mat = mats.get(c.get("LONGBARMATERIAL"))
             if mat is not None and mat.get("FY") not in (None, ""):
                 out[c["Section"]] = round(float(mat["FY"]) * mpa, 3)
+        return out
+
+    # ------------------------------------------------------------------ T6: slab design
+    def _build_slab_design(self) -> None:
+        """Slab panels per IS 456 (TASKS T6, src/slab_design.py); the sample's slab sheet (Table 15) prints the
+        governing panel (highest utilisation, owner 2026-12-17); every panel is in design.slab_design and the QA."""
+        import src.slab_design as sdm
+        key = "table.design.slab_design_output"
+        src = "computed: src/slab_design.py + config/is456_slab.yaml (TASKS T6)"
+        try:
+            res = self._slab_design(sdm)
+        except sdm.Unresolved as e:
+            self._unresolve_key(key, f"slab design: {e}")
+            return
+        for u in res["unresolved"]:
+            self._unresolved(f"slab design: {u['panel']}: {u['reason']}")
+        g = res["governing"]
+        if g is None:
+            self._unresolve_key(key, "slab design: no panel could be designed (docs/unresolved.md)")
+        else:
+            self._set(key, self._slab_sheet(g), src, "governing panel", f"{g['panel']} ({g['kind']})")
+        rows = [{"panel": r["panel"], "kind": r["kind"], "case": r.get("case"), "lx": round(r["lx"], 1),
+                 "ly": None if r.get("ly") is None else round(r["ly"], 1), "util": round(r["util"], 4), "ok": r["ok"]}
+                for r in res["rows"]]
+        self._set("design.slab_design", {"rows": rows, "unresolved": res["unresolved"],
+                                         "governing": None if g is None else g["panel"],
+                                         "not_ok": [r["panel"] for r in res["rows"] if not r["ok"]]},
+                  src, "all panels", "QA input")
+
+    def _slab_design(self, sdm: Any) -> dict[str, Any]:
+        tables = getattr(self, "_tables_dir", None)
+        if tables is None:
+            raise sdm.Unresolved("ETABS tables directory missing")
+        if not self._e2k_text:
+            raise sdm.Unresolved("ULS .e2k missing")
+        design = (getattr(self, "_excel_inputs", {}) or {}).get("design") or {}
+        cover, bars = design.get("slab_clear_cover_mm"), design.get("slab_bar_diameters_mm")
+        if cover in (None, ""):
+            raise sdm.Unresolved("workbook design.slab_clear_cover_mm is empty")
+        if bars in (None, ""):
+            raise sdm.Unresolved("workbook design.slab_bar_diameters_mm is empty")
+        try:
+            dias = [float(b) for b in str(bars).replace(";", ",").split(",") if b.strip()]
+        except ValueError:
+            raise sdm.Unresolved(f"workbook design.slab_bar_diameters_mm {bars!r} is not a list of numbers") from None
+        return sdm.design_project(tables, self._e2k_text, float(cover), dias, design.get("slab_edge_overrides") or [])
+
+    def _slab_sheet(self, g: dict[str, Any]) -> dict[str, str]:
+        """Formatted values of the sample's slab design sheet for one panel ("—" where a row does not apply)."""
+        words = self.config["status_words"]
+        ok = lambda b: words["pass"] if b else words["fail"]
+        f = lambda v, n: "—" if v is None else f"{v:.{n}f}"
+        c = g.get("coeffs") or {}
+        out = {"lx": f(g["lx"] / 1000, 2), "ly": f(None if g.get("ly") is None else g["ly"] / 1000, 2),
+               "fck": f"{g['fck']:g}", "fy": f"{g['fy']:g}", "dia": f"{g['dia']:g}", "ratio": f(g.get("ratio"), 2),
+               "kind": f"{g['kind']} (panel {g['label']}, {g['story']})", "depth_mm": f"{g['D']:g}",
+               "depth_status": "DEPTH OK" if g["depth_ok"] else "DEPTH NOT OK", "d": f(g["d"], 0),
+               "self_weight": f(g["self_weight"], 3),
+               "sdl_label": (" + ".join(dict.fromkeys(g["sdl_patterns"])) or "Superimposed Dead Load") + " =",
+               "sdl": f(g["sdl"], 3), "dl": f(g["dl"], 3), "ll": f(g["ll"], 3), "total": f(g["dl"] + g["ll"], 3),
+               "factored": f(g["w"], 2), "case": "—" if g.get("case") is None else str(g["case"]),
+               "ax_neg": f(c.get("ax_neg"), 3), "ay_neg": f(c.get("ay_neg"), 3), "ax_pos": f(c.get("ax_pos"), 3),
+               "ay_pos": f(c.get("ay_pos"), 3), "mx_neg": f(g["m"].get("x_neg"), 2), "my_neg": f(g["m"].get("y_neg"), 2),
+               "mx_pos": f(g["m"].get("x_pos"), 2), "my_pos": f(g["m"].get("y_pos"), 2), "d_req": f(g["d_req"], 2),
+               "depth_check": ok(g["depth_ok"]), "ast_min": f(g["ast_min"], 0), "v": f(g["V"], 2), "tv": f(g["tv"], 2),
+               "pt": f(g["pt_shear"], 2), "tc": f(g["tc"], 2), "k": f(g["k"], 2), "tc_k": f(g["tc_k"], 2),
+               "shear_check": ok(g["shear_ok"]), "fs": f(g["fs"], 0), "alpha": f"{g['alpha']:g}", "beta": f"{g['beta']:g}",
+               "gamma": f(g["gamma"], 2), "allowable": f(g["allowable"], 1), "actual": f(g["actual"], 1),
+               "defl_check": ok(g["defl_ok"]), "d_defl": f(g["d_defl"], 1)}
+        for k in ("x_neg", "y_neg", "x_pos", "y_pos"):
+            st = g["steel"].get(k)
+            out.update({f"{k}_{n}": "—" for n in ("calc", "min", "req", "dia", "s_suggest", "s", "prov")} if st is None else {
+                f"{k}_calc": f(st["calc"], 0), f"{k}_min": "OK" if st["min_ok"] else "Min. governs",
+                f"{k}_req": f(st["req"], 0), f"{k}_dia": f"{st['dia']:g}", f"{k}_s_suggest": f(st["s_suggest"], 0),
+                f"{k}_s": f"{st['s']:g}", f"{k}_prov": f(st["prov"], 0)})
         return out
 
     # ------------------------------------------------------------------ T15: footing design

@@ -435,6 +435,30 @@ def beam_deflection(res: QAResult, ctx: dict[str, Any]) -> None:
                                     f"{len(bdf['excluded'])} hidden beams excluded (owner 2026-12-17)" if bdf["excluded"] else ""])))
 
 
+# --------------------------------------------------------------------------------- (c) slab design (T6)
+def slab_design(res: QAResult, ctx: dict[str, Any]) -> None:
+    """Every slab panel (IS 456): red when a panel fails or the printed sheet is not the governing panel, amber when a
+    panel is not designed (UNRESOLVED)."""
+    sdx = ctx.get("design", {}).get("slab_design")
+    if not isinstance(sdx, dict):
+        res.add("c", "Slab design (IS 456 Annex D / Table 12)", "amber", "not computed", "",
+                "context design.slab_design", "UNRESOLVED: see docs/unresolved.md")
+        return
+    rows = sdx["rows"]
+    worst = max(rows, key=lambda r: r["util"], default=None)
+    sheet = ctx.get("table", {}).get("design", {}).get("slab_design_output")
+    same = worst is not None and isinstance(sheet, dict) and sdx["governing"] == worst["panel"] and \
+        sheet.get("kind", "").endswith(f"(panel {worst['panel'].split()[1]}, {worst['panel'].split()[0]})")
+    status = "red" if sdx["not_ok"] or not same else "amber" if sdx["unresolved"] else "green"
+    res.add("c", "Slab design (IS 456 Annex D / Table 12)", status,
+            f"{len(rows) - len(sdx['not_ok'])} of {len(rows)} Ok; governing {sdx['governing']}"
+            + (f" utilisation {worst['util']:.3f}" if worst else ""),
+            "depth, shear, L/d <= 1", "src/slab_design.py, config/is456_slab.yaml",
+            "; ".join(filter(None, ["Not Ok: " + ", ".join(sdx["not_ok"]) if sdx["not_ok"] else "",
+                                    "printed slab sheet is not the governing panel" if not same else "",
+                                    f"{len(sdx['unresolved'])} panels not designed (docs/unresolved.md)" if sdx["unresolved"] else ""])))
+
+
 # --------------------------------------------------------------------------------- (h) footings
 def footings(res: QAResult, ctx: dict[str, Any], paths: br.ProjectPaths) -> None:
     """Service pressure under DL + LL recomputed from the per-case reactions with pandas (independent of
@@ -583,6 +607,7 @@ def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing
     contract(res, ctx, build.docx, context_json)
     engineering(res, ctx, paths, cfg)
     beam_deflection(res, ctx)
+    slab_design(res, ctx)
     footings(res, ctx, paths)
     model_consistency(res, paths)
     etabs_version(res, paths)

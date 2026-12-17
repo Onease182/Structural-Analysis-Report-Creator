@@ -10,11 +10,10 @@ Report compared: `build/roundtrip_structure/sample/sample_Structural_Report.docx
 |---|---|---|---|
 | sample->template | figure slot | 36 | 0 |
 | sample->template | fixed text | 10 | 0 |
-| sample->template | paragraph added | 2 | 0 |
+| sample->template | paragraph added | 1 | 0 |
 | sample->template | row count | 4 | 0 |
 | sample->template | row removed | 1 | 0 |
 | sample->template | style | 2 | 0 |
-| sample->template | table replaced | 1 | 0 |
 | template->report | field count | 1 | 0 |
 
 **Unexpected differences: 0.**
@@ -26,9 +25,8 @@ Report compared: `build/roundtrip_structure/sample/sample_Structural_Report.docx
 | sample->template | fixed text | paragraph 155 ('According to NBC105:2020, The material shoul | According to NBC105:2020, The material should be taken as per Cl.2.1. | According to {{ codes.edition }}, The material should be taken as per  | T4_TEXT_RULES: 'According to NBC105:2020, The material should be taken as per Cl.2.1.' -> 'According to {{ codes.edition |
 | sample->template | fixed text | paragraph 288 ('As per Clause 3.2.1 of NBC 105:2025, the Equ | As per Clause 3.2.1 of NBC 105:2025, the Equivalent Static Method may  | As per Clause {{ codes.clauses.equivalent_static_method }} of {{ codes | T4_TEXT_RULES: 'which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, and |
 | sample->template | fixed text | paragraph 293 ('When lateral load resisting elements are ori | When lateral load resisting elements are oriented along mutually ortho | When lateral load resisting elements are oriented along mutually ortho | T4_TEXT_RULES: 'clause 3.6.1 of NBC 105:2020' -> 'clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}' |
-| sample->template | paragraph added | template paragraph 330 |  | {{ figure.design.slab_sheet }} | INSERTED_PARAGRAPHS: replaces sample table T15 (slab design sheet) |
 | sample->template | fixed text | paragraph 447 ('One of the basic virtues of earthquake resis | One of the basic virtues of earthquake resistant design of structures  | One of the basic virtues of earthquake resistant design of structures  | T4_TEXT_RULES: 'Clause 5.5 of NBC 105:2020' -> 'Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}' |
-| sample->template | paragraph added | template paragraph 453 |  | {{ analysis.torsional_irregularity_result }} | INSERTED_PARAGRAPHS: TASKS T4: torsion conclusion after the torsion figure caption |
+| sample->template | paragraph added | template paragraph 452 |  | {{ analysis.torsional_irregularity_result }} | INSERTED_PARAGRAPHS: TASKS T4: torsion conclusion after the torsion figure caption |
 | sample->template | fixed text | paragraph 456 ('As per the clause 5.5.1.2, a soft story is t | As per the clause 5.5.1.2, a soft story is the one whose stiffness of  | As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition  | T4_TEXT_RULES: '{{ codes.clauses.soft_storey }},' -> '{{ codes.clauses.soft_storey }} of {{ codes.edition }},'; T4_TEXT_ |
 | sample->template | fixed text | paragraph 461 ('As per the clause 5.5.1.4 of NBC 105:2020, i | As per the clause 5.5.1.4 of NBC 105:2020, if there is an in-plane off | As per the clause {{ codes.clauses.in_plane_discontinuity }} of {{ cod | T4_TEXT_RULES: 'clause 5.5.1.4 of' -> 'clause {{ codes.clauses.in_plane_discontinuity }} of' |
 | sample->template | fixed text | paragraph 462 ('No in-plane discontinuity is present in the  | No in-plane discontinuity is present in the structure. | {{ analysis.in_plane_discontinuity_result }} | T4_TEXT_RULES: 'No in-plane discontinuity is present in the structure.' -> '{{ analysis.in_plane_discontinuity_result }} |
@@ -73,7 +71,6 @@ Report compared: `build/roundtrip_structure/sample/sample_Structural_Report.docx
 | sample->template | figure slot | slot beam_schedule | paragraph: 1 element(s) | figure.summary.design | config/figure_slots.yaml slot beam_schedule (user) |
 | sample->template | figure slot | slot footing_schedule | paragraph: 1 element(s) | table.foundation.schedule | config/figure_slots.yaml slot footing_schedule (table) |
 | sample->template | figure slot | slot member_steel | span: 16 element(s) | table.t7.member_steel | config/figure_slots.yaml slot member_steel (group) |
-| sample->template | table replaced | sample table 15 | 88x8 table | {{ figure.design.slab_sheet }} | REPLACED_TABLES[15] |
 | sample->template | row removed | sample table 6 row 19 | For 250 mm Wall (Rat Trap Bond) \|  \|  \| 10.3 \| KN/M \|  |  | config/load_assessment.yaml removed_rows |
 | sample->template | row count | sample table 9 | 6 rows | 5 rows | LOOP_TABLE_* table 9: 1 header row(s) + for/row/endfor + 1 footer(s) |
 | sample->template | row count | sample table 10 | 7 rows | 6 rows | LOOP_TABLE_* table 10: 1 header row(s) + for/row/endfor + 2 footer(s) |

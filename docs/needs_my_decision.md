@@ -102,7 +102,6 @@ Each entry is a template reference that has no value yet, with the reason the bu
 
 - `figure.building.plan_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.building.plan_of_building.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
 - `figure.building.section_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.building.section_of_building.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
-- `figure.design.slab_sheet` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.design.slab_sheet.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
 - `figure.elements.beams_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.beams_design.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
 - `figure.elements.beams_design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.beams_design_b.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
 - `figure.elements.columns_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.columns_design.png/.jpg in inputs/images (add it in the input front end, TASKS T16)

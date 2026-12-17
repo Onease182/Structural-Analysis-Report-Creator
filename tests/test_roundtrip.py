@@ -161,11 +161,13 @@ class RoundTripTextComparisonTests(unittest.TestCase):
     def test_table_count_matches(self) -> None:
         sample_doc = self.slotted_sample
         rendered_doc = Document(str(self.rendered_path))
-        # T15 was replaced with an image placeholder per owner decision. The T7 tables of the slotted sample
-        # are in an {%p if available %} block this context leaves unset, so they do not render either.
+        # Sample tables the template replaces (make_template REPLACED_TABLES; none since TASKS T6 kept the slab sheet)
+        # do not render. The T7 tables of the slotted sample are in an {%p if available %} block this context leaves
+        # unset, so they do not render either.
         from src import figure_slots as fs
+        from tools import make_template as mt
         sample_tables = [t for t in sample_doc.tables if not fs.t7_tag(t._tbl)]
-        expected_diff = 1
+        expected_diff = len(mt.REPLACED_TABLES)
         diff = abs(len(sample_tables) - len(rendered_doc.tables))
         self.assertEqual(diff, expected_diff,
                          f"Table count diff: sample={len(sample_tables)}, "

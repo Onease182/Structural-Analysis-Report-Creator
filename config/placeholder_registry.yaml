@@ -2218,14 +2218,15 @@ items:
   - 488
   etabs_table_or_e2k_section: null
 - key: table.design.slab_design_output
-  description: 'Table 16: | | | | | | |'
+  description: 'Slab design sheet (sample table 15) of the governing panel: formatted values by field (TASKS T6)'
   type: table
   unit: null
   format:
     decimals: null
-  source: etabs_api
+  source: computed
   required: true
-  condition: Column schema needs owner review; sample table has blank/unlabelled headers.
+  condition: null
+  generator: src/context_builder.py _build_slab_design (src/slab_design.py, config/is456_slab.yaml)
   inventory_item_index: 461
   example:
     rows: 88
@@ -2280,12 +2281,11 @@ items:
     unit: null
     format:
       decimals: null
-  row_source: ETABS slab design records; column/header semantics are unresolved because
-    the sample header is blank.
-  row_behavior: data-driven
+  row_source: one panel (the governing one); fields lx, ly, ..., x_neg_calc ... y_pos_prov (tools/make_template.py T15 cell map)
+  row_behavior: fixed
   inventory_item_indices:
   - 461
-  etabs_table_or_e2k_section: Slab Design Output
+  etabs_table_or_e2k_section: 16b_Floor_Connectivity.csv, .e2k SHELLPROP / AREALOAD
 - key: table.design.beam_deflection_check
   description: 'Table 14: Check for Deflection for beam'
   type: table
@@ -3871,6 +3871,7 @@ items:
   example: '0.531'
   etabs_table_or_e2k_section: null
 - key: figure.design.slab_sheet
+  retired: 'TASKS T6: the slab design sheet is the table table.design.slab_design_output (sample table 15 kept)'
   description: Slab design sheet image (user-supplied ETABS screenshot)
   type: image
   unit: null

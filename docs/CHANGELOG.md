@@ -10,6 +10,7 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 | Version | Task | Change |
 |---|---|---|
+| 1.4.0 | T6 | The slab design sheet (sample table 15, 88 rows) is kept instead of the image slot `figure.design.slab_sheet` and every value cell is filled from `table.design.slab_design_output` (governing panel); the sample-literal sweep skips that table. |
 | 1.3.0 | T5 | Table 14 (beam deflection): the item texts with the sample's arithmetic (d = 430 − 35, continuous, 2-12φ, pt / fs / permissible / provided arithmetic) become keys filled with the governing beam's numbers. |
 | 1.2.0 | T15 | The four "Design of Foundations" pictures and the footing-schedule picture become footing tables (pads, bearing, checks, property-line options, schedule); Table 3 foundation type, the elements-table foundation row and the bearing remark are filled from the design. |
 | 1.1.0 | T7 | Results images of the sample become data tables (45 picture slots of `config/figure_slots.yaml`, located by caption/heading text): material, load, load-case, mass-source, reaction, displacement, drift, torsion and reinforcement tables; user-supplied and deferred image slots; sketches kept; Ld table guarded. |
@@ -17,6 +18,11 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 ## Tasks
 
+- **T6 Slab design** (owner 2026-12-17): IS 456 design of every rectangular floor panel (`src/slab_design.py`,
+  `config/is456_slab.yaml`): panels and edge conditions from the ETABS floor objects and beams, loads from the slab
+  section and the `.e2k` area loads, cl. 22.2 effective spans, Table 26 (two-way), Table 12 (one-way), cantilever
+  slabs, flexure / minimum steel / spacing, shear (cl. 40) and span/depth (cl. 23.2) with the spacing reduced until
+  the L/d check passes; the sample's slab sheet prints the governing panel; QA line in section (c).
 - **T5 Beam deflection check** (owner 2026-12-17): IS 456 cl. 23.2 span/depth check of every beam
   (`src/beam_deflection.py`, rules and clauses in `config/is456.yaml`); effective span per cl. 22.2 from the ETABS
   geometry (column widths at the supports, continuity from in-line beams); Ast required from `08_Beam_Design.csv`,

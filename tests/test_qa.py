@@ -251,3 +251,32 @@ def test_mutation_printed_table_not_governing_is_red(sample_run):
     bad["table"]["design"]["beam_provided_ld"] = "1.00"
     line = _beam_line(bad)
     assert line.status == "red" and "not the governing beam" in line.note
+
+
+# ------------------------------------------------------------------------------------ slab design (TASKS T6)
+def _slab_line(ctx):
+    res = qa.QAResult("t")
+    qa.slab_design(res, ctx)
+    return res.checks[0]
+
+
+def test_slab_line_amber_on_sample_with_unresolved_panels(sample_run):
+    res, ctx, _ = sample_run
+    line = _by(res, "Slab design")[0]
+    # two sample panels are not rectangles (UNRESOLVED): amber, not green
+    assert ctx["design"]["slab_design"]["unresolved"] and line.status == "amber"
+
+
+def test_mutation_slab_not_ok_is_red(sample_run):
+    _, ctx, _ = sample_run
+    bad = copy.deepcopy(ctx)
+    bad["design"]["slab_design"]["not_ok"] = ["Story1 F15"]
+    assert _slab_line(bad).status == "red"
+
+
+def test_mutation_printed_slab_sheet_not_governing_is_red(sample_run):
+    _, ctx, _ = sample_run
+    bad = copy.deepcopy(ctx)
+    bad["table"]["design"]["slab_design_output"]["kind"] = "Two Way Slab (panel F15, Story1)"
+    line = _slab_line(bad)
+    assert line.status == "red" and "not the governing panel" in line.note

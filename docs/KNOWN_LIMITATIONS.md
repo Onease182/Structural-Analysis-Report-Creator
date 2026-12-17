@@ -38,7 +38,13 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   ends needs its support type on the workbook sheet 'Beam Supports'; a rectangular column not aligned with the beam
   axis is UNRESOLVED. The effective-span rules of cl. 22.2 and the Fig. 4 fit are flagged for engineer review.
   Table 14 prints the governing beam only; all beams are in `context.json` (`design.beam_deflection`) and the QA.
-- **Slab design sheet (IS 456) skipped** (TASKS T6): the sample's slab table is replaced by an image slot.
+- **Slab design (IS 456)** (TASKS T6, `src/slab_design.py`, `config/is456_slab.yaml`): only axis-aligned
+  rectangular floor panels (others UNRESOLVED); two-way panels by Annex D Table 26 (restrained corners assumed,
+  corner torsion steel not designed), one-way panels by Table 12 (its three-span / 15 % conditions are not checked),
+  a panel with one free edge as a cantilever (w l²/2); one bar diameter layer per direction, spacing in 25 mm steps;
+  shear with V = w lx / 2 and Table 19 for M20 only; Table 26, Table 12, xu,max/d and k values were entered from
+  memory and are flagged for engineer review. The slab sheet prints the governing panel only; every panel is in
+  `context.json` (`design.slab_design`) and the QA.
 - **Results images are data tables** (TASKS T7, `config/figure_slots.yaml`): the generic sketches of the sample
   (eccentricity, Rayleigh formula, irregularity definitions, ldh formula) stay as fixed pictures; the Ld table is
   printed only for M20 / Fe500 models, otherwise its reason is UNRESOLVED. The load-assignment tables (Figures

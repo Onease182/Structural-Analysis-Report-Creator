@@ -263,6 +263,13 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
                 if val:
                     _set(beam_keys[ri], val)
 
+    # T15 slab design sheet (TASKS T6): sample values of every mapped cell
+    from tools import make_template as _mt
+    if len(sample_doc.tables) > _mt.SLAB_SHEET_TABLE:
+        slab_tbl = sample_doc.tables[_mt.SLAB_SHEET_TABLE]
+        for (ri, ci), field in _mt.SLAB_SHEET_CELLS.items():
+            _set(f"table.design.slab_design_output.{field}", normalize(slab_tbl.rows[ri].cells[ci].text))
+
     # Read cell values from the sample and set them in the context.
     # Skip cells that have a CELL_SUFFIX in make_template.py — the template
     # adds the suffix as fixed text, so the context value should NOT include it.

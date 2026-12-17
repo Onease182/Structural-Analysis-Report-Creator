@@ -25,16 +25,6 @@ owner_approved:
     match_type: computed_variant
     key: analysis.reentrant_corner_result
 
-  # T15 replaced with image placeholder — owner-approved
-  - description: "T15 slab design table replaced with image placeholder"
-    match_type: table_replaced_with_image
-    table_index: 15
-    replacement_key: figure.design.slab_sheet
-
-  - description: "T15 table removed (replaced by image)"
-    match_type: table_removed
-    table_index: 15
-
   # Loop table structure changes — owner-approved
   - description: "Loop table data rows replaced with template rows"
     match_type: loop_table

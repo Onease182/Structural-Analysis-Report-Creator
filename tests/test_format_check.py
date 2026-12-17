@@ -65,7 +65,8 @@ def test_real_chain_has_no_unexpected_difference(report):
     assert _unexpected(diffs) == []
     declared = {(d.stage, d.kind) for d in diffs}
     # the declared template rules are really exercised (not an empty comparison)
-    assert ("sample->template", "table replaced") in declared
+    # TASKS T6: no sample table is replaced any more (the slab sheet T15 is kept and filled)
+    assert mt.REPLACED_TABLES == {} and not any(d.kind == "table replaced" for d in diffs)
     assert ("sample->template", "row removed") in declared
     assert ("sample->template", "style") in declared
     added = {d.actual for d in diffs if d.kind == "paragraph added"}
@@ -297,6 +298,6 @@ def test_pdf_format_comparison_with_word(tmp_path):
     assert bad == []
     m = data["meta"]
     assert m["sample_pages"] > 0 and m["report_pages"] > 0
-    # the replaced slab table is the reason for a page shift around F.3/F.4
-    assert any(r.kind == "page shift" and "table rows 88 -> 0" in (r.reason or "") for r in data["toc"])
+    # TASKS T6: the slab sheet (88 rows) is kept, so no page shift is explained by a removed table
+    assert not any("table rows 88 -> 0" in (r.reason or "") for r in data["toc"])
     assert "Unexplained differences: 0." in md
