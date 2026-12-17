@@ -250,6 +250,110 @@ class InputWorkbook:
                                  "reason": f"empty (required because {field['required_if']} is True)"})
         return ctx, problems
 
+    # ------------------------------------------------------------------ edit in place (TASKS T16 front end)
+    def read_raw(self, input_path: str | Path) -> dict[str, Any]:
+        """The workbook as typed: {"fields": {key: cell value or None}, "rows": {table key: [[cell, ...], ...]}}.
+        A sheet or row that is missing is simply absent (read() reports it)."""
+        wb = openpyxl.load_workbook(str(input_path), data_only=True)
+        fields: dict[str, Any] = {}
+        rows: dict[str, list[list[Any]]] = {}
+        for sheet in self.definition["sheets"]:
+            if sheet["name"][:31] not in wb.sheetnames:
+                continue
+            ws = wb[sheet["name"][:31]]
+            if "rows" in sheet:
+                n = len(sheet["rows"]["columns"])
+                rows[sheet["rows"]["key"]] = [
+                    raw for raw in ([ws.cell(ri, ci).value for ci in range(1, n + 1)] for ri in range(2, ws.max_row + 1))
+                    if not all(v is None or str(v).strip() == "" for v in raw)]
+                continue
+            for ri in range(2, ws.max_row + 1):
+                key = ws.cell(ri, 1).value
+                if key:
+                    fields[str(key).strip()] = ws.cell(ri, 3).value
+        return {"fields": fields, "rows": rows}
+
+    def validate(self, fields: dict[str, Any], rows: dict[str, list[list[Any]]]) -> tuple[dict[str, Any], dict[str, list[list[Any]]], list[dict[str, str]]]:
+        """Typed values of what the user entered, and every invalid entry (key, row, reason). Empty values stay
+        None (never a default); fully empty table rows are dropped; a partly filled row is an error."""
+        by_key = {f["key"]: f for fs_ in sheet_fields(self.definition).values() for f in fs_}
+        tables = {t["key"]: t for t in table_sheets(self.definition).values()}
+        errors: list[dict[str, str]] = []
+        typed_fields: dict[str, Any] = {}
+        for key, raw in fields.items():
+            if key not in by_key:
+                errors.append({"key": key, "row": "", "reason": "not an input of config/workbook_inputs.yaml"})
+                continue
+            if raw is None or str(raw).strip() == "":
+                typed_fields[key] = None
+                continue
+            value, error = _convert(by_key[key], raw)
+            if error:
+                errors.append({"key": key, "row": "", "reason": error})
+            else:
+                typed_fields[key] = value
+        typed_rows: dict[str, list[list[Any]]] = {}
+        for key, table_rows in rows.items():
+            if key not in tables:
+                errors.append({"key": key, "row": "", "reason": "not a table of config/workbook_inputs.yaml"})
+                continue
+            cols = tables[key]["columns"]
+            out = []
+            for i, raw in enumerate(table_rows, start=1):
+                raw = list(raw) + [None] * (len(cols) - len(raw))
+                if all(v is None or str(v).strip() == "" for v in raw):
+                    continue
+                typed = []
+                for col, value in zip(cols, raw):
+                    if value is None or str(value).strip() == "":
+                        errors.append({"key": key, "row": str(i), "reason": f"column '{col['name']}' is empty"})
+                        typed.append(None)
+                        continue
+                    converted, error = _convert(col, value)
+                    if error:
+                        errors.append({"key": key, "row": str(i), "reason": f"column '{col['name']}': {error}"})
+                    typed.append(converted)
+                out.append(typed)
+            typed_rows[key] = out
+        return typed_fields, typed_rows, errors
+
+    def write(self, input_path: str | Path, fields: dict[str, Any], rows: dict[str, list[list[Any]]]) -> list[dict[str, str]]:
+        """Validate and write the given values into the existing workbook (formatting and validation kept). Nothing is
+        written when any entry is invalid; the errors are returned. Keys and tables not given are left as they are."""
+        typed_fields, typed_rows, errors = self.validate(fields, rows)
+        if errors:
+            return errors
+        path = Path(input_path)
+        wb = openpyxl.load_workbook(str(path))
+        for sheet in self.definition["sheets"]:
+            name = sheet["name"][:31]
+            wanted = ([sheet["rows"]["key"]] if sheet["rows"]["key"] in typed_rows else []) if "rows" in sheet \
+                else [f["key"] for f in sheet["fields"] if f["key"] in typed_fields]
+            if not wanted:
+                continue
+            if name not in wb.sheetnames:
+                return [{"key": k, "row": "", "reason": f"sheet '{name}' missing in {path.name}"} for k in wanted]
+            ws = wb[name]
+            if "rows" in sheet:
+                n = len(sheet["rows"]["columns"])
+                for ri in range(2, max(ws.max_row, 2) + 1):
+                    for ci in range(1, n + 1):
+                        ws.cell(ri, ci).value = None
+                for ri, row in enumerate(typed_rows[sheet["rows"]["key"]], start=2):
+                    for ci, value in enumerate(row, start=1):
+                        ws.cell(ri, ci).value = value
+                continue
+            at = {str(ws.cell(ri, 1).value).strip(): ri for ri in range(2, ws.max_row + 1) if ws.cell(ri, 1).value}
+            missing = [k for k in wanted if k not in at]
+            if missing:
+                return [{"key": k, "row": "", "reason": f"row missing in sheet '{name}' of {path.name}"} for k in missing]
+            for key in wanted:
+                ws.cell(at[key], 3).value = typed_fields[key]
+        tmp = path.with_name(path.stem + ".saving.xlsx")
+        wb.save(str(tmp))
+        tmp.replace(path)
+        return []
+
 
 # ---------------------------------------------------------------------- load assessment (template table T6)
 def load_assessment(inputs: dict[str, Any], storey_height_m: float | None, beam_depth_m: float | None) -> dict[str, Any]:

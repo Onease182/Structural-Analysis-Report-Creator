@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Run &amp; outputs</h1>
+<div class="steps">
+{% set labels = {'extract': 'Extract (ETABS 19 open with the saved model)', 'extract_own': "Extract (tool's own ETABS, model .e2k from settings)",
+                 'inputs': 'Check inputs', 'context': 'Context (values, no Word)', 'build': 'Build report (Word, PDF)',
+                 'qa': 'QA report', 'all': 'All steps'} %}
+{% for s in steps %}
+  {% if not (p.readonly and s.startswith('extract')) %}
+  <form method="post" action="{{ url_for('run_step', name=p.name, step=s) }}">
+    <input type="hidden" name="_token" value="{{ token }}">
+    <button class="{{ 'primary' if s == 'all' }}">{{ labels[s] }}</button>
+    {% if s == 'all' %}<label class="hint"><input type="checkbox" name="force"> run every step again</label>{% endif %}
+  </form>
+  {% endif %}
+{% endfor %}
+</div>
+<h2>Progress</h2>
+<pre id="log" class="log">{{ job.as_dict().log if job else 'Nothing run yet in this session.' }}</pre>
+<div id="jobstate" class="hint"></div>
+<h2>Outputs</h2>
+<ul>
+{% for what, label in [('pdf', 'Report PDF'), ('qa', 'QA report'), ('unresolved', 'Unresolved values'), ('conflicts', 'Source conflicts'), ('build_log', 'Build log')] %}
+  <li>{% if st.outputs[what] %}<a href="{{ url_for('output', name=p.name, what=what) }}" target="_blank">{{ label }}</a>
+      {% else %}{{ label }}: not produced yet{% endif %}</li>
+{% endfor %}
+</ul>
+{% endblock %}
+{% block scripts %}
+<script>
+async function poll() {
+  const r = await fetch("{{ url_for('job') }}"); const j = await r.json();
+  if (j) {
+    document.getElementById('log').textContent = j.log || '';
+    document.getElementById('jobstate').textContent = j.project + ': ' + j.step + (j.running ? ' running, ' + j.seconds + ' s'
+      : ' finished, exit code ' + j.returncode + (j.returncode === 0 ? ' (OK)' : ' (FAILED: see the log above)'));
+    const log = document.getElementById('log'); log.scrollTop = log.scrollHeight;
+    if (j.running) { setTimeout(poll, 1000); } else if (window._wasRunning) { location.reload(); }
+    window._wasRunning = j.running;
+  }
+}
+poll();
+</script>
+{% endblock %}

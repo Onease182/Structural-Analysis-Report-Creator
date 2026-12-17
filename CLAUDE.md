@@ -207,6 +207,8 @@ python qa.py --project sample [--no-word] [--strict]      # QA report build/samp
 python main.py init-project NAME              # T12: new project (folders, blank workbook, config.yaml)
 python main.py all --project NAME            # extract (skipped when done), inputs, context, build, qa; --force reruns
 python main.py extract --project NAME [--own-etabs]   # ETABS 19 open with the saved model (or own ETABS from model.uls_e2k)
+python -m src.frontend                       # T16 input front end in the browser (127.0.0.1)
+python tools/build_exe.py --smoke            # T16 build/exe/ReportCreator/ReportCreator.exe (requirements-build.txt)
 ```
 
 (`run_report.bat` passes its arguments to `main.py`.)

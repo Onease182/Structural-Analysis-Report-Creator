@@ -44,9 +44,9 @@ cases:
   uls: {{X: {uls_x}, Y: {uls_y}}}
   sls: {{X: {sls_x}, Y: {sls_y}}}
   # further load cases kept in 03_Base_Reactions (for example Dead, Live)
-  base_reaction_extra: []
+  base_reaction_extra: {extra}
   # 11_Joint_Reactions keeps the load combinations whose name contains one of these
-  reaction_combo_keywords: []
+  reaction_combo_keywords: {keywords}
 factors:
   # NBC 105:2025 Table 5-2 for the structural system (the builder stops if these differ from its own values)
   rmu: {rmu}
@@ -56,9 +56,9 @@ factors:
 units: kN-m-C
 options:
   # deflection scale factor kd of NBC 105:2025 cl. 6.5 applied to ESM deflections (engineer's choice)
-  apply_kd: false
+  apply_kd: {apply_kd}
   # neighbour-building input for the cl. 5.5.2 separation check (repo-relative file), null = none
-  building_separation: null
+  building_separation: {separation}
 """
 
 
@@ -175,17 +175,34 @@ def init_project(name: str, args: argparse.Namespace) -> None:
     if not workbook.exists():
         InputWorkbook().generate(str(workbook), with_sample_values=False)
 
-    def v(x):
-        return '""' if x in (None, "") else json.dumps(x) if isinstance(x, str) else x
-    (folder / "config.yaml").write_text(CONFIG_TEMPLATE.format(
-        name=name, uls_e2k="null" if not args.e2k else json.dumps(args.e2k),
-        uls_x=v(args.uls_x), uls_y=v(args.uls_y), sls_x=v(args.sls_x), sls_y=v(args.sls_y),
-        rmu=v(args.rmu), omega_u=v(args.omega_u), omega_s=v(args.omega_s)), encoding="utf-8")
+    write_config(folder / "config.yaml", name, {
+        "uls_e2k": args.e2k, "uls_x": args.uls_x, "uls_y": args.uls_y, "sls_x": args.sls_x, "sls_y": args.sls_y,
+        "rmu": args.rmu, "omega_u": args.omega_u, "omega_s": args.omega_s})
     say(f"[OK] created projects/{name}/ (tables, sls_tables, e2k, Project_Input.xlsx, config.yaml)")
     say("Next:\n"
         f"  1. edit projects/{name}/config.yaml: ETABS case names, Rmu / Omega (NBC 105:2025 Table 5-2)\n"
         "  2. open the model in ETABS 19 and save it\n"
         f"  3. python main.py extract --project {name}")
+
+
+def config_text(name: str, values: dict) -> str:
+    """projects/NAME/config.yaml text from CONFIG_TEMPLATE. Empty values stay empty (pc.load names them); the lists
+    and options default to the template's own empty list / false / null only when not given."""
+    def v(x):
+        return '""' if x in (None, "") else json.dumps(x) if isinstance(x, str) else x
+    return CONFIG_TEMPLATE.format(
+        name=name, uls_e2k="null" if not values.get("uls_e2k") else json.dumps(values["uls_e2k"]),
+        uls_x=v(values.get("uls_x")), uls_y=v(values.get("uls_y")),
+        sls_x=v(values.get("sls_x")), sls_y=v(values.get("sls_y")),
+        rmu=v(values.get("rmu")), omega_u=v(values.get("omega_u")), omega_s=v(values.get("omega_s")),
+        extra=json.dumps(list(values.get("base_reaction_extra") or [])),
+        keywords=json.dumps(list(values.get("reaction_combo_keywords") or [])),
+        apply_kd="true" if values.get("apply_kd") is True else "false",
+        separation="null" if not values.get("building_separation") else json.dumps(values["building_separation"]))
+
+
+def write_config(path: Path, name: str, values: dict) -> None:
+    path.write_text(config_text(name, values), encoding="utf-8")
 
 
 def step_extract(p: Project, args: argparse.Namespace) -> str:

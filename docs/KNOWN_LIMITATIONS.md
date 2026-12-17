@@ -42,8 +42,13 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   report shows them UNRESOLVED; a new extraction (`main.py extract`) has them. Support reactions are printed for
   every combination extracted. The model does define "1.5DL+1.5LL" (the sample caption's combination), but the
   extraction's reaction list (`cases.reaction_combo_keywords`) does not include it, so its reactions are not printed.
-- **No image input yet.** Image slots (cover figure, site and plan figures, reinforcement and design sheets) print
-  `[[MISSING: figure.…]]`; there is no workbook sheet or folder from which the tool takes pictures.
+- **Images are user files** (TASKS T16): an image slot (cover figure, plan and section, design sheets) takes
+  `images/<key>.png|.jpg` next to the project's workbook (uploaded in the input front end) and is scaled to fit the
+  box of the sample's picture (`templates/image_slots.json`); without a file it prints `[[MISSING: figure.…]]`.
+  The committed samples have no images.
+- **Input front end** (TASKS T16): local only (127.0.0.1, one user), Flask's own server; the committed sample
+  projects are read-only in it. `ReportCreator.exe` runs the repository's source and config at run time, so it must
+  stay inside (or point to, `repo_root.txt`) the repository folder.
 - **Centres of rigidity** cannot be switched on from a script in ETABS 19; automated extractions leave XCR/YCR
   blank (the report does not use them).
 

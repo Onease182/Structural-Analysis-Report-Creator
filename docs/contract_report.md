@@ -65,20 +65,20 @@ Contract: **PASS** (0 violation(s)).
 ## References that are not OK
 
 - `foundation.support_condition` (DEFERRED): Support-condition wording derived from foundation type and soil (C.5): halted (D8, D18).
-- `figure.building.plan_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.building.section_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.design.slab_sheet` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.elements.beams_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.elements.beams_design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.elements.columns_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.elements.columns_design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.elements.design_for_frames` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.project.cover` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.project.report_figure` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.staircase.design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.staircase.design_c` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.staircase.design_main` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
-- `figure.summary.design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool has no image input yet (see docs/KNOWN_LIMITATIONS.md)
+- `figure.building.plan_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.building.plan_of_building.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.building.section_of_building` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.building.section_of_building.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.design.slab_sheet` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.design.slab_sheet.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.elements.beams_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.beams_design.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.elements.beams_design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.beams_design_b.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.elements.columns_design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.columns_design.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.elements.columns_design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.columns_design_b.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.elements.design_for_frames` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.elements.design_for_frames.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.project.cover` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.project.cover.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.project.report_figure` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.project.report_figure.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.staircase.design_b` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.staircase.design_b.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.staircase.design_c` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.staircase.design_c.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.staircase.design_main` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.staircase.design_main.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
+- `figure.summary.design` (IMAGE_MISSING): user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image file figure.summary.design.png/.jpg in inputs/images (add it in the input front end, TASKS T16)
 - `foundation.type` (UNRESOLVED): footing design (TASKS T15): 37_Joint_Reactions_Cases.csv not in tables: the extraction of this project predates TASKS T15 (the sample fixtures are never re-extracted, D17; owner decision T15 2026-12-16); re-run main.py extract
 - `table.design.beam_ast_prov` (UNRESOLVED): Provided steel from the bar-selection ladder of generate_sls_drift_report.py (D10, TASKS T5).
 - `table.design.beam_ast_req` (UNRESOLVED): not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api

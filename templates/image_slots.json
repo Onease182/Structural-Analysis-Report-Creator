@@ -1,0 +1,71 @@
+{
+ "generated_by": "tools/make_template.py",
+ "template_version": "1.2.0",
+ "slots": {
+  "figure.building.plan_of_building": {
+   "width_emu": 3000375,
+   "height_emu": 5531125,
+   "where": "T7 slot plan"
+  },
+  "figure.building.section_of_building": {
+   "width_emu": 5606884,
+   "height_emu": 4886325,
+   "where": "T7 slot section"
+  },
+  "figure.elements.beams_design": {
+   "width_emu": 5687219,
+   "height_emu": 8183117,
+   "where": "T7 slot beam_sheet_a"
+  },
+  "figure.elements.beams_design_b": {
+   "width_emu": 6144482,
+   "height_emu": 1991003,
+   "where": "T7 slot beam_sheet_b"
+  },
+  "figure.elements.columns_design": {
+   "width_emu": 4755314,
+   "height_emu": 6810375,
+   "where": "T7 slot column_sheet_a"
+  },
+  "figure.elements.columns_design_b": {
+   "width_emu": 5600700,
+   "height_emu": 4130833,
+   "where": "T7 slot column_sheet_b"
+  },
+  "figure.elements.design_for_frames": {
+   "width_emu": 6393815,
+   "height_emu": 6755765,
+   "where": "T7 slot design_check"
+  },
+  "figure.project.cover": {
+   "width_emu": 6048375,
+   "height_emu": 45085,
+   "where": "T7 slot cover"
+  },
+  "figure.project.report_figure": {
+   "width_emu": 6393815,
+   "height_emu": 5943600,
+   "where": "T7 slot cover_figure"
+  },
+  "figure.staircase.design_b": {
+   "width_emu": 6393815,
+   "height_emu": 2852420,
+   "where": "T7 slot stair_sheet_b"
+  },
+  "figure.staircase.design_c": {
+   "width_emu": 6393815,
+   "height_emu": 2606040,
+   "where": "T7 slot stair_sheet_c"
+  },
+  "figure.staircase.design_main": {
+   "width_emu": 6393815,
+   "height_emu": 5647690,
+   "where": "T7 slot stair_sheet_a"
+  },
+  "figure.summary.design": {
+   "width_emu": 6292215,
+   "height_emu": 2070326,
+   "where": "T7 slot beam_schedule"
+  }
+ }
+}

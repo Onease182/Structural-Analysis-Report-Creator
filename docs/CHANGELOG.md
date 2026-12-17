@@ -16,6 +16,11 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 ## Tasks
 
+- **T16 Input front end** (owner 2026-12-17): local Flask page (`python -m src.frontend`, or
+  `ReportCreator.exe` from `tools/build_exe.py`) for every user input: settings, every workbook sheet, property-line
+  columns on a plan, images, and the run steps with outputs. New image input: `images/<key>.png|.jpg` beside the
+  workbook, fitted to the sample picture's box (`templates/image_slots.json`). New dependency `flask`
+  (`pyinstaller` only in `requirements-build.txt`).
 - **T15 Footing design** (D18 lifted for footings, owner 2026-12-16): `src/foundation_design.py` designs isolated
   pads, and for property-line columns both a combined and a strap-beam footing, per IS 456:2000 with the method of
   the owner's footing workbook corrected to IS 456 (`config/foundation_design.yaml`, every value with its clause,

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Projects</h1>
+<table class="grid">
+  <tr><th>Project</th><th></th></tr>
+  {% for name in projects %}
+  <tr><td><a href="{{ url_for('overview', name=name) }}">{{ name }}</a></td>
+      <td>{% if readonly(name) %}<span class="badge ro">committed sample, read-only</span>{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="2">No project yet.</td></tr>
+  {% endfor %}
+</table>
+<h2>New project</h2>
+<form method="post" action="{{ url_for('new_project') }}" class="inline">
+  <input type="hidden" name="_token" value="{{ token }}">
+  <input name="name" placeholder="project name (letters, digits, _ -)" required pattern="[A-Za-z0-9_\-]+">
+  <button>Create</button>
+</form>
+<p class="hint">Creates <code>projects/&lt;name&gt;/</code> with an empty workbook and settings. Nothing is filled in for you:
+every empty input stays empty and is reported as UNRESOLVED.</p>
+{% endblock %}

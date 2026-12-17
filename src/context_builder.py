@@ -287,6 +287,7 @@ class ContextBuilder:
     def build(self, tables_dir: str | Path, sls_tables_dir: str | Path,
               e2k_path: str | Path, input_xlsx: str | Path,
               output_dir: str | Path, sls_e2k_path: str | Path | None = None) -> dict[str, Any]:
+        self._images_dir = Path(input_xlsx).parent / "images"
         self._read_excel(Path(input_xlsx))
         self._read_sls_e2k(Path(sls_tables_dir), Path(sls_e2k_path) if sls_e2k_path else None)
         if Path(e2k_path).exists():
@@ -1418,6 +1419,22 @@ class ContextBuilder:
             self._set(key, self._fmt(key, float(value)), f"config:{origin}", "value",
                       f"clause {clause} ({spec.get('clause_key')})")
 
+    # ------------------------------------------------------------------ T16: user-supplied images
+    def _user_image(self, key: str) -> None:
+        """A user image slot: the file images/<key>.<png|jpg|jpeg> next to the workbook (written by the input front
+        end, TASKS T16) becomes {"path": ...}; without a file the slot prints [[MISSING: key]]."""
+        from src.figure_slots import find_user_image
+        folder = getattr(self, "_images_dir", None)
+        found = find_user_image(folder, key) if folder is not None else None
+        if found is None:
+            self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
+            where = self._repo_path(folder).replace("\\", "/") if folder is not None else "images/"
+            self.key_reasons[key] = (f"user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): no image "
+                                     f"file {key}.png/.jpg in {where} (add it in the input front end, TASKS T16)")
+            return
+        self._put(key, {"path": self._repo_path(found).replace("\\", "/")})
+        self.source_details[key] = {"source": "user image", "file": self._repo_path(found).replace("\\", "/"), "column": "", "filter": ""}
+
     # ------------------------------------------------------------------ T1: every registry key resolved or marked
     def _ensure_registry_coverage(self) -> None:
         entries = self._load_yaml(REGISTRY).get("items") or []
@@ -1431,9 +1448,7 @@ class ContextBuilder:
                 continue
             source = str(entry.get("source", ""))
             if entry.get("type") == "image":
-                self._put(key, f"{IMAGE_MISSING_PREFIX} {key}]]")
-                self.key_reasons[key] = ("user-supplied image slot (TASKS T7, rule D12, config/figure_slots.yaml): the tool "
-                                         "has no image input yet (see docs/KNOWN_LIMITATIONS.md)")
+                self._user_image(key)
                 continue
             if key in self._excel_missing:
                 reason = self._excel_missing[key]

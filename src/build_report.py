@@ -159,10 +159,45 @@ def strict_problems(ctx: dict[str, Any], status: dict[str, list[str]]) -> list[s
 
 
 # ------------------------------------------------------------------------------------------------ docx render
+def fit_box(px: tuple[int, int], box: dict[str, int]) -> tuple[int, int]:
+    """(width, height) in EMU of an image of px pixels scaled to fit the sample picture's box, aspect kept."""
+    w, h = px
+    scale = min(box["width_emu"] / w, box["height_emu"] / h)
+    return int(w * scale), int(h * scale)
+
+
+def image_slot_boxes(template: Path = TEMPLATE) -> dict[str, dict[str, int]]:
+    path = template.with_name("image_slots.json")
+    if not path.exists():
+        raise FileNotFoundError(f"{path.name} missing next to the template: run python tools/make_template.py")
+    return json.loads(path.read_text(encoding="utf-8"))["slots"]
+
+
+def with_images(ctx: dict[str, Any], tpl: Any, template: Path = TEMPLATE) -> dict[str, Any]:
+    """Copy of the context with every user image ({"path": ...}, TASKS T16) as a docxtpl InlineImage that fits the
+    box of the sample picture the slot replaced (templates/image_slots.json)."""
+    from docx.shared import Emu
+    from docxtpl import InlineImage
+    from src.figure_slots import check_image
+    boxes = image_slot_boxes(template)
+
+    def walk(value: Any, path: str) -> Any:
+        if isinstance(value, dict) and set(value) == {"path"}:
+            if path not in boxes:
+                raise KeyError(f"image value for {path}, which is not a user image slot in templates/image_slots.json")
+            file = Path(value["path"]) if Path(value["path"]).is_absolute() else ROOT / value["path"]
+            width, height = fit_box(check_image(file), boxes[path])
+            return InlineImage(tpl, str(file), width=Emu(width), height=Emu(height))
+        if isinstance(value, dict):
+            return {k: walk(v, f"{path}.{k}" if path else str(k)) for k, v in value.items()}
+        return value
+    return walk(ctx, "")
+
+
 def render(ctx: dict[str, Any], out_docx: Path, template: Path = TEMPLATE) -> None:
     from docxtpl import DocxTemplate
     tpl = DocxTemplate(str(template))
-    tpl.render(ctx, autoescape=True)
+    tpl.render(with_images(ctx, tpl, template), autoescape=True)
     out_docx.parent.mkdir(parents=True, exist_ok=True)
     tpl.save(str(out_docx))
     highlight_markers(out_docx)

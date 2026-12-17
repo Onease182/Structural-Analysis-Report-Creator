@@ -1445,6 +1445,7 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
     doc.core_properties.version = TEMPLATE_VERSION
     doc.core_properties.comments = TEMPLATE_STAMP
     doc.save(str(args.output))
+    write_image_slot_boxes(args.output)
     return logger
 
 
@@ -1452,6 +1453,27 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
 # TASKS T7: picture slots (config/figure_slots.yaml)
 # ---------------------------------------------------------------------------------------------------------------
 T7_MODEL_TABLE = 9   # sample table whose look every generated data table copies (Table 9, vertical force distribution)
+
+
+IMAGE_SLOT_BOXES: dict[str, dict] = {}
+
+
+def _picture_box(p, where: str) -> dict:
+    """Size of the sample picture a user image slot replaces (EMU; the first picture of the paragraph): the
+    report fits the user's image into this box (TASKS T16)."""
+    for node in fs.pictures(p):
+        ext = node.find(f".//{{{WP_NS}}}extent")
+        if ext is not None:
+            return {"width_emu": int(ext.get("cx")), "height_emu": int(ext.get("cy")), "where": where}
+    raise fs.SlotError(f"{where}: user slot without a DrawingML picture extent")
+
+
+def write_image_slot_boxes(template: Path) -> Path:
+    """templates/image_slots.json next to the template: key -> picture box (read by src/build_report.py)."""
+    out = template.with_name("image_slots.json")
+    out.write_text(json.dumps({"generated_by": "tools/make_template.py", "template_version": TEMPLATE_VERSION,
+                               "slots": dict(sorted(IMAGE_SLOT_BOXES.items()))}, indent=1) + "\n", encoding="utf-8")
+    return out
 
 
 def _remove_pictures(p, keep_text: str | None = None) -> None:
@@ -1506,6 +1528,8 @@ def apply_figure_slots(locs, cfg, model, logger) -> None:
         elif act in ("user", "deferred"):
             p = loc.elements[0]
             text = fs.text_of(p)
+            if act == "user":
+                IMAGE_SLOT_BOXES[slot["key"]] = _picture_box(p, where)
             _remove_pictures(p, f"{{{{ {slot['key']} }}}}")
             logger.log(where, f"[picture] {text[:40]}", f"{{{{ {slot['key']} }}}}")
         elif act == "table":

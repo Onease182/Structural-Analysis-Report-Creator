@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ sh.name }}</h1>
+{% set errs = {} %}
+{% for e in errors %}{% set _ = errs.update({e.key ~ '|' ~ e.row: (errs.get(e.key ~ '|' ~ e.row, []) + [e.reason])}) %}{% endfor %}
+{% set needed = {} %}
+{% for pr in state.problems %}{% set _ = needed.update({pr.key: pr.reason}) %}{% endfor %}
+<form method="post" id="sheetform">
+<input type="hidden" name="_token" value="{{ token }}">
+<fieldset {{ 'disabled' if p.readonly }}>
+{% if not sh.is_table %}
+<table class="form">
+  {% for f in sh.fields %}
+  {% set v = state.fields.get(f.key) %}
+  {% set e = errs.get(f.key ~ '|') %}
+  <tr class="{{ 'bad' if e }}">
+    <th><label for="{{ f.key }}">{{ f.label }}</label>
+      <div class="key">{{ f.key }}</div>
+      {% if f.required is sameas false %}<span class="badge">optional</span>
+      {% elif needed.get(f.key) %}<span class="badge need">required: {{ needed[f.key] }}</span>{% endif %}
+      {% if f.needs_engineer_review %}<span class="badge review">engineer review</span>{% endif %}
+      {% if f.note %}<div class="note">{{ f.note }}</div>{% endif %}
+    </th>
+    <td>
+      {% if f.type == 'choice' or f.type == 'bool' %}
+      <select id="{{ f.key }}" name="f:{{ f.key }}">
+        <option value="">(not set)</option>
+        {% for c in (f.choices if f.type == 'choice' else ['True', 'False']) %}
+        <option {{ 'selected' if v is not none and v|string == c|string }}>{{ c }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <input id="{{ f.key }}" name="f:{{ f.key }}" value="{{ '' if v is none else v }}"
+             placeholder="{{ 'e.g. ' ~ f.example if f.example not in (none, '') }}"
+             {{ 'inputmode=decimal' if f.type in ('number', 'integer') }}>
+      {% endif %}
+      {% if f.unit %}<span class="unit">{{ f.unit }}</span>{% endif %}
+      {% for msg in e or [] %}<div class="err">{{ msg }}</div>{% endfor %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+{% set t = sh.rows %}
+<p class="hint">{{ t.note }}</p>
+{% if t.key == 'foundation.property_line_columns' %}
+  {% if columns %}
+  <p class="hint">Click a column on the plan to add it. Then pick the side where the property line is and the distance
+  the footing may extend past the column's outer face toward the line.</p>
+  <svg id="plan" class="plan"></svg>
+  {% else %}
+  <div class="flash warn">The plan of the base columns needs the extracted ETABS tables: {{ columns_reason }}</div>
+  {% endif %}
+{% endif %}
+{% set rows = state.rows.get(t.key, []) %}
+<table class="grid rows" id="rows" data-key="{{ t.key }}" data-ncols="{{ t.columns|length }}">
+  <tr><th>#</th>{% for c in t.columns %}<th>{{ c.name }}</th>{% endfor %}<th></th></tr>
+  {% for r in rows + [[none] * t.columns|length] %}
+  {% set i = loop.index0 %}
+  <tr class="{{ 'bad' if errs.get(t.key ~ '|' ~ loop.index) }}">
+    <td>{{ loop.index }}</td>
+    {% for c in t.columns %}
+    {% set v = r[loop.index0] if loop.index0 < r|length else none %}
+    <td>{% if c.type == 'choice' %}
+      <select name="r:{{ t.key }}:{{ i }}:{{ loop.index0 }}"><option value="">(not set)</option>
+        {% for ch in c.choices %}<option {{ 'selected' if v is not none and v|string == ch }}>{{ ch }}</option>{% endfor %}</select>
+      {% else %}<input name="r:{{ t.key }}:{{ i }}:{{ loop.index0 }}" value="{{ '' if v is none else v }}"
+        {% if loop.index0 == 0 and labels.stories and t.key.startswith('design.') %}list="stories"{% endif %}>{% endif %}</td>
+    {% endfor %}
+    <td>{% for msg in errs.get(t.key ~ '|' ~ loop.index, []) %}<div class="err">{{ msg }}</div>{% endfor %}
+        <button type="button" class="link" onclick="clearRow(this)">clear</button></td>
+  </tr>
+  {% endfor %}
+</table>
+<datalist id="stories">{% for s in labels.stories %}<option>{{ s }}</option>{% endfor %}</datalist>
+<button type="button" onclick="addRow()">Add row</button>
+{% endif %}
+<p><button>Save {{ sh.name }}</button>
+{% if p.readonly %}<span class="hint">The committed sample is read-only.</span>{% endif %}</p>
+</fieldset>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='inputs.js') }}"></script>
+{% if columns %}<script>drawPlan({{ columns|tojson }}, {{ state.rows.get('foundation.property_line_columns', [])|tojson }});</script>{% endif %}
+{% endblock %}

@@ -292,3 +292,38 @@ def t7_tag(el) -> str | None:
     d = el.find(f"{W}tblPr/{W}tblDescription")
     v = d.get(f"{W}val") if d is not None else None
     return v if v and v.startswith(T7_TAG) else None
+
+
+# ------------------------------------------------------------------------------------- T16: user image files
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
+
+
+class ImageFileError(ValueError):
+    pass
+
+
+def find_user_image(folder: Path, key: str) -> Path | None:
+    """The image file of a user slot: <folder>/<key><suffix>; two files for one key are refused, and a file that
+    is not a readable PNG/JPEG raises ImageFileError (never a silent skip)."""
+    if folder is None or not Path(folder).is_dir():
+        return None
+    found = [Path(folder) / f"{key}{s}" for s in IMAGE_SUFFIXES if (Path(folder) / f"{key}{s}").is_file()]
+    if not found:
+        return None
+    if len(found) > 1:
+        raise ImageFileError(f"two image files for {key} in {folder}: {[p.name for p in found]}")
+    check_image(found[0])
+    return found[0]
+
+
+def check_image(path: Path) -> tuple[int, int]:
+    """(width, height) in pixels of a PNG/JPEG file; ImageFileError otherwise."""
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(path) as im:
+            if im.format not in ("PNG", "JPEG"):
+                raise ImageFileError(f"{path.name}: {im.format} image; only PNG and JPEG are accepted")
+            im.verify()
+            return im.size
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ImageFileError(f"{path.name}: not a readable image ({exc})") from exc

@@ -20,6 +20,21 @@ extraction stops and says so.
 `run_report.bat` can be used instead of `python main.py` in every command below
 (for example `run_report.bat all --project MyHouse`).
 
+## The input front end (recommended)
+
+Instead of the commands and files below you can do every step in a browser page:
+
+```
+python -m src.frontend
+```
+
+or double-click `build\exe\ReportCreator\ReportCreator.exe` (made once with `python tools/build_exe.py`, after
+`python -m pip install -r requirements-build.txt`). A window opens and the page appears in your browser; close the
+window to stop. The page has: Projects (create one), Project settings (`config.yaml`), one page per workbook sheet,
+Property Line (click the columns on the plan), Images (upload the cover, plan, section and design-sheet pictures),
+and Run & outputs (extract, build, QA, with the PDF and QA report links). It writes the same files as the steps
+below, so you can switch between the two. The committed sample projects are shown read-only.
+
 ## 1. Create the project
 
 ```

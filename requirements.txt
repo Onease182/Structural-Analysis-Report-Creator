@@ -11,3 +11,4 @@ lxml
 pytest
 pywin32
 pypdf
+flask

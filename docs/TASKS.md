@@ -152,7 +152,19 @@ Method: the owner's footing workbook (`Chatra (All Complete Excell ).xlsx`: "Iso
 
 ## T16 - Input front end (last task, owner 2026-12-16)
 One interface for every detail the user must supply (project data, loads, irregularity declarations, foundation
-inputs including property-line columns, images). Scope and technology to be agreed with the owner before starting.
+inputs including property-line columns, images). Scope agreed with the owner 2026-12-17: a local web page (Flask) for
+the owner's own machine, packaged as an exe; it writes the same workbook, so the pipeline and tests are unchanged.
+- [x] `src/frontend/`: pages generated from `config/workbook_inputs.yaml` (every sheet, field and table), project
+      settings (`config.yaml`), images, run steps (extract / inputs / context / build / QA / all) with live log and
+      output links. Invalid entries refused (nothing written); empty stays empty (UNRESOLVED); no defaults.
+- [x] Property line: plan of the base columns from the ETABS tables, click to add, side and edge distance; labels
+      (base joints, beams, slabs) checked against the model.
+- [x] Image input: `images/<key>.png|.jpg` next to the workbook -> context `{"path"}` -> picture fitted to the
+      sample's box (`templates/image_slots.json`, written by `tools/make_template.py`).
+- [x] Guards: 127.0.0.1 only; a session token on every POST; committed samples read-only; output files whitelisted.
+- [x] `tools/build_exe.py` (PyInstaller, one-folder) -> `build/exe/ReportCreator/ReportCreator.exe`, smoke-tested;
+      the exe runs the repository's source (`tools/exe_launcher.py`).
+- [x] Tests `tests/test_t16_frontend.py` (driven through the app; checked with openpyxl / yaml / the builder / docx).
 
 ---
 
