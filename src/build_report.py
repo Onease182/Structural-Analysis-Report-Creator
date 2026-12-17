@@ -323,7 +323,21 @@ def _update_and_export(doc: Any, pdf: Path) -> dict[str, Any]:
     info["toc_levels"] = [(int(t.UpperHeadingLevel), int(t.LowerHeadingLevel)) for t in tocs]
     pdf.parent.mkdir(parents=True, exist_ok=True)
     doc.ExportAsFixedFormat(str(pdf), WD_EXPORT_PDF, False, 0, CreateBookmarks=WD_EXPORT_HEADING_BOOKMARKS)
+    # Word can return from the export before (or without) writing the file (fresh-clone run of ae0b615): wait for it;
+    # a missing file is an export failure, retried once by the caller like a COM error
+    deadline = time.monotonic() + PDF_WAIT_S
+    while not (pdf.exists() and pdf.stat().st_size > 0) and time.monotonic() < deadline:
+        time.sleep(0.5)
+    if not (pdf.exists() and pdf.stat().st_size > 0):
+        raise PdfNotWritten(f"Word reported the PDF export done but {pdf} was not written within {PDF_WAIT_S} s")
     return info
+
+
+PDF_WAIT_S = 20
+
+
+class PdfNotWritten(RuntimeError):
+    """Word's ExportAsFixedFormat returned without writing the PDF."""
 
 
 def _word_update_and_export(docx: Path, pdf: Path) -> dict[str, Any]:
@@ -350,7 +364,7 @@ def _word_update_and_export(docx: Path, pdf: Path) -> dict[str, Any]:
             info["word_version"] = str(word.Version)
             info["attempts"] = attempt
             return info
-        except pywintypes.com_error as exc:
+        except (pywintypes.com_error, PdfNotWritten) as exc:
             last = exc
         finally:
             if doc is not None:
@@ -369,7 +383,7 @@ def _word_update_and_export(docx: Path, pdf: Path) -> dict[str, Any]:
             gc.collect()
             pythoncom.CoUninitialize()
             shutil.rmtree(tmpdir, ignore_errors=True)
-    raise RuntimeError(f"Word COM failed twice: {last}")
+    raise RuntimeError(f"Word step failed twice: {last}")
 
 
 # ------------------------------------------------------------------------------------------------ PDF checks

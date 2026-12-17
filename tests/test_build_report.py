@@ -185,3 +185,27 @@ def test_word_exit_wait_reports_a_process_that_stays(monkeypatch):
     monkeypatch.setattr(br, "word_pids", lambda: {1, 77})
     monkeypatch.setattr(br, "WORD_EXIT_WAIT_S", 0.01)
     assert br._wait_for_exit({1}) == {77}
+
+
+def test_pdf_not_written_by_word_is_an_error(tmp_path, monkeypatch):
+    """Word returning from the export without a file is an export failure (retried), never a silent success."""
+    from src import build_report as brm
+
+    class Doc:
+        class _Empty(list):
+            Count = 0
+
+        StoryRanges, TablesOfContents, TablesOfFigures = [], _Empty(), []
+
+        def Repaginate(self):
+            pass
+
+        def ComputeStatistics(self, _):
+            return 1
+
+        def ExportAsFixedFormat(self, *a, **k):
+            pass                                    # writes nothing
+
+    monkeypatch.setattr(brm, "PDF_WAIT_S", 0.2)
+    with pytest.raises(brm.PdfNotWritten):
+        brm._update_and_export(Doc(), tmp_path / "x.pdf")
