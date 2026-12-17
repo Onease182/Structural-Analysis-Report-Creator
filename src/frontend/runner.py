@@ -73,11 +73,13 @@ class Runner:
         assert job.proc is not None and job.proc.stdout is not None
         for line in job.proc.stdout:
             job.lines.append(line)
-        job.returncode = job.proc.wait()
+        code = job.proc.wait()
+        # the log is written before the job is marked finished: whoever sees it finished finds the log
         log = pc.ROOT / "build" / job.project / "frontend_last_run.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(f"$ {' '.join(Path(job.cmd[0]).name if i == 0 else a for i, a in enumerate(job.cmd))}\n"
-                       + "".join(job.lines) + f"\n[exit {job.returncode}]\n", encoding="utf-8")
+                       + "".join(job.lines) + f"\n[exit {code}]\n", encoding="utf-8")
+        job.returncode = code
 
     def wait(self, timeout: float = 600) -> Job | None:
         end = time.time() + timeout
