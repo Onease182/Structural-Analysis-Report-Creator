@@ -168,6 +168,29 @@ the owner's own machine, packaged as an exe; it writes the same workbook, so the
 
 ---
 
+## T17 - Response spectrum (MRSM) and the cl. 7.5 scale factor (owner 2026-12-17, amends D6)
+
+Owner answers (2026-12-17): the tool rescales the RS load cases in ETABS; V = the ETABS EQX/EQY base reaction of the
+same model (conflict with the computed ESM V logged); full MRSM report; tests use the owner's Base Reactions rows as a
+fixture. Rule: NBC 105:2025 cl. 7.5: when VR (combined modal base shear) < V (ESM), member forces, storey shears and
+base reactions of the MRS method are scaled by V/VR; drifts and displacements are not scaled (the ratio form V/VR is
+not legible in the available code text: needs engineer review). No model in the repo has an RS case: stages b-c need
+a model from the owner before they can be verified.
+
+- [x] **17a Check (no ETABS):** `config/nbc105_mrsm.yaml` (cl. 7.5 with citation); read LinRespSpec cases from
+      `03_Base_Reactions.csv` (direction by the larger of FX/FY, pairing RS cases with EQX/EQY by direction); per
+      direction V, VR, V/VR, required / satisfied; context keys `analysis.mrsm.*`; `analysis.scale_factor_applicable`
+      true when RS cases exist; QA red when VR < V; fixture `tests/fixtures/rs_base_reactions.csv` (owner rows);
+      mutation tests (VR >= V gives factor 1 and green; VR < V red; missing EQ pair = error, never a default).
+- [ ] **17b ETABS rescale (needs an RS model):** extract step reads each RS case's scale factor through the ETABS 19
+      API, multiplies it by V/VR when VR < V, reruns analysis and concrete design, re-extracts, and records old/new
+      factors and both base shears in the extraction manifest; works on a copy of the model, never on the user's file
+      unless asked; never scales drifts or displacements (cl. 7.5).
+- [ ] **17c MRSM report content (needs an RS model and owner-approved wording):** method statement (ESM vs MRSM per
+      cl. 3.2), modal mass >= 90 % per direction (cl. 7.x), combination method, the scale-factor table, RS drifts
+      (unscaled) beside ESM drifts; template changes only through `tools/make_template.py`; sections stay conditional,
+      so the sample (no RS case) renders as today.
+
 ## Deferred (do not work on these; ask the owner before starting any of them)
 - Raft and pile design, SAFE export, the foundation support-condition wording rule (D8). (Footing design: T15.)
 - ETABS 2022 / v20 compatibility (v20 `.e2k` handling, v20 re-extraction comparison).

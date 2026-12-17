@@ -18,6 +18,10 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 ## Tasks
 
+- **T17a Response spectrum scale factor** (owner 2026-12-17, amends D6): NBC 105:2025 cl. 7.5 check of every
+  response spectrum case of the ULS Base Reactions against the ETABS equivalent static base shear of its direction
+  (`src/mrsm.py`, `config/nbc105_mrsm.yaml`); context `analysis.mrsm.scale_factor`, QA line in (c). T17b (ETABS
+  rescale) and T17c (MRSM report) wait for a model with RS cases.
 - **T6 Slab design** (owner 2026-12-17): IS 456 design of every rectangular floor panel (`src/slab_design.py`,
   `config/is456_slab.yaml`): panels and edge conditions from the ETABS floor objects and beams, loads from the slab
   section and the `.e2k` area loads, cl. 22.2 effective spans, Table 26 (two-way), Table 12 (one-way), cantilever

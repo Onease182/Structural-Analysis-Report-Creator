@@ -435,6 +435,27 @@ def beam_deflection(res: QAResult, ctx: dict[str, Any]) -> None:
                                     f"{len(bdf['excluded'])} hidden beams excluded (owner 2026-12-17)" if bdf["excluded"] else ""])))
 
 
+# --------------------------------------------------------------------------------- (c) MRSM scale factor (T17)
+def mrsm_scale_factor(res: QAResult, ctx: dict[str, Any]) -> None:
+    """NBC 105:2025 cl. 7.5: red when a response spectrum case has VR < V (its forces must be scaled by V/VR in ETABS
+    and the model rerun); green when every RS case has VR >= V or the model has no RS case."""
+    name = "Response spectrum base shear VR >= ESM V (NBC 105:2025 cl. 7.5)"
+    an = ctx.get("analysis", {})
+    sf = an.get("mrsm", {}).get("scale_factor") if isinstance(an.get("mrsm"), dict) else None
+    if an.get("scale_factor_applicable") is False:
+        res.add("c", name, "green", "no response spectrum case", "", "Base Reactions (CaseType)", "not applicable")
+        return
+    if not isinstance(sf, dict):
+        res.add("c", name, "red", "not computed", "VR >= V", "context analysis.mrsm.scale_factor",
+                "UNRESOLVED: see docs/unresolved.md")
+        return
+    req = [r for r in sf["rows"] if r["required"]]
+    res.add("c", name, "red" if req else "green",
+            "; ".join(f"{r['case']}: VR {r['vr_kn']:.2f} / V {r['v_kn']:.2f} kN" for r in sf["rows"]),
+            "VR >= V", "src/mrsm.py, config/nbc105_mrsm.yaml",
+            "; ".join(f"scale {r['case']} by {r['factor']:.4f} in ETABS and rerun (drifts not scaled)" for r in req))
+
+
 # --------------------------------------------------------------------------------- (c) slab design (T6)
 def slab_design(res: QAResult, ctx: dict[str, Any]) -> None:
     """Every slab panel (IS 456): red when a panel fails or the printed sheet is not the governing panel, amber when a
@@ -606,6 +627,7 @@ def run(project: str, use_word: bool = True, out_root: Path = br.BUILD, existing
     integrity(res, build, use_word)
     contract(res, ctx, build.docx, context_json)
     engineering(res, ctx, paths, cfg)
+    mrsm_scale_factor(res, ctx)
     beam_deflection(res, ctx)
     slab_design(res, ctx)
     footings(res, ctx, paths)

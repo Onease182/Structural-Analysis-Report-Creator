@@ -32,6 +32,7 @@ SEPARATION_EXAMPLE = ROOT / "inputs" / "building_separation.example.yaml"
 
 from src.engineering_checks import OutOfScopeError, mass_irregularity, scope_guard, soft_storey  # noqa: E402
 import nbc105_drift  # noqa: E402  owner-approved drift/torsion/separation logic (D16)
+from src import mrsm  # noqa: E402  TASKS T17 cl. 7.5 scale factor
 
 # Markers written into the context (TASKS T1). A key without a value is UNRESOLVED (its reason is in
 # ContextBuilder.key_reasons); foundation keys are DEFERRED (D18); user image slots without a file are MISSING.
@@ -1121,11 +1122,49 @@ class ContextBuilder:
                 raise KeyError(f"config/irregularity_statements.yaml declarations.{decl} has no variant {value!r}")
             self._set(target, text, f"computed: workbook {decl}", decl, f"declared {value}")
 
+    def _compute_mrsm_scale_factor(self) -> None:
+        """TASKS T17a: NBC 105:2025 cl. 7.5. Response spectrum cases (CaseType LinRespSpec) of the ULS Base Reactions
+        are compared with the ULS equivalent static case of their direction (owner 2026-12-17: V = ETABS EQX/EQY base
+        reaction). Without response spectrum cases the scale factor is not applicable (D6 as amended)."""
+        file = next((f for f in self._csv_rows if "base" in f.lower() and "reaction" in f.lower()), None)
+        rows = self._csv_rows.get(file, []) if file else []
+        src = f"etabs_csv:{file}"
+        try:
+            checks = mrsm.check(rows, {d: self._seismic_case(d) for d in ("X", "Y")}, file=file or "Base Reactions")
+        except mrsm.MrsmError as exc:
+            self._set("analysis.scale_factor_applicable", True, src, "CaseType", "response spectrum case present")
+            self._unresolve_key("analysis.mrsm.scale_factor", f"cl. 7.5 check not possible: {exc}")
+            return
+        if not checks:
+            self._set("analysis.scale_factor_applicable", False, src, "CaseType",
+                      "no response spectrum case (LinRespSpec) in the ULS model; cl. 7.5 does not apply")
+            return
+        cfg = mrsm.load_config()
+        self._set("analysis.scale_factor_applicable", True, src, "CaseType", "response spectrum case present")
+        self._set("analysis.mrsm.scale_factor", {
+            "clause": cfg["clause"], "rows": [c.as_dict() for c in checks],
+            "required": [c.case for c in checks if c.required]},
+            src, "FX/FY", f"VR = response spectrum case, V = ULS equivalent static case (cl. {cfg['clause']}); "
+            "scale by V/VR when VR < V; drifts and displacements not scaled")
+        self._set("table.analysis.mrsm_scale_factor.rows", [
+            {"case": c.case, "direction": c.direction, "eq_case": c.eq_case, "vr": f"{c.vr_kn:.2f}",
+             "v": f"{c.v_kn:.2f}", "factor": f"{c.factor:.3f}",
+             "status": f"VR < V: scale by {c.factor:.3f}" if c.required else "VR >= V: no scaling"}
+            for c in checks], src, "FX/FY", "one row per response spectrum case")
+        # owner 2026-12-17: log when the ETABS V differs from the tool's own ESM V = Cd x W
+        cd, w = self._get("seismic.spectral_coefficient_cd"), self._get("totals.wi_kg")
+        g = self.formulas.get("rayleigh_period", {}).get("gravity_m_s2")
+        if cd is not None and w is not None and g is not None:
+            v_calc = float(str(cd)) * float(str(w).replace(",", "")) / 1000.0 * float(g)
+            for c in checks:
+                if abs(c.v_kn - v_calc) > cfg["v_conflict_relative"] * v_calc:
+                    self.conflicts.append(f"analysis.mrsm.scale_factor: V of {c.eq_case} from ETABS {c.v_kn:.2f} kN "
+                                          f"differs from Cd x W = {v_calc:.2f} kN; ETABS value used (owner 2026-12-17)")
+
     def _compute_esm_statements(self) -> None:
         """TASKS T4b: equivalent static method only (D6). The scale factor is not applicable and no scale-factor
         statement is printed; the ESM height sentence is printed only when it is true."""
-        self._set("analysis.scale_factor_applicable", False, "computed: decision D6", "no response-spectrum case",
-                  "ESM only; ESM-vs-modal scale factor not applicable")
+        self._compute_mrsm_scale_factor()
         height = self._get("building.total_height_m")
         if height is None:
             self._unresolve_key("analysis.esm_applicability_statement", "total height unresolved")

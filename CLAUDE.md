@@ -90,8 +90,9 @@ When any command, test, contract check, round-trip, build or script fails:
 - **Scope guard:** the tool supports only buildings whose design period **T < Tc** of the soil class
   (Soil C: Tc = 1.0 s, spectral plateau Ch = 2.5). If T >= Tc, stop the build with the message
   `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported` (non-zero exit, no report).
-- **Equivalent static method only.** The models have no response-spectrum case. The ESM-vs-modal scale
-  factor is "not applicable"; any scale-factor text becomes conditional and is omitted.
+- **Equivalent static method** for the report. Response spectrum (owner 2026-12-17, TASKS T17): when the ULS model has
+  response spectrum cases, the NBC 105:2025 cl. 7.5 scale factor V/VR applies (`config/nbc105_mrsm.yaml`); without
+  them (the sample) the scale factor is "not applicable" and its text is omitted.
 - **Foundation design: halt lifted for TASKS T15 (decision D18, 2026-12-16).** In scope: isolated pad footings,
   combined footings and eccentric (strap-beam) footings designed per IS 456:2000 with the method of the owner's
   footing workbook (`Chatra (All Complete Excell ).xlsx`, sheets "Isolated Footing (3)", "Com1", "Eccentric footing")
@@ -161,7 +162,7 @@ When any command, test, contract check, round-trip, build or script fails:
 | D3 | Machine has Windows + ETABS 19 + Word: use real ETABS extraction and Word COM for fields and PDF. ETABS 19 is the only supported version (D19). |
 | D4 | No second-project test is required. Do not restore other projects. |
 | D5 | Scope is limited to T < Tc (see scope guard). |
-| D6 | Equivalent static only; scale factor not applicable. |
+| D6 | Equivalent static only; scale factor not applicable. **Amended 2026-12-17 (TASKS T17):** when the ULS model has response spectrum cases, the NBC 105:2025 cl. 7.5 scale factor V/VR is checked and the RS cases are rescaled in ETABS; full MRSM report content planned (T17c). |
 | D7 | Irregularities: compute soft storey / mass / torsion from ETABS data; thresholds must be the ones stated in the sample report's fixed text or in `config/` with a clause. In-plane discontinuity, re-entrant corner and out-of-plane offset are engineer declarations in the workbook. Never emit a default "none observed". |
 | D8 | HALTED: foundation support-condition wording and rules are out of scope for now (D18 lifted only for T15 footing design). |
 | D9 | Beam deflection check implemented per IS 456:2000 Cl. 23.2 (see TASKS T5); flagged for engineer review. |

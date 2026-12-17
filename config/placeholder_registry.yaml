@@ -4591,7 +4591,7 @@ items:
   inventory_item_index: null
   etabs_table_or_e2k_section: null
 - key: analysis.scale_factor_applicable
-  description: "ESM-vs-modal scale factor applicability flag (D6: equivalent static only)."
+  description: "NBC 105:2025 cl. 7.5 scale factor applies: true when the ULS Base Reactions have a response spectrum case (CaseType LinRespSpec), else false (D6 as amended, TASKS T17)."
   type: bool
   unit: null
   source: computed
@@ -4599,7 +4599,7 @@ items:
   example: false
   format:
     decimals: null
-  condition: "Always false: the models have no response-spectrum case (TASKS T4b)."
+  condition: "False without a response spectrum case (the sample); TASKS T4b, T17a."
   inventory_item_index: null
   etabs_table_or_e2k_section: null
 - key: codes.clauses.extreme_torsion
