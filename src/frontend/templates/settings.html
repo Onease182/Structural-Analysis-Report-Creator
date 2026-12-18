@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Project settings</h1>
+<p class="hint">Saved in <code>projects/{{ p.name }}/config.yaml</code>. Case names must match the ETABS model exactly.</p>
+{% if problem %}<div class="flash warn">Still needed: {{ problem }}</div>{% endif %}
+<form method="post">
+  <input type="hidden" name="_token" value="{{ token }}">
+  <fieldset {{ 'disabled' if p.readonly }}>
+  <table class="form">
+  {% for name, label, kind, note in specs %}
+    {% set v = values[name] %}
+    <tr><th><label for="{{ name }}">{{ label }}</label>{% if note %}<div class="note">{{ note }}</div>{% endif %}</th>
+    <td>
+      {% if kind == 'bool' %}<input type="checkbox" id="{{ name }}" name="{{ name }}" {{ 'checked' if v }}>
+      {% elif kind == 'list' %}<input id="{{ name }}" name="{{ name }}" value="{{ v|join(', ') }}">
+      {% else %}<input id="{{ name }}" name="{{ name }}" value="{{ '' if v is none else v }}">{% endif %}
+    </td></tr>
+  {% endfor %}
+  </table>
+  <button>Save settings</button>
+  </fieldset>
+</form>
+{% endblock %}

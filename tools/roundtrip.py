@@ -28,6 +28,8 @@ from docx import Document
 from docxtpl import DocxTemplate, InlineImage
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:  # run as a script: make src/ and tools/ importable
+    sys.path.insert(0, str(ROOT))
 TEMPLATE = ROOT / "templates" / "master_template.docx"
 SAMPLE = ROOT / "Chatra Bahadur Ramtel.docx"
 REGISTRY = ROOT / "config" / "placeholder_registry.yaml"
@@ -102,6 +104,8 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
 
     # Sample table data for loop tables
     sample_tables = read_sample_table_values(sample_doc)
+    slot_tables = set((yaml.safe_load((ROOT / "config" / "figure_slots.yaml").read_text(encoding="utf-8")) or {})
+                      .get("tables") or {})
     loop_tables = {
         9: ("table.seismic.vertical_force_dist", ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"], 1, 1),  # 1 header, 1 footer
         10: ("table.modal.rayleigh_x", ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"], 1, 2),  # 1 header, 2 footers
@@ -116,6 +120,11 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
             _set(key, InlineImage(tpl, str(dummy_png)))
         elif etype == "bool":
             _set(key, True)
+        elif key == "table.loads.load_assessment":
+            # Cell-placeholder table T6: the sample's own cell values at the positions in config/load_assessment.yaml
+            la = yaml.safe_load((ROOT / "config" / "load_assessment.yaml").read_text(encoding="utf-8"))
+            sample_rows = sample_tables[la["template_table_index"]]
+            _set(key, {field: sample_rows[r][c] for field, (r, c) in la["template_cells"].items()})
         elif etype == "table":
             # Check if it's a loop table
             for tbl_idx, (ctx_key, cols, hdr, n_footers) in loop_tables.items():
@@ -133,6 +142,11 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
                     _set(key, {"rows": rows})
                     break
             else:
+                if key in slot_tables:
+                    # a guarded picture-slot table (T7 / T15, config/figure_slots.yaml): as the builder renders it
+                    # when the data is missing ({%p if available %} false, the UNRESOLVED marker), never key names
+                    _set(key, {"available": False, "rows": "UNRESOLVED", "groups": "UNRESOLVED"})
+                    continue
                 cols = entry.get("columns") or []
                 _set(key, {"rows": [{col.get("key", f"c{i}").split(".")[-1]: key for i, col in enumerate(cols)}]})
         elif key.startswith("codes.clauses."):
@@ -145,8 +159,14 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
                 "analysis.in_plane_discontinuity_result": "No in-plane discontinuity is present in the structure.",
                 "analysis.mass_irregularity_result": "No mass irregularity is seen as the stories are nearly identical.",
                 "analysis.reentrant_corner_result": "The building is rectangular in shape with no re-entrant corners.",
+                "analysis.diaphragm_discontinuity_result": "No cut-outs larger to cause diaphragm discontinuity can be observed.",
+                "analysis.out_of_plane_offset_result": "No out-of-plane offset can be seen as per the drawings.",
             }
             _set(key, sample_sentences.get(key, entry.get("example") or key))
+        elif key == "analysis.esm_applicability_statement":
+            # the sample's own conclusion of para 304 (TASKS T4b)
+            _set(key, "which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, "
+                      "and Modal Response Spectrum Analysis is not required.")
         elif key == "foundation.support_condition":
             _set(key, "the foundation is assumed to be fixed.")
         elif key == "codes.edition":
@@ -233,11 +253,22 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
             "table.design.beam_permissible_ld", "table.design.beam_provided_ld",
             "table.design.beam_check_result",
         ]
+        item_keys = {4: 'table.design.beam_item_d', 5: 'table.design.beam_item_basic', 6: 'table.design.beam_item_ast_req', 7: 'table.design.beam_item_ast_prov', 8: 'table.design.beam_item_pt', 9: 'table.design.beam_item_fs', 10: 'table.design.beam_item_mod', 11: 'table.design.beam_item_perm', 12: 'table.design.beam_item_prov'}  # T5: item texts (column 0) are template keys
+        for ri, key in item_keys.items():
+            if ri < len(beam_tbl.rows):
+                _set(key, normalize(beam_tbl.rows[ri].cells[0].text))
         for ri, row in enumerate(beam_tbl.rows):
             if ri < len(beam_keys) and beam_keys[ri]:
                 val = normalize(row.cells[1].text) if len(row.cells) > 1 else ""
                 if val:
                     _set(beam_keys[ri], val)
+
+    # T15 slab design sheet (TASKS T6): sample values of every mapped cell
+    from tools import make_template as _mt
+    if len(sample_doc.tables) > _mt.SLAB_SHEET_TABLE:
+        slab_tbl = sample_doc.tables[_mt.SLAB_SHEET_TABLE]
+        for (ri, ci), field in _mt.SLAB_SHEET_CELLS.items():
+            _set(f"table.design.slab_design_output.{field}", normalize(slab_tbl.rows[ri].cells[ci].text))
 
     # Read cell values from the sample and set them in the context.
     # Skip cells that have a CELL_SUFFIX in make_template.py — the template
@@ -289,6 +320,10 @@ def build_sample_context(entries: list[dict[str, Any]], tpl: DocxTemplate,
     # but "1" in table T12 cell 9,2 — sample inconsistency)
     _set("seismic.importance_factor_i", "1.0")
     _set("seismic.importance_factor_i_table", "1")
+    # The source sample has no space after the ``Mr.`` prefix. Keep that
+    # punctuation in the sample-only context so the comparison is exact;
+    # production Excel input remains free to provide its own display form.
+    _set("client.owner_name", "Mr.Chatra Bahadur Ramtel")
     # ETABS modeling software
     _set("foundation.modeling_software", "ETABS 19.0.0")
 
@@ -336,9 +371,60 @@ def check_leaks(text: str, entries: list[dict[str, Any]]) -> list[str]:
 # Comparison using difflib sequence alignment
 # ---------------------------------------------------------------------------
 
+_COUNTERPARTS: dict[str, Any] | None = None
+
+
+def counterparts() -> dict[str, Any]:
+    """The template text aligned with each sample paragraph (src/format_check alignment) and the template tables
+    aligned with the sample tables (make_template REPLACED_TABLES)."""
+    global _COUNTERPARTS
+    if _COUNTERPARTS is None:
+        from src import format_check as fc
+        sample, tpl = Document(str(SAMPLE)), Document(str(TEMPLATE))
+        kept = [i for i in range(len(sample.tables)) if i not in fc.make_template_rules().REPLACED_TABLES]
+        _COUNTERPARTS = {"paragraphs": fc.paragraph_counterparts(sample, tpl),
+                         "tables": {si: tpl.tables[ti] for ti, si in enumerate(kept)}}
+    return _COUNTERPARTS
+
+
+def counterpart_class(location: str, expected: str, actual: str) -> str | None:
+    """placeholder_value: the aligned template paragraph/cell matches the sample text and the rendered text
+    (fixed text identical, values differ). template_rule: it matches the rendered text and the sample text
+    after the make_template T4 text rules. None otherwise. Derived from the template, not the allow-list."""
+    from src import format_check as fc
+    if not expected or not actual:
+        return None
+    m = re.fullmatch(r"T(\d+) row '(.*)' (?:col (\d+)|\((\d+)\))", location)
+    if m:
+        tbl = counterparts()["tables"].get(int(m.group(1)))
+        ci = int(m.group(3) or m.group(4))
+        if tbl is None:
+            return None
+        for row in tbl.rows:
+            cells = [normalize(c.text) for c in row.cells]
+            if cells and fc.matches(cells[0], m.group(2)) and ci < len(cells):
+                if fc.matches(cells[ci], normalize(expected)) and fc.matches(cells[ci], normalize(actual)):
+                    return "placeholder_value"
+        return None
+    if not location.startswith("para "):
+        return None
+    pair = counterparts()["paragraphs"].get(normalize(expected))
+    if pair is None or not fc.matches(pair[0], normalize(actual)):
+        return None
+    if fc.matches(pair[0], normalize(expected)):
+        return "placeholder_value"
+    if fc.matches(pair[0], normalize(pair[1])):
+        return "template_rule"
+    return None
+
+
 def classify_diff(location: str, expected: str, actual: str,
                   allowed: dict[str, Any]) -> str:
-    """Classify a difference as owner_approved or unexpected."""
+    """Classify a difference as placeholder_value / template_rule (counterpart_class), owner_approved or
+    unexpected."""
+    by_template = counterpart_class(location, expected, actual)
+    if by_template:
+        return by_template
     exp_lower = expected.lower()
     act_lower = actual.lower()
     for rule in allowed.get("owner_approved", []):
@@ -365,8 +451,14 @@ def classify_diff(location: str, expected: str, actual: str,
                 replaced = expected.replace(old_frag, new_frag)
                 if normalize(replaced) == normalize(actual):
                     return "owner_approved"
-                if new_frag in actual:
-                    return "owner_approved"
+        elif mt == "table_row_removed":
+            # Only the named row of the named table, and only its absence (row count -1, cells -> empty).
+            prefix = f"T{rule['table_index']} row '{normalize(rule['row_label'])}' col "
+            if location.startswith(prefix) and actual == "":
+                return "owner_approved"
+            if location == f"T{rule['table_index']}" and expected == f"{rule['sample_rows']} rows" \
+                    and actual == f"{rule['sample_rows'] - 1} rows":
+                return "owner_approved"
         elif mt in ("table_replaced_with_image", "table_pending", "loop_table", "table_removed"):
             idx = rule.get("table_index")
             if idx is not None and f"T{idx}" in location:
@@ -520,6 +612,7 @@ def write_csv(diffs: list[dict[str, str]], path: Path) -> None:
 
 def write_report(diffs: list[dict[str, str]], leaks: list[str], path: Path) -> None:
     owner = [d for d in diffs if d["classification"] == "owner_approved"]
+    values = [d for d in diffs if d["classification"] in ("placeholder_value", "template_rule")]
     unexpected = [d for d in diffs if d["classification"] == "unexpected"]
     lines = [
         "# Round-Trip Report",
@@ -530,6 +623,8 @@ def write_report(diffs: list[dict[str, str]], leaks: list[str], path: Path) -> N
         "",
         f"| Classification | Count |",
         f"|----------------|-------|",
+        f"| placeholder_value | {sum(d['classification'] == 'placeholder_value' for d in diffs)} |",
+        f"| template_rule | {sum(d['classification'] == 'template_rule' for d in diffs)} |",
         f"| owner_approved | {len(owner)} |",
         f"| unexpected | {len(unexpected)} |",
         f"| **Total** | **{len(diffs)}** |",
@@ -553,26 +648,128 @@ def write_report(diffs: list[dict[str, str]], leaks: list[str], path: Path) -> N
             lines.append(f"\n... and {len(unexpected) - 50} more (see CSV)")
     else:
         lines += ["## Unexpected differences", "", "None."]
+    lines += ["", "## Values inside placeholder positions and template text rules", "",
+              f"{len(values)} differences. placeholder_value: the aligned template paragraph/cell matches the sample "
+              "and the rendered text (fixed text identical). template_rule: it matches after the T4 text rules of "
+              "tools/make_template.py.", ""]
+    for d in values:
+        lines.append(f"- {d['classification']}, {d['location']}: {d['expected'][:80].replace('|', '/')!r} -> "
+                     f"{d['actual'][:80].replace('|', '/')!r}")
     lines += ["", "## Owner-approved differences", "",
               f"{len(owner)} differences classified as owner-approved.", ""]
     lines += ["## T6 status", "",
-              "T6 has status=pending_implementation. Sample data in T6 cells",
-              "counts as allowed 'pending' differences only while this status is set.", ""]
+              "T6 is implemented as a code-built 39x6 table from confirmed workbook inputs.",
+              "Its arithmetic and structure are covered by independent Part 2 tests.", ""]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def main() -> int:
+STRUCTURE_MD = ROOT / "docs" / "roundtrip_structure.md"
+FORMAT_MD = ROOT / "docs" / "format_comparison.md"
+
+
+def _rel(path: Path) -> str:
+    """Repo-relative path for the docs; files outside the repository (a test's temp folder) by name only."""
+    path = Path(path).resolve()
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else f"<temp>/{path.name}"
+
+
+def structural() -> int:
+    """TASKS T10: sample -> template -> rendered report, allowed differences derived from the template rules."""
+    from src import build_report as br
+    from src import format_check as fc
+    out_root = BUILD_DIR / "roundtrip_structure"
+    res = br.build("sample", out_root=out_root, use_word=False)
+    diffs = fc.compare_all(res.docx, out_root / "sample" / "context" / "context.json")
+    STRUCTURE_MD.write_text(fc.render_structure_md(diffs, _rel(res.docx)), encoding="utf-8")
+    bad = [d for d in diffs if d.unexpected]
+    print(f"[{'FAIL' if bad else 'PASS'}] structural round-trip: {len(diffs)} differences, {len(bad)} unexpected; "
+          f"{_rel(STRUCTURE_MD)}")
+    return 1 if bad else 0
+
+
+def format_comparison(out_root: Path) -> tuple[str, list[Any], dict[str, Any]]:
+    """TASKS T10: sample exported through Word vs the generated PDF (pages, heading order, headings per page, TOC).
+    Returns the markdown, the unexplained differences and the data; files go under out_root."""
+    import subprocess
+    from docx import Document as _D
+    from src import build_report as br
+    from src import format_check as fc
+    res = br.build("sample", out_root=out_root, use_word=True)
+    sample_pdf = Path(out_root) / "sample_original.pdf"
+    s_info = br.word_update_and_export(SAMPLE, sample_pdf)
+    if s_info["word_pids_left"] or res.info["word_pids_left"]:
+        raise RuntimeError("a Word process started by this run is still running")
+    s_text, s_pages = br.pdf_text(sample_pdf)
+    r_text, r_pages = br.pdf_text(res.pdf)
+    s_heads, r_heads = br.headings(SAMPLE), br.headings(res.docx)
+    structural_diffs = fc.compare_paragraphs(_D(str(SAMPLE)), _D(str(TEMPLATE)))
+    structural_diffs += fc.compare_tables(_D(str(SAMPLE)), _D(str(TEMPLATE)))
+    s_toc, r_toc = fc.toc_entries(s_info["toc_text"]), fc.toc_entries(res.info["toc_text"])
+    toc = fc.compare_toc(s_toc, r_toc, SAMPLE, res.docx, structural_diffs)
+    heads = fc.compare_headings(s_heads, r_heads, structural_diffs)
+    pdf_order = {"sample": br.headings_in_order(s_heads, s_text), "generated": br.headings_in_order(r_heads, r_text)}
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                            text=True).stdout.strip()
+    meta = {"sample_pdf": _rel(sample_pdf), "report_pdf": _rel(res.pdf), "sample_pages": s_pages,
+            "report_pages": r_pages, "sample_headings": len(s_heads), "report_headings": len(r_heads),
+            "sample_toc": len(s_toc), "report_toc": len(r_toc), "sample_word": s_info.get("word_version"),
+            "report_word": res.info.get("word_version"), "commit": commit}
+    md = fc.render_format_md(meta, toc, heads, pdf_order, structural_diffs, res.info["markers"])
+    bad = [r for r in toc + heads if r.reason is None] + [p for v in pdf_order.values() for p in v]
+    return md, bad, {"meta": meta, "toc": toc, "headings": heads, "pdf_order": pdf_order}
+
+
+def format_pdf() -> int:
+    import json
+    md, bad, data = format_comparison(BUILD_DIR / "format")
+    FORMAT_MD.write_text(md, encoding="utf-8")
+    (BUILD_DIR / "format" / "format_comparison.json").write_text(json.dumps(
+        {"meta": data["meta"], "toc": [r.__dict__ for r in data["toc"]],
+         "headings": [r.__dict__ for r in data["headings"]], "pdf_order": data["pdf_order"]}, indent=1),
+        encoding="utf-8")
+    m = data["meta"]
+    print(f"[{'FAIL' if bad else 'PASS'}] format comparison: pages {m['sample_pages']} -> {m['report_pages']}, "
+          f"{len(bad)} unexplained; {_rel(FORMAT_MD)}")
+    return 1 if bad else 0
+
+
+def slotted_sample(entries: list[dict[str, Any]], raw_sample) -> Document:
+    """The expected document: the sample with the TASKS T7 picture slots applied by the same code as
+    tools/make_template.py (src/format_check.slotted), rendered with the same sample context as the template.
+    Each slot is a declared difference listed in docs/roundtrip_structure.md (structural mode)."""
+    from src import format_check as fc
+    slotted = fc.slotted(raw_sample)
+    path = BUILD_DIR / "roundtrip_sample_slotted.docx"
+    slotted.save(str(path))
+    stpl = DocxTemplate(str(path))
+    stpl.render(build_sample_context(entries, stpl, raw_sample))
+    out = BUILD_DIR / "roundtrip_sample_slotted_rendered.docx"
+    stpl.save(str(out))
+    return Document(str(out))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--structural", action="store_true", help="T10 structural mode (writes docs/roundtrip_structure.md)")
+    ap.add_argument("--format-pdf", action="store_true",
+                    help="T10 Word/PDF comparison with the sample (writes docs/format_comparison.md)")
+    args = ap.parse_args(argv)
+    if args.structural:
+        return structural()
+    if args.format_pdf:
+        return format_pdf()
     entries = load_registry()
     allowed = load_allowed()
-    sample_doc = Document(str(SAMPLE))
+    raw_sample = Document(str(SAMPLE))
     tpl = DocxTemplate(str(TEMPLATE))
-    ctx = build_sample_context(entries, tpl, sample_doc)
+    ctx = build_sample_context(entries, tpl, raw_sample)
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     rendered_path = BUILD_DIR / "roundtrip_rendered.docx"
     tpl.render(ctx)
     tpl.save(str(rendered_path))
     rendered_doc = Document(str(rendered_path))
+    sample_doc = slotted_sample(entries, raw_sample)
 
     # Leak check
     full_text = "".join((t.text or "") for t in rendered_doc.element.body.iter(f"{{{W_NS}}}t"))

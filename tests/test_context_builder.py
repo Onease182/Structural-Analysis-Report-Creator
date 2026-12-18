@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -14,6 +15,7 @@ from src.context_builder import ContextBuilder
 from src.e2k_parser import E2KParser
 
 FIXTURE_E2K = ROOT / "tests" / "fixtures" / "sample.e2k"
+REAL_ULS = ROOT / "tables" / "Chatra Bahadur Ramel_ULS.e2k"
 
 
 class ContextBuilderTests(unittest.TestCase):
@@ -108,13 +110,76 @@ class ContextBuilderTests(unittest.TestCase):
             # But this is READ from the .e2k, not hard-coded
 
     def test_limits_from_config(self) -> None:
-        """Limits must come from config/formats.yaml, not be hard-coded."""
+        """Limits come from config, not code (TASKS T4g): drift and torsion only from config/nbc105_drift.yaml, the
+        rest from config/code_limits.yaml; config/formats.yaml holds number formats only."""
         builder = ContextBuilder()
-        limits = builder.config.get("limits", {})
-        self.assertEqual(limits["sls_drift_ratio"], 0.006)
-        self.assertEqual(limits["uls_drift_ratio"], 0.025)
-        self.assertEqual(limits["torsional_ratio"], 1.5)
-        self.assertEqual(limits["min_column_steel_pct"], 1.0)
+        drift = yaml.safe_load((ROOT / "config" / "nbc105_drift.yaml").read_text(encoding="utf-8"))
+        self.assertNotIn("limits", builder.config)
+        self.assertEqual(builder._limit("sls_drift_ratio"), drift["drift"]["sls_limit"])
+        self.assertEqual(builder._limit("ultimate_story_drift_ratio"), drift["drift"]["uls_limit"])
+        self.assertEqual(builder._limit("torsional_disp_ratio"), drift["torsion"]["irregular_ratio"])
+        self.assertEqual(builder._limit("torsional_extreme_ratio"), drift["torsion"]["extreme_ratio"])
+        limits = yaml.safe_load((ROOT / "config" / "code_limits.yaml").read_text(encoding="utf-8"))["limits"]
+        self.assertEqual(builder._limit("column_steel_min_pct"), limits["codes.limits.column_steel_min_pct"]["value"])
+        with self.assertRaises(KeyError):
+            builder._limit("not_a_limit")
+
+    def test_real_uls_story_elevations_are_derived_bottom_up(self) -> None:
+        builder = ContextBuilder()
+        builder._read_e2k(REAL_ULS)
+        self.assertEqual(builder.ctx["building"]["story_elevations_m"], {"Story1": "3.175", "Story2": "6.350", "Story3": "9.525"})
+        self.assertEqual(builder.ctx["building"]["height_ground_floor_m"], "3.175")
+        self.assertEqual(builder.ctx["building"]["height_period_m"], "9.525")
+
+    def test_e2k_read_failure_is_loud(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.e2k"
+            bad.write_text('$ STORIES IN SEQUENCE FROM TOP\nSTORY "Story1" HEIGHT not-a-number\n', encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                ContextBuilder()._read_e2k(bad)
+
+    def test_sls_joint_and_story_displacements_are_separate(self) -> None:
+        builder = ContextBuilder()
+        builder._read_sls_tables(ROOT / "sls_tables")
+        self.assertAlmostEqual(builder.ctx["drift"]["sls_max_displacement_mm"], 20.82, places=3)
+        self.assertAlmostEqual(builder.ctx["drift"]["sls_joint_max_displacement_mm"], 22.371, places=3)
+        self.assertFalse(any("higher-priority source retained" in item for item in builder.conflicts))
+
+    def test_real_computed_groups_and_loop_tables(self) -> None:
+        builder = ContextBuilder()
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
+        # Expected values are recomputed from the CSVs (TASKS T3), never copied from the sample report.
+        sys.path.insert(0, str(ROOT / "tests"))
+        import pandas as pd
+        from test_consistency import check_rayleigh, check_torsion
+        check_rayleigh(ctx, ROOT / "tables")
+        check_torsion(ctx, ROOT / "tables")
+        disp = pd.read_csv(ROOT / "tables" / "33_Story_Max_Avg_Displacements.csv")
+        rmu = float(ctx["seismic"]["response_modification_factor_rmu"])
+        for direction in ("X", "Y"):
+            rows = disp[(disp.OutputCase == f"EQ{direction}-ULS") & (disp.Direction == direction)]
+            self.assertAlmostEqual(float(ctx["drift"][f"uls_max_{direction.lower()}_mm"]),
+                                   rows.Maximum.abs().max() * 1000 * rmu, places=6)
+        e2k_cd = {float(x) for x in __import__("re").findall(r"SHEARCOEFF\s+([\d.]+)", REAL_ULS.read_text(encoding="utf-8", errors="replace"))}
+        self.assertEqual({ctx["seismic"]["spectral_coefficient_cd"]}, e2k_cd)
+        self.assertTrue(ctx["table"]["modal"]["rayleigh_x"])
+        self.assertTrue(ctx["table"]["drift"]["sls_story_drift_figures_x_y"])
+
+    def test_every_non_excel_registry_key_is_value_or_explicit_unresolved(self) -> None:
+        builder = ContextBuilder()
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = builder.build(ROOT / "tables", ROOT / "sls_tables", REAL_ULS, ROOT / "missing.xlsx", Path(tmp) / "project")
+        registry = yaml.safe_load((ROOT / "config" / "placeholder_registry.yaml").read_text(encoding="utf-8"))["items"]
+        def lookup(key):
+            value = ctx
+            for part in key.split("."):
+                if not isinstance(value, dict) or part not in value:
+                    return None
+                value = value[part]
+            return value
+        target = [entry["key"] for entry in registry if entry.get("source") in {"e2k", "computed", "etabs_api"}]
+        self.assertEqual([key for key in target if lookup(key) is None], [])
 
 
 if __name__ == "__main__":

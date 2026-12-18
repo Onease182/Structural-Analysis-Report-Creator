@@ -1,0 +1,44 @@
+{
+  "source_e2k": "tables/Chatra Bahadur Ramel_ULS.e2k",
+  "date": "2026-12-16T18:18:54+05:45",
+  "tables": {
+    "Area Load Assignments - Uniform": {
+      "table_key": "Area Load Assignments - Uniform",
+      "fields": [
+        "Story",
+        "Label",
+        "UniqueName",
+        "LoadPattern",
+        "Dir",
+        "Load",
+        "GUID"
+      ],
+      "records": 29
+    },
+    "Frame Loads Assignments - Distributed": {
+      "table_key": "Frame Loads Assignments - Distributed",
+      "fields": [
+        "Story",
+        "Label",
+        "UniqueName",
+        "LoadPattern",
+        "LoadType",
+        "Dir",
+        "DistType",
+        "RelDistA",
+        "RelDistB",
+        "AbsDistA",
+        "AbsDistB",
+        "ForceA",
+        "ForceB",
+        "GUID"
+      ],
+      "records": 41
+    }
+  },
+  "etabs_version": "19.0.0",
+  "units": "kN-m-C",
+  "etabs_pids_stopped": [
+    8092
+  ]
+}

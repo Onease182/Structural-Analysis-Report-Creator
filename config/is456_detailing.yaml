@@ -1,0 +1,11 @@
+# IS 456:2000 detailing rules used by the beam bar selection and section drawing (generate_sls_drift_report.py).
+# NBC 105:2025 gives no minimum clear spacing between longitudinal bars (checked against the code text, 2026-12-16);
+# it relies on the material code for this.
+
+bar_clear_spacing:
+  clause: "IS 456:2000 cl. 26.3.2"
+  rule: "horizontal clear distance between parallel main bars >= max(diameter of the larger bar, nominal maximum coarse aggregate size + 5 mm)"
+  aggregate_margin_mm: 5
+  nominal_max_aggregate_mm: 20     # owner decision 2026-12-16
+  source: "rule from IS 456:2000 cl. 26.3.2 (quoted from memory, not from a copy in the repo); aggregate size set by the owner"
+  needs_engineer_review: true

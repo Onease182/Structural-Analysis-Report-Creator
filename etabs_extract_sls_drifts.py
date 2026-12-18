@@ -4,11 +4,13 @@ etabs_extract_sls_drifts.py
 Extract everything needed for the NBC 105:2025 serviceability (SLS) inter-storey
 drift check, the ULS/SLS displacement + drift criteria table and the torsional
 irregularity check from the ETABS model that is currently open, and write it to a
-dedicated CSV package (default: ./sls_tables).
+dedicated CSV package: projects/<NAME>/sls_tables (the committed fixtures sls_tables/ are refused).
+Case names come from projects/<NAME>/config.yaml; every table is looked up by its exact ETABS 19 name in
+config/etabs19_tables.yaml and its fields are checked; the ETABS version is recorded (only 19.x supported).
 
 Check basis (as supplied by the responsible engineer)
 -----------------------------------------------------
-  * Drifts are read directly from the ETABS load cases EQX-SLS and EQY-SLS after
+  * Drifts are read directly from the project's SLS load cases (config cases.sls) after
     the analysis has been run.
   * Limit: 0.006 inter-storey drift ratio (clause 5.5.3).
   * Unmultiplied (elastic) deflections are used (clause 5.5.1.2): this script
@@ -17,15 +19,13 @@ Check basis (as supplied by the responsible engineer)
     eccentricity variants are part of the SLS cases, so every step of the case
     is extracted and the envelope is taken later by the report generator.
   * The optional kd = 0.94 reduction of clause 6.5 is NOT applied.
-  * The ULS cases (default EQX-ULS / EQY-ULS) are extracted the same way, unscaled, for the
+  * The project's ULS cases (config cases.uls) are extracted the same way, unscaled, for the
     displacement / drift criteria table and the torsional irregularity check (cl. 5.4.2.2).
     If they are not found in the model the SLS extraction still completes (with a warning).
 
 Run (ETABS open with the model, saved to disk):
-    python etabs_extract_sls_drifts.py
-    python etabs_extract_sls_drifts.py --case-x EQX-SLS --case-y EQY-SLS --out sls_tables
-    python etabs_extract_sls_drifts.py --uls-x EQX-ULS --uls-y EQY-ULS     # ULS case names
-    python etabs_extract_sls_drifts.py --no-uls                            # SLS only
+    python etabs_extract_sls_drifts.py --project NAME
+    python etabs_extract_sls_drifts.py --project NAME --no-uls             # SLS only
 
 Requires: pip install comtypes pandas openpyxl
 
@@ -53,31 +53,26 @@ import os
 import re
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
-try:
-    import comtypes.client
-except ImportError:  # allows --help / syntax checks on machines without ETABS
-    comtypes = None
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from src import etabs_common as ec  # noqa: E402
+from src import project_config as pc  # noqa: E402
 
 UNITS_ENUM = 6  # kN-m-C; the user's present units are restored afterwards
 
-TABLES = {
-    "S01_Story_Drifts":      ["Story Drifts"],
-    "S02_Joint_Drifts":      ["Joint Drifts"],
-    "S03_Story_Definitions": ["Story Definitions", "Story Data"],
-    "S04_Modal_Periods":     ["Modal Periods and Frequencies"],
-    "S05_Modal_Mass_Ratios": ["Modal Participating Mass Ratios"],
-    "S06_Base_Reactions":    ["Base Reactions"],
-    "S07_Story_Forces":      ["Story Forces"],
-    "S08_Load_Patterns":     ["Load Pattern Definitions", "Load Patterns"],
-    "S09_Load_Cases":        ["Load Case Definitions", "Load Cases"],
-    "S10_Mass_Source":       ["Mass Source Definitions", "Mass Source"],
-    "S11_Centers_Mass_Rigid": ["Centers of Mass and Rigidity"],
-    "S13_Joint_Displacements": ["Joint Displacements"],
-    "S14_Story_Max_Avg_Displacements": ["Story Max Over Avg Displacements", "Story Max/Avg Displacements"],
-}
+PACKAGE = "sls"
+
+
+def contract_tables() -> list[str]:
+    """Output files with an ETABS table, exact ETABS 19 names in config/etabs19_tables.yaml."""
+    return [n for n, s in ec.contract()["packages"][PACKAGE]["files"].items() if s.get("etabs_table")]
+
+
 # Tables whose rows must be restricted to the SLS / ULS cases.
 CASE_FILTERED = {"S01_Story_Drifts", "S02_Joint_Drifts", "S06_Base_Reactions", "S07_Story_Forces",
                  "S13_Joint_Displacements", "S14_Story_Max_Avg_Displacements"}
@@ -86,35 +81,37 @@ CASE_COLUMNS = ["OutputCase", "Case", "LoadCase", "Output Case", "Load Case"]
 CRITICAL = {"S01_Story_Drifts"}
 
 
-def parse_args() -> argparse.Namespace:
-    here = os.path.dirname(os.path.abspath(__file__))
+def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--case-x", default="EQX-SLS", help="SLS load case for the X direction")
-    p.add_argument("--case-y", default="EQY-SLS", help="SLS load case for the Y direction")
-    p.add_argument("--uls-x", default="EQX-ULS", help="ULS load case for the X direction")
-    p.add_argument("--uls-y", default="EQY-ULS", help="ULS load case for the Y direction")
+    p.add_argument("--project", required=True, help="reads projects/NAME/config.yaml, writes projects/NAME/sls_tables")
+    p.add_argument("--case-x", default=None, help="SLS case, X (must equal the project config)")
+    p.add_argument("--case-y", default=None, help="SLS case, Y (must equal the project config)")
+    p.add_argument("--uls-x", default=None, help="ULS case, X (must equal the project config)")
+    p.add_argument("--uls-y", default=None, help="ULS case, Y (must equal the project config)")
     p.add_argument("--no-uls", action="store_true", help="skip the ULS cases (SLS drift check only)")
-    p.add_argument("--out", default=os.path.join(here, "sls_tables"), help="output folder")
+    p.add_argument("--out", default=None, help="output folder (default: projects/NAME/sls_tables)")
     p.add_argument("--force-reanalysis", action="store_true",
                    help="re-run the analysis even if ETABS reports the model as already analysed")
     p.add_argument("--no-analysis", action="store_true",
                    help="never run the analysis (fail if the SLS cases have no results)")
-    return p.parse_args()
+    args = p.parse_args(argv)
+    return resolve_settings(args)
+
+
+def resolve_settings(args: argparse.Namespace) -> argparse.Namespace:
+    proj = pc.load(args.project)
+    args.case_x = pc.check_cli_override(proj, "--case-x", args.case_x, proj.sls_cases["X"])
+    args.case_y = pc.check_cli_override(proj, "--case-y", args.case_y, proj.sls_cases["Y"])
+    args.uls_x = pc.check_cli_override(proj, "--uls-x", args.uls_x, proj.uls_cases["X"])
+    args.uls_y = pc.check_cli_override(proj, "--uls-y", args.uls_y, proj.uls_cases["Y"])
+    args.out = str(pc.guard_output(Path(args.out) if args.out else proj.sls_tables_dir))
+    args.project_config = pc.rel(proj.path)
+    return args
 
 
 # ----------------------------------------------------------------------------
 # ETABS helpers
 # ----------------------------------------------------------------------------
-def connect():
-    if comtypes is None:
-        sys.exit("comtypes is not installed: pip install comtypes")
-    try:
-        etabs = comtypes.client.GetActiveObject("CSI.ETABS.API.ETABSObject")
-    except Exception as exc:
-        sys.exit(f"Could not attach to ETABS. Open the model first. ({exc})")
-    return etabs.SapModel
-
-
 def resolve_cases(model, wanted: dict[str, str], required: bool = True) -> dict[str, str]:
     """Map direction -> exact ETABS case name (case-insensitive match).
     Aborts if a case is absent and `required`; otherwise warns and returns only the cases found."""
@@ -132,7 +129,7 @@ def resolve_cases(model, wanted: dict[str, str], required: bool = True) -> dict[
         msg = (f"Load case(s) not found in the model: {missing}\n"
                f"Cases containing 'SLS'/'ULS'/'EQ': {hints or 'none'}\nAll cases: {names}")
         if required:
-            sys.exit(msg)
+            raise SystemExit(msg)
         print("[WARN]", msg)
     return found
 
@@ -190,18 +187,6 @@ def available_tables(db) -> dict[str, str]:
     return dict(zip(list(r[2]), list(r[1])))      # {table_name: table_key}
 
 
-def find_key(name_to_key: dict[str, str], candidates: list[str]):
-    lower = {n.lower(): k for n, k in name_to_key.items()}
-    for c in candidates:
-        if c.lower() in lower:
-            return lower[c.lower()], c
-    for c in candidates:                           # design tables etc. carry suffixes
-        for n, k in name_to_key.items():
-            if n.lower().startswith(c.lower()):
-                return k, n
-    return None, None
-
-
 def fetch(db, table_key: str):
     """DataFrame for one ETABS table, or None when empty. Indexing from the end keeps this
     correct whether or not comtypes echoes the FieldKeyList argument."""
@@ -253,8 +238,8 @@ def joint_coordinates(model, joint_drifts: pd.DataFrame | None, name_to_key, db)
                 rows.append({"UniqueName": name, "GlobalX": r[0], "GlobalY": r[1], "GlobalZ": r[2]})
         if rows:
             return pd.DataFrame(rows), "api"
-    key, _ = find_key(name_to_key, ["Objects and Elements - Joints"])
-    df = fetch(db, key) if key else None
+    joints_table = ec.table_spec("uls", "14_Joint_Coordinates")["etabs_table"]   # same ETABS 19 table
+    df = fetch(db, name_to_key[joints_table]) if joints_table in name_to_key else None
     if df is not None:
         norm = {re.sub(r"[^a-z0-9]", "", c.lower()): c for c in df.columns}
         pick = lambda *ns: next((norm[n] for n in ns if n in norm), None)
@@ -266,21 +251,18 @@ def joint_coordinates(model, joint_drifts: pd.DataFrame | None, name_to_key, db)
 
 
 # ----------------------------------------------------------------------------
-def main() -> int:
-    cfg = parse_args()
+def extract(model, cfg: argparse.Namespace) -> int:
+    """Extract the SLS package from the open ETABS model; cfg comes from parse_args/resolve_settings."""
     out_dir = os.path.abspath(cfg.out)
     os.makedirs(out_dir, exist_ok=True)
     for stale in os.listdir(out_dir):              # never mix files from different runs
         if re.match(r"S\d\d_.*\.csv$", stale) or stale in ("sls_tables.xlsx", "sls_extraction_manifest.json"):
             os.remove(os.path.join(out_dir, stale))
 
-    model = connect()
     model_filename = model.GetModelFilename()
     print("Model:", model_filename)
-    try:
-        etabs_version = str(model.GetVersion()[0])
-    except Exception:
-        etabs_version = None
+    etabs_version = ec.etabs_version(model)
+    version_ok = ec.check_version(etabs_version)
 
     warnings: list[str] = []
     cases = resolve_cases(model, {"X": cfg.case_x, "Y": cfg.case_y})
@@ -309,17 +291,17 @@ def main() -> int:
         pd.DataFrame({"table_name": list(name_to_key)}).to_csv(
             os.path.join(out_dir, "available_tables.csv"), index=False)
 
-        for sheet, candidates in TABLES.items():
-            key, used = find_key(name_to_key, candidates)
-            if key is None:
-                print(f"[MISSING] {sheet}: none of {candidates} offered by this ETABS version")
-                manifest_tables[sheet] = {"status": "missing", "candidates": candidates}
-                continue
+        unexpected = ec.unexpected_tables(name_to_key, PACKAGE)
+        if unexpected:
+            raise ec.EtabsContractError("\n".join(unexpected))
+        for sheet in contract_tables():
+            key, used = ec.require_table(name_to_key, PACKAGE, sheet)
             df = fetch(db, key)
             if df is None:
                 print(f"[EMPTY]   {sheet} ({used})")
                 manifest_tables[sheet] = {"status": "empty", "etabs_table_name": used}
                 continue
+            ec.check_fields(PACKAGE, sheet, list(df.columns))
             filt = None
             if sheet in CASE_FILTERED:
                 df, col, available = filter_cases(df, all_cases)
@@ -376,6 +358,10 @@ def main() -> int:
         "extraction_timestamp": datetime.now().astimezone().isoformat(),
         "model_filename": model_filename,
         "etabs_version": etabs_version,
+        "etabs_version_supported": version_ok,
+        "project": cfg.project,
+        "project_config": cfg.project_config,
+        "table_contract": pc.rel(ec.CONTRACT_PATH),
         "present_units_enum": UNITS_ENUM,
         "analysis_ran": analysis_ran,
         "sls_cases": cases,
@@ -387,6 +373,10 @@ def main() -> int:
         "warnings": warnings,
         "tables": manifest_tables,
     }
+    for name, spec in ec.contract()["packages"][PACKAGE]["files"].items():   # written headers = contract
+        path = os.path.join(out_dir, f"{name}.csv")
+        if spec.get("csv_header") is not None and os.path.exists(path):
+            ec.check_csv_header(PACKAGE, name, list(pd.read_csv(path, nrows=0).columns))
     with open(os.path.join(out_dir, "sls_extraction_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
 
@@ -405,8 +395,14 @@ def main() -> int:
             for case, g in sm.groupby(cc):
                 print(case, round(float(pd.to_numeric(g["Maximum"], errors="coerce").abs().max()) * 1000, 4))
     print(f"\nSaved to: {out_dir}")
-    print("Next: python generate_sls_drift_report.py --tables", out_dir)
+    print(f"Next: python generate_sls_drift_report.py --project {cfg.project}")
     return 1 if any("cannot be produced" in w for w in warnings) else 0
+
+
+def main(argv=None) -> int:
+    cfg = parse_args(argv)
+    _etabs, model = ec.connect()
+    return extract(model, cfg)
 
 
 if __name__ == "__main__":

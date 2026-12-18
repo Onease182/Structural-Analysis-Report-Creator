@@ -1,0 +1,97 @@
+# Footing design (TASKS T15, decision D18 lifted for footings, owner 2026-12-16).
+#
+# Method: the owner's footing workbook "Chatra (All Complete Excell ).xlsx" (sheets "Isolated Footing (3)", "Com1",
+# "Eccentric footing"), corrected to IS 456:2000 where it differs (owner decision T15): punching perimeter and ks
+# (cl. 31.6), Table 19 tau_c by steel percentage, fy from the model, biaxial moments, minimum steel on the gross
+# section (cl. 26.5.2.1). Every value below carries its source; all are flagged for engineer review (owner gate a).
+# Concrete fck and steel fy come from the ULS .e2k (materials of the base columns); site inputs come from the
+# workbook sheet "Foundation".
+needs_engineer_review: true
+
+loads:
+  # service load x 1.1 for the footing self-weight and backfill (owner's workbook: C26 "=1.1*C12/...",
+  # Com1 E2 "*1.1", Eccentric D24 "10% self wt added"); applied to service and factored pressures as in the workbook
+  self_weight_factor: {value: 1.1, source: "owner footing workbook (10% self-weight)"}
+  # Bearing check combinations (working stress, Indian practice, owner decision T15). Each term: load class and factor;
+  # E = the seismic load cases of the project (cases.uls X / Y), applied with + and - signs.
+  # The allowable pressure of a combination with E is increased by the engineer's IS 1893 (Part 1):2016 Table 1
+  # percentage (workbook input foundation.sbc_increase_eq_pct).
+  # factor on the ETABS seismic case (NBC 105 ULS level) in the working-stress bearing combinations: Indian practice,
+  # the limit-state combinations carry 1.5 x the working seismic load (IS 456:2000 Table 18), so the working EL is
+  # the ULS case / 1.5 (owner decision T15, 2026-12-16). No tension under a footing in any service combination
+  # (owner decision T15).
+  seismic_factor: {value: 0.6666666666666666, clause: "IS 456:2000 Table 18 (gamma_f = 1.5 on DL + EL), owner decision T15"}
+  service_combinations:
+    - {name: "DL + LL", terms: {dead: 1.0, live: 1.0}, seismic: false}
+    - {name: "DL + LL EL", terms: {dead: 1.0, live: 1.0}, seismic: true}
+    - {name: "DL EL", terms: {dead: 1.0, live: 0.0}, seismic: true}
+  service_combinations_source: "Indian working-stress practice: IS 875 (Part 5):1987 cl. 8.1 combinations with E in place of W, allowable increase IS 1893 (Part 1):2016 cl. 6.3.5.2 / Table 1 (owner decision T15; verify factors against the printed codes)"
+  # rebuilt combinations against 11_Joint_Reactions: CSV values carry 4 decimals, a sum of a few terms
+  superposition_tolerance: {value: 0.005, source: "rounding of the ETABS CSV export (4 decimals); kN and kN m"}
+  # load-pattern types (24_Load_Patterns.csv) of each load class: a load case belongs to a class when all its
+  # patterns are of that class's types (else the build stops with the case name)
+  dead_types: ["Dead", "Super Dead"]
+  live_types: ["Live", "Roof Live", "Reducible Live"]
+
+materials:
+  es_mpa: {value: 200000, clause: "IS 456:2000 cl. 5.6.3"}
+  # limiting depth of neutral axis xu,max/d = 0.0035 / (0.0055 + 0.87 fy / Es) (owner workbook C8, IS 456 cl. 38.1)
+  # moment factor Q = 0.36 fck k (1 - 0.416 k) (owner workbook C9, IS 456 Annex G-1.1(c))
+
+flexure:
+  critical_section: {value: "face of the column", clause: "IS 456:2000 cl. 34.2.3.2"}
+  # Ast from Mu = 0.87 fy Ast d (1 - Ast fy / (b d fck)) (IS 456 Annex G-1.1(b); owner workbook Com1 rows 29-38)
+  min_steel_ratio_gross: {value: 0.0012, clause: "IS 456:2000 cl. 26.5.2.1 (HYSD bars, on the gross section b D)"}
+  max_spacing_times_d: {value: 3, clause: "IS 456:2000 cl. 26.3.3(b)(1)"}
+  max_spacing_mm: {value: 300, clause: "IS 456:2000 cl. 26.3.3(b)(1)"}
+  # practical minimum bar spacing used to choose the bar size (smallest diameter whose spacing is at least this)
+  min_practical_spacing_mm: {value: 100, source: "detailing choice (owner workbook uses 125-150 mm); engineer review"}
+  spacing_round_down_mm: {value: 25, source: "detailing choice; engineer review"}
+
+shear:
+  one_way_critical_at_d: {value: true, clause: "IS 456:2000 cl. 34.2.4.1(a)"}
+  # design shear strength tau_c (MPa) of IS 456 Table 19 by 100 As/(b d); M20 column as in the owner workbook
+  # ("interpolation for shear str" sheet); linear interpolation; pt below the first row uses the first value
+  # (Table 19 row "<= 0.15"); pt above the last row: UNRESOLVED (extend the table from the printed code).
+  tau_c_table_19:
+    clause: "IS 456:2000 Table 19"
+    M20: [[0.15, 0.28], [0.25, 0.36], [0.50, 0.48], [0.75, 0.56], [1.00, 0.62], [1.25, 0.67]]
+  punching_critical_at_d_over_2: {value: true, clause: "IS 456:2000 cl. 31.6.1"}
+  # tau_c = ks 0.25 sqrt(fck), ks = 0.5 + beta_c <= 1 (beta_c = short / long side of the column)
+  punching_coefficient: {value: 0.25, clause: "IS 456:2000 cl. 31.6.3.1"}
+  # a column on a property line: the critical perimeter is cut at the footing edge (3 sides), IS 456 cl. 31.6.1
+  # ("same shape as the periphery of the loaded area"); the owner workbook used 4 sides for the corner column
+
+development_length:
+  # Ld = phi sigma_s / (4 tau_bd), sigma_s = 0.87 fy (IS 456 cl. 26.2.1); tau_bd for plain bars in tension,
+  # increased by 60 % for deformed bars (cl. 26.2.1.1); available length = projection beyond the column face minus
+  # the clear cover (cl. 34.2.4.3)
+  tau_bd_plain_mpa: {clause: "IS 456:2000 cl. 26.2.1.1", M20: 1.2}
+  deformed_bar_increase: {value: 1.6, clause: "IS 456:2000 cl. 26.2.1.1"}
+
+geometry:
+  min_edge_depth_mm: {value: 150, clause: "IS 456:2000 cl. 34.1.2"}
+  plan_increment_m: {value: 0.05, source: "detailing choice (plan sizes rounded up to 50 mm); engineer review"}
+  depth_increment_m: {value: 0.025, source: "detailing choice (overall depth rounded up to 25 mm); engineer review"}
+  # two columns are on the same line for a combined / strap footing when their offset across the line is below this
+  same_line_tolerance_m: {value: 0.05, source: "geometric tolerance for grid alignment; engineer review"}
+
+strap_beam_limits:
+  # the strap is a beam: minimum tension steel As / (b d) = 0.85 / fy (cl. 26.5.1.1(a)); maximum shear stress
+  # tau_c,max of Table 20 (M20); the owner workbook used 0.12 % and a linear tau_c formula (corrected, owner decision)
+  min_tension_steel_coefficient: {value: 0.85, clause: "IS 456:2000 cl. 26.5.1.1(a)"}
+  tau_c_max_table_20: {clause: "IS 456:2000 Table 20", M20: 2.8}
+
+strap_beam:
+  # strap beam: width = width of the exterior column; depth from the limiting moment (Q b d^2), rounded up;
+  # shear: tau_c of Table 19, stirrups for Vu - tau_c b d (IS 456 cl. 40.4(a)), minimum shear reinforcement
+  # Asv / (b sv) >= 0.4 / (0.87 fy) (cl. 26.5.1.6), spacing <= min(0.75 d, 300 mm) (cl. 26.5.1.5)
+  min_shear_reinf_coefficient: {value: 0.4, clause: "IS 456:2000 cl. 26.5.1.6"}
+  max_stirrup_spacing_times_d: {value: 0.75, clause: "IS 456:2000 cl. 26.5.1.5"}
+  max_stirrup_spacing_mm: {value: 300, clause: "IS 456:2000 cl. 26.5.1.5"}
+  stirrup: {diameter_mm: 8, legs: 2, source: "owner workbook (2 legged 8 mm)"}
+  cover_to_bar_centroid_mm: {value: 35, source: "owner workbook C57 (25 mm + bar/2); engineer review"}
+  depth_increment_m: {value: 0.05, source: "detailing choice; engineer review"}
+
+quantities:
+  steel_density_kg_m3: {value: 7850, source: "unit weight of steel 78.5 kN/m3 (IS 875 Part 1); engineer review"}

@@ -1,506 +1,600 @@
 {
+  "etabs_version": "ETABS 19.0.0",
   "source_priority": [
     "etabs_csv",
     "e2k",
     "excel",
     "computed"
   ],
+  "qa_blocking_issues": [
+    "Extreme torsional irregularity: delta_max/delta_min = 2.58 > 2.5 (X, Story2); not permitted, revise the configuration (NBC 105:2025 cl. 5.4.2.2)."
+  ],
   "values": {
     "project.report_title": {
-      "source": "excel",
-      "file": "excel",
-      "column": "report_title",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "project.report_title",
+      "filter": "sheet 'Project & Client', row with key project.report_title"
     },
     "client.owner_name": {
-      "source": "excel",
-      "file": "excel",
-      "column": "owner_name",
-      "filter": "not specified"
-    },
-    "client.designer_name": {
-      "source": "excel",
-      "file": "excel",
-      "column": "designer_name",
-      "filter": "not specified"
-    },
-    "client.designer_nec_reg": {
-      "source": "excel",
-      "file": "excel",
-      "column": "designer_nec_reg",
-      "filter": "not specified"
-    },
-    "client.designer_contact": {
-      "source": "excel",
-      "file": "excel",
-      "column": "designer_contact",
-      "filter": "not specified"
-    },
-    "client.consultant_name": {
-      "source": "excel",
-      "file": "excel",
-      "column": "consultant_name",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.owner_name",
+      "filter": "sheet 'Project & Client', row with key client.owner_name"
     },
     "client.municipality_reg": {
-      "source": "excel",
-      "file": "excel",
-      "column": "municipality_reg",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.municipality_reg",
+      "filter": "sheet 'Project & Client', row with key client.municipality_reg"
     },
     "client.application_date": {
-      "source": "excel",
-      "file": "excel",
-      "column": "application_date",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.application_date",
+      "filter": "sheet 'Project & Client', row with key client.application_date"
+    },
+    "client.consultant_name": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.consultant_name",
+      "filter": "sheet 'Consultancy and Designer', row with key client.consultant_name"
+    },
+    "client.designer_name": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.designer_name",
+      "filter": "sheet 'Consultancy and Designer', row with key client.designer_name"
+    },
+    "client.designer_nec_reg": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.designer_nec_reg",
+      "filter": "sheet 'Consultancy and Designer', row with key client.designer_nec_reg"
+    },
+    "client.designer_contact": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "client.designer_contact",
+      "filter": "sheet 'Consultancy and Designer', row with key client.designer_contact"
     },
     "building.location": {
-      "source": "excel",
-      "file": "excel",
-      "column": "location",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "building.location",
+      "filter": "sheet 'Project & Client', row with key building.location"
     },
     "building.occupancy_class": {
-      "source": "excel",
-      "file": "excel",
-      "column": "occupancy_class",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "building.occupancy_class",
+      "filter": "sheet 'Project & Client', row with key building.occupancy_class"
     },
-    "building.num_basements": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "num_basements",
-      "filter": "not specified"
+    "building.infill_wall_material": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "building.infill_wall_material",
+      "filter": "sheet 'Structural System', row with key building.infill_wall_material"
     },
     "building.has_staircase": {
-      "source": "excel",
-      "file": "excel",
-      "column": "has_staircase",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "building.has_staircase",
+      "filter": "sheet 'Staircase', row with key building.has_staircase"
     },
     "consultancy.name": {
-      "source": "excel",
-      "file": "excel",
-      "column": "name",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "consultancy.name",
+      "filter": "sheet 'Consultancy and Designer', row with key consultancy.name"
     },
     "consultancy.address": {
-      "source": "excel",
-      "file": "excel",
-      "column": "address",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "consultancy.address",
+      "filter": "sheet 'Consultancy and Designer', row with key consultancy.address"
     },
     "designer.name": {
-      "source": "excel",
-      "file": "excel",
-      "column": "name",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "designer.name",
+      "filter": "sheet 'Consultancy and Designer', row with key designer.name"
     },
     "designer.nec_no": {
-      "source": "excel",
-      "file": "excel",
-      "column": "nec_no",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "designer.nec_no",
+      "filter": "sheet 'Consultancy and Designer', row with key designer.nec_no"
     },
     "designer.nec_category": {
-      "source": "excel",
-      "file": "excel",
-      "column": "nec_category",
-      "filter": "not specified"
-    },
-    "foundation.soil_bearing": {
-      "source": "excel",
-      "file": "excel",
-      "column": "soil_bearing",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "designer.nec_category",
+      "filter": "sheet 'Consultancy and Designer', row with key designer.nec_category"
     },
     "seismic.soil_class": {
-      "source": "excel",
-      "file": "excel",
-      "column": "soil_class",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "seismic.soil_class",
+      "filter": "sheet 'Site & Soil', row with key seismic.soil_class"
     },
     "seismic.site_soil_category": {
-      "source": "excel",
-      "file": "excel",
-      "column": "site_soil_category",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "seismic.site_soil_category",
+      "filter": "sheet 'Site & Soil', row with key seismic.site_soil_category"
     },
     "seismic.zone_factor_z": {
-      "source": "excel",
-      "file": "excel",
-      "column": "zone_factor_z",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "seismic.zone_factor_z",
+      "filter": "sheet 'Site & Soil', row with key seismic.zone_factor_z"
     },
     "seismic.structural_type": {
-      "source": "excel",
-      "file": "excel",
-      "column": "structural_type",
-      "filter": "not specified"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "seismic.structural_type",
+      "filter": "sheet 'Site & Soil', row with key seismic.structural_type"
     },
     "codes.edition": {
-      "source": "excel",
-      "file": "excel",
-      "column": "edition",
-      "filter": "not specified"
-    },
-    "loads.wall_unit_weight": {
-      "source": "excel",
-      "file": "excel",
-      "column": "wall_unit_weight",
-      "filter": "not specified"
-    },
-    "loads.wall_thickness_mm": {
-      "source": "excel",
-      "file": "excel",
-      "column": "wall_thickness_mm",
-      "filter": "not specified"
-    },
-    "loads.wall_height_m": {
-      "source": "excel",
-      "file": "excel",
-      "column": "wall_height_m",
-      "filter": "not specified"
-    },
-    "loads.floor_finish_thickness_mm": {
-      "source": "excel",
-      "file": "excel",
-      "column": "floor_finish_thickness_mm",
-      "filter": "not specified"
-    },
-    "loads.floor_finish_unit_weight": {
-      "source": "excel",
-      "file": "excel",
-      "column": "floor_finish_unit_weight",
-      "filter": "not specified"
-    },
-    "loads.plaster_thickness_mm": {
-      "source": "excel",
-      "file": "excel",
-      "column": "plaster_thickness_mm",
-      "filter": "not specified"
-    },
-    "loads.plaster_unit_weight": {
-      "source": "excel",
-      "file": "excel",
-      "column": "plaster_unit_weight",
-      "filter": "not specified"
-    },
-    "loads.slab_thickness_mm": {
-      "source": "excel",
-      "file": "excel",
-      "column": "slab_thickness_mm",
-      "filter": "not specified"
-    },
-    "loads.slab_unit_weight": {
-      "source": "excel",
-      "file": "excel",
-      "column": "slab_unit_weight",
-      "filter": "not specified"
-    },
-    "loads.slab_dead_load": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
-      "column": "SLABTHICKNESS, WEIGHTPERVOLUME",
-      "filter": "$SLABPROPERTIES Section=Slab 125; Material=M20"
-    },
-    "loads.live_load_residential": {
-      "source": "excel",
-      "file": "excel",
-      "column": "live_load_residential",
-      "filter": "not specified"
-    },
-    "loads.live_load_corridor": {
-      "source": "excel",
-      "file": "excel",
-      "column": "live_load_corridor",
-      "filter": "not specified"
-    },
-    "loads.roof_live_load": {
-      "source": "excel",
-      "file": "excel",
-      "column": "roof_live_load",
-      "filter": "not specified"
-    },
-    "structural.system_type_generic": {
-      "source": "etabs_csv:17_Frame_Assignments.csv",
-      "file": "17_Frame_Assignments.csv",
-      "column": "Type",
-      "filter": "frame assignments contain beams and columns; no wall rows"
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "codes.edition",
+      "filter": "sheet 'Codes', row with key codes.edition"
     },
     "structural.system_type_period_category": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
       "column": "response_modification_factor.moment_resisting_frames",
       "filter": "system_type=Moment Resisting Frames"
     },
-    "structural.system_type_table_5_2": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "overstrength.moment_resisting",
-      "filter": "system_type=Moment Resisting Frames"
+    "loads.plaster_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.plaster_unit_weight",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.plaster_unit_weight"
     },
-    "slab.type": {
-      "source": "computed: e2k $SLABPROPERTIES",
-      "file": " e2k $SLABPROPERTIES",
-      "column": "Slab property type",
-      "filter": "slab property exists in parsed ULS e2k"
+    "loads.brick_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.brick_unit_weight",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.brick_unit_weight"
     },
-    "signoff.date": {
-      "source": "excel",
-      "file": "excel",
-      "column": "date",
-      "filter": "not specified"
+    "loads.rolling_shutter_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.rolling_shutter_unit_weight",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.rolling_shutter_unit_weight"
     },
-    "table.loads.load_assessment": {
-      "source": "computed: src/input_workbook.py",
-      "file": " src/input_workbook.py",
-      "column": "workbook inputs",
-      "filter": "code-built 39x6 table; arithmetic from confirmed inputs"
+    "loads.rolling_shutter_line_load": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.rolling_shutter_line_load",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.rolling_shutter_line_load"
+    },
+    "loads.wall_beam_section": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.wall_beam_section",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.wall_beam_section"
+    },
+    "loads.parapet_height_m": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.parapet_height_m",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.parapet_height_m"
+    },
+    "loads.parapet_thickness_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.parapet_thickness_mm",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.parapet_thickness_mm"
+    },
+    "loads.mortar_bed_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.mortar_bed_unit_weight",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.mortar_bed_unit_weight"
+    },
+    "loads.mortar_bed_thickness_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.mortar_bed_thickness_mm",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.mortar_bed_thickness_mm"
+    },
+    "loads.floor_tile_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.floor_tile_unit_weight",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.floor_tile_unit_weight"
+    },
+    "loads.floor_tile_thickness_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.floor_tile_thickness_mm",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.floor_tile_thickness_mm"
+    },
+    "loads.water_tank_load": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.water_tank_load",
+      "filter": "sheet 'Wall & Finish Loads', row with key loads.water_tank_load"
+    },
+    "loads.live_load_residential": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.live_load_residential",
+      "filter": "sheet 'Live Loads', row with key loads.live_load_residential"
+    },
+    "loads.live_load_corridor": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.live_load_corridor",
+      "filter": "sheet 'Live Loads', row with key loads.live_load_corridor"
+    },
+    "loads.roof_live_load": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "loads.roof_live_load",
+      "filter": "sheet 'Live Loads', row with key loads.roof_live_load"
+    },
+    "staircase.waist_slab_thickness_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.waist_slab_thickness_mm",
+      "filter": "sheet 'Staircase', row with key staircase.waist_slab_thickness_mm"
+    },
+    "staircase.step_strip": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.step_strip",
+      "filter": "sheet 'Staircase', row with key staircase.step_strip"
+    },
+    "staircase.concrete_unit_weight": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.concrete_unit_weight",
+      "filter": "sheet 'Staircase', row with key staircase.concrete_unit_weight"
+    },
+    "staircase.dl_udl": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.dl_udl",
+      "filter": "sheet 'Staircase', row with key staircase.dl_udl"
+    },
+    "staircase.dl_line_load": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.dl_line_load",
+      "filter": "sheet 'Staircase', row with key staircase.dl_line_load"
+    },
+    "staircase.ll_intensity": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.ll_intensity",
+      "filter": "sheet 'Staircase', row with key staircase.ll_intensity"
+    },
+    "staircase.ll_line_load": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "staircase.ll_line_load",
+      "filter": "sheet 'Staircase', row with key staircase.ll_line_load"
+    },
+    "design.beam_support_default": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.beam_support_default",
+      "filter": "sheet 'Design Inputs', row with key design.beam_support_default"
+    },
+    "design.beam_effective_cover_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.beam_effective_cover_mm",
+      "filter": "sheet 'Design Inputs', row with key design.beam_effective_cover_mm"
+    },
+    "design.slab_clear_cover_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.slab_clear_cover_mm",
+      "filter": "sheet 'Design Inputs', row with key design.slab_clear_cover_mm"
+    },
+    "design.slab_bar_diameters_mm": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.slab_bar_diameters_mm",
+      "filter": "sheet 'Design Inputs', row with key design.slab_bar_diameters_mm"
+    },
+    "design.beam_support_overrides": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.beam_support_overrides",
+      "filter": "sheet 'Beam Supports', row with key design.beam_support_overrides"
+    },
+    "design.slab_edge_overrides": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "design.slab_edge_overrides",
+      "filter": "sheet 'Slab Edges', row with key design.slab_edge_overrides"
+    },
+    "irregularity.in_plane_discontinuity": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "irregularity.in_plane_discontinuity",
+      "filter": "sheet 'Irregularity Declarations', row with key irregularity.in_plane_discontinuity"
+    },
+    "irregularity.reentrant_corner": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "irregularity.reentrant_corner",
+      "filter": "sheet 'Irregularity Declarations', row with key irregularity.reentrant_corner"
+    },
+    "irregularity.out_of_plane_offset": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "irregularity.out_of_plane_offset",
+      "filter": "sheet 'Irregularity Declarations', row with key irregularity.out_of_plane_offset"
+    },
+    "irregularity.diaphragm_discontinuity": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "irregularity.diaphragm_discontinuity",
+      "filter": "sheet 'Irregularity Declarations', row with key irregularity.diaphragm_discontinuity"
+    },
+    "irregularity.mass_excluded_storeys": {
+      "source": "excel:inputs\\Project_Input.xlsx",
+      "file": "inputs\\Project_Input.xlsx",
+      "column": "irregularity.mass_excluded_storeys",
+      "filter": "sheet 'Irregularity Declarations', row with key irregularity.mass_excluded_storeys"
+    },
+    "analysis.etabs_version": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "PROGRAM/VERSION",
+      "filter": "$ PROGRAM INFORMATION"
+    },
+    "foundation.modeling_software": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "PROGRAM",
+      "filter": "$ PROGRAM INFORMATION"
     },
     "seismic.eqx_eccentricity": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "ECC",
-      "filter": "SEISMIC \"EQX-ULS\""
-    },
-    "seismic.eqx_shear_coefficient": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
-      "column": "SHEARCOEFF",
-      "filter": "SEISMIC \"EQX-ULS\""
+      "filter": "LOADPATTERN \"EQX-ULS\" (DIR starting X)"
     },
     "seismic.eqx_height_exponent": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "HEIGHTEXPONENT",
-      "filter": "SEISMIC \"EQX-ULS\""
+      "filter": "LOADPATTERN \"EQX-ULS\" (DIR starting X)"
+    },
+    "seismic.eqx_shear_coefficient": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "SHEARCOEFF",
+      "filter": "LOADPATTERN \"EQX-ULS\" (DIR starting X)"
     },
     "seismic.spectral_coefficient_cd": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
-      "column": "SHEARCOEFF",
-      "filter": "SEISMIC \"EQY-ULS\""
+      "source": "computed: config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "file": "config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "column": "Cd = Ch Z I / (Rmu Omega_u)",
+      "filter": "T = 0.508 s on the plateau"
     },
     "seismic.eqy_eccentricity": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "ECC",
-      "filter": "SEISMIC \"EQY-ULS\""
-    },
-    "seismic.eqy_shear_coefficient": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
-      "column": "SHEARCOEFF",
-      "filter": "SEISMIC \"EQY-ULS\""
+      "filter": "LOADPATTERN \"EQY-ULS\" (DIR starting Y)"
     },
     "seismic.eqy_height_exponent": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "HEIGHTEXPONENT",
-      "filter": "SEISMIC \"EQY-ULS\""
+      "filter": "LOADPATTERN \"EQY-ULS\" (DIR starting Y)"
+    },
+    "seismic.eqy_shear_coefficient": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "SHEARCOEFF",
+      "filter": "LOADPATTERN \"EQY-ULS\" (DIR starting Y)"
     },
     "building.storeys_above_grade": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "storeys_above_grade",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "Story",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; Story != Base"
     },
     "building.num_storeys_analysed": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "num_storeys_analysed",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "Story",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; Story != Base"
     },
     "building.story_elevations_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "story_elevations_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT (accumulated from Base = 0)",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP"
+    },
+    "building.num_basements": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "elevation <= 0",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP"
     },
     "building.story_height_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "story_height_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; lowest storey"
     },
     "building.height_ground_floor_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "height_ground_floor_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; lowest storey"
     },
     "building.height_typical_floor_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "height_typical_floor_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; top storey"
     },
     "building.total_height_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "total_height_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; sum over storeys"
     },
     "building.height_period_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "height_period_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "HEIGHT",
+      "filter": "$ STORIES - IN SEQUENCE FROM TOP; elevation of the top storey"
     },
     "building.span_x_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "span_x_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "GRID X ordinates",
+      "filter": "$ GRIDS; max - min"
     },
     "building.span_y_m": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "span_y_m",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "GRID Y ordinates",
+      "filter": "$ GRIDS; max - min"
     },
     "materials.concrete_grade_used": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "concrete_grade_used",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "FC",
+      "filter": "$ MATERIAL PROPERTIES; TYPE Concrete"
     },
     "building.primary_frame_material": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "primary_frame_material",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "MATERIAL",
+      "filter": "$ MATERIAL PROPERTIES; TYPE Concrete"
     },
     "materials.rebar_grade_used": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "rebar_grade_used",
-      "filter": "not specified"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "FY",
+      "filter": "$ MATERIAL PROPERTIES; TYPE Rebar"
     },
     "building.diaphragm_type": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "diaphragm_type",
-      "filter": "not specified"
-    },
-    "foundation.point_restraint_cross_check": {
-      "source": "e2k",
-      "file": "e2k",
-      "column": "point_restraint_cross_check",
-      "filter": "not specified"
-    },
-    "table.elements.foundation_desc": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
-      "column": "RESTRAINT",
-      "filter": "POINTASSIGN rows at Story=Base"
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "TYPE",
+      "filter": "$ DIAPHRAGM NAMES; first diaphragm"
     },
     "table.elements.slab_desc": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "Section/Thickness/Material",
       "filter": "$SLABPROPERTIES"
     },
+    "loads.slab_dead_load": {
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "column": "SLABTHICKNESS, WEIGHTPERVOLUME",
+      "filter": "$SLABPROPERTIES Section=Slab 125; Material=M20"
+    },
     "table.elements.sizes_and_materials": {
-      "source": "e2k:tables/Chatra Bahadur Ramel_ULS.e2k",
-      "file": "tables/Chatra Bahadur Ramel_ULS.e2k",
+      "source": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k",
+      "file": "tables\\Chatra Bahadur Ramel_ULS.e2k",
       "column": "frame_sections/slab_properties/materials",
       "filter": "unique structural section rows"
     },
     "modal.modes_included_count": {
-      "source": "etabs_csv",
-      "file": "etabs_csv",
-      "column": "modes_included_count",
-      "filter": "not specified"
-    },
-    "modal.modal_data": {
-      "source": "etabs_csv",
-      "file": "etabs_csv",
-      "column": "modal_data",
-      "filter": "not specified"
-    },
-    "table.modal.periods_mass_part": {
       "source": "etabs_csv:02_Modal_Mass_Ratios.csv",
       "file": "02_Modal_Mass_Ratios.csv",
-      "column": "Mode/Period/UX/UY",
+      "column": "SumUX/SumUY",
+      "filter": "first mode with SumUX and SumUY >= 0.9 (codes.limits.modal_mass_part_pct)"
+    },
+    "modal.modal_data": {
+      "source": "etabs_csv:02_Modal_Mass_Ratios.csv",
+      "file": "02_Modal_Mass_Ratios.csv",
+      "column": "Mode, Period, UX, UY, SumUX, SumUY",
       "filter": "all modal rows"
     },
     "modal.base_shear_etabs_x": {
       "source": "etabs_csv:03_Base_Reactions.csv",
       "file": "03_Base_Reactions.csv",
-      "column": "base_shear_etabs_x",
-      "filter": "not specified"
+      "column": "FX",
+      "filter": "OutputCase=EQX-ULS; maximum over steps"
     },
     "modal.base_shear_etabs_y": {
       "source": "etabs_csv:03_Base_Reactions.csv",
       "file": "03_Base_Reactions.csv",
-      "column": "base_shear_etabs_y",
-      "filter": "not specified"
+      "column": "FY",
+      "filter": "OutputCase=EQY-ULS; maximum over steps"
     },
     "modal.base_shear_etabs": {
       "source": "etabs_csv:03_Base_Reactions.csv",
       "file": "03_Base_Reactions.csv",
-      "column": "base_shear_etabs",
-      "filter": "not specified"
+      "column": "FX/FY",
+      "filter": "larger of the X and Y seismic cases"
     },
     "drift.data": {
-      "source": "etabs_csv",
-      "file": "etabs_csv",
-      "column": "data",
-      "filter": "not specified"
+      "source": "etabs_csv:04_Story_Drifts.csv",
+      "file": "04_Story_Drifts.csv",
+      "column": "Drift",
+      "filter": "all rows"
     },
     "drift.uls_raw_x": {
       "source": "etabs_csv:04_Story_Drifts.csv",
       "file": "04_Story_Drifts.csv",
       "column": "Drift",
-      "filter": "OutputCase=EQX-ULS, Direction=X"
+      "filter": "OutputCase=EQX-ULS, Direction=X (all steps)"
     },
     "drift.uls_raw_y": {
       "source": "etabs_csv:04_Story_Drifts.csv",
       "file": "04_Story_Drifts.csv",
       "column": "Drift",
-      "filter": "OutputCase=EQY-ULS, Direction=Y"
+      "filter": "OutputCase=EQY-ULS, Direction=Y (all steps)"
     },
     "analysis.story_force_data": {
-      "source": "etabs_csv",
-      "file": "etabs_csv",
-      "column": "story_force_data",
-      "filter": "not specified"
+      "source": "etabs_csv:05_Story_Forces.csv",
+      "file": "05_Story_Forces.csv",
+      "column": "VX",
+      "filter": "all rows"
     },
     "design.column.max_provided_pct": {
       "source": "computed: 07_Column_Design.csv",
-      "file": " 07_Column_Design.csv",
+      "file": "07_Column_Design.csv",
       "column": "RatioRebar + DesignSect + shared ladder",
       "filter": "maximum selected ladder area / gross section area"
     },
     "design.column.min_provided_pct": {
       "source": "computed: 07_Column_Design.csv",
-      "file": " 07_Column_Design.csv",
+      "file": "07_Column_Design.csv",
       "column": "RatioRebar + DesignSect + shared ladder",
       "filter": "minimum selected ladder area / gross section area"
     },
     "design.column.max_limit_pct": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
-      "column": "limits.max_column_steel_pct",
-      "filter": "configured maximum"
+      "source": "config:config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "codes.limits.column_steel_max_pct",
+      "filter": "sample text para 336"
     },
     "design.column.min_limit_pct": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
-      "column": "limits.min_column_steel_pct",
-      "filter": "configured minimum"
+      "source": "config:config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "codes.limits.column_steel_min_pct",
+      "filter": "sample text para 339"
     },
     "design.column.max_status": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
       "column": "status_words",
       "filter": "max selected column ladder steel check"
     },
     "design.column.min_status": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
       "column": "status_words",
       "filter": "min selected column ladder steel check"
     },
@@ -518,13 +612,13 @@
     },
     "design.column.max_rebar_area_mm2": {
       "source": "computed: 07_Column_Design.csv",
-      "file": " 07_Column_Design.csv",
+      "file": "07_Column_Design.csv",
       "column": "RatioRebar + DesignSect + shared ladder",
       "filter": "governing DesignSect=Column 355 x 355; selected ladder area"
     },
     "design.beam.max_rebar_area_mm2": {
       "source": "computed: 08_Beam_Design.csv",
-      "file": " 08_Beam_Design.csv",
+      "file": "08_Beam_Design.csv",
       "column": "AsTop/AsBot + DesignSect + shared ladder",
       "filter": "maximum selected ladder area"
     },
@@ -542,37 +636,49 @@
     },
     "design.beam.max_provided_pct": {
       "source": "computed: 08_Beam_Design.csv",
-      "file": " 08_Beam_Design.csv",
+      "file": "08_Beam_Design.csv",
       "column": "AsTop/AsBot + DesignSect + shared ladder",
       "filter": "maximum selected area / gross 250x250 mm section"
     },
     "design.beam.max_limit_pct": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
-      "column": "limits.max_beam_steel_pct",
-      "filter": "configured maximum"
+      "source": "config:config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "codes.limits.beam_steel_max_pct",
+      "filter": "sample text para 341"
     },
     "design.beam.min_provided_pct": {
       "source": "computed: 08_Beam_Design.csv",
-      "file": " 08_Beam_Design.csv",
+      "file": "08_Beam_Design.csv",
       "column": "AsTop/AsBot + DesignSect + shared ladder",
       "filter": "minimum selected area / gross section area"
     },
     "design.beam.min_limit_pct": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
-      "column": "limits.min_beam_steel_pct",
-      "filter": "configured minimum"
+      "source": "config:config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "codes.limits.beam_steel_min_pct",
+      "filter": "sample text para 343"
     },
     "design.beam.maximum_reinforcement.status": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "status_words",
+      "filter": "maximum beam steel check"
+    },
+    "design.beam.max_status": {
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
       "column": "status_words",
       "filter": "maximum beam steel check"
     },
     "design.beam.minimum_reinforcement.status": {
-      "source": "computed: config/formats.yaml",
-      "file": " config/formats.yaml",
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "status_words",
+      "filter": "minimum beam steel check"
+    },
+    "design.beam.min_status": {
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
       "column": "status_words",
       "filter": "minimum beam steel check"
     },
@@ -586,7 +692,7 @@
       "source": "etabs_csv:10_Story_Stiffness.csv",
       "file": "10_Story_Stiffness.csv",
       "column": "StiffX/StiffY",
-      "filter": "EQX-ULS/EQY-ULS step 1"
+      "filter": "all rows (the soft-storey check filters the zero-eccentricity step)"
     },
     "analysis.frame_assignments": {
       "source": "etabs_csv:17_Frame_Assignments.csv",
@@ -594,9 +700,15 @@
       "column": "AnalysisSect/DesignSect",
       "filter": "all frame rows"
     },
+    "structural.system_type_generic": {
+      "source": "etabs_csv:17_Frame_Assignments.csv",
+      "file": "17_Frame_Assignments.csv",
+      "column": "Type",
+      "filter": "frame assignments contain beams and columns; no wall rows"
+    },
     "seismic.response_modification_factor_rmu": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
       "column": "response_modification_factor.moment_resisting_frames",
       "filter": "Moment Resisting Frames"
     },
@@ -618,35 +730,17 @@
       "column": "Type/Grade",
       "filter": "all material rows"
     },
-    "irregularity.torsion_ratio": {
-      "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
-      "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "Ratio",
-      "filter": "maximum over supplied rows"
-    },
     "drift.uls_max_x_mm": {
       "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
       "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "Maximum",
-      "filter": "OutputCase=EQX-ULS, Direction=X"
-    },
-    "irregularity.torsion_x_ratio": {
-      "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
-      "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "Ratio",
-      "filter": "OutputCase=EQX-ULS, Direction=X"
+      "column": "Maximum x Rmu",
+      "filter": "OutputCase=EQX-ULS, Direction=X; all steps; cl. 5.5.1.1"
     },
     "drift.uls_max_y_mm": {
       "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
       "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "Maximum",
-      "filter": "OutputCase=EQY-ULS, Direction=Y"
-    },
-    "irregularity.torsion_y_ratio": {
-      "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
-      "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "Ratio",
-      "filter": "OutputCase=EQY-ULS, Direction=Y"
+      "column": "Maximum x Rmu",
+      "filter": "OutputCase=EQY-ULS, Direction=Y; all steps; cl. 5.5.1.1"
     },
     "drift.sls_max_displacement_mm": {
       "source": "etabs_csv:S14_Story_Max_Avg_Displacements.csv",
@@ -669,14 +763,14 @@
     "drift.sls_max_x": {
       "source": "etabs_csv:S01_Story_Drifts.csv",
       "file": "S01_Story_Drifts.csv",
-      "column": "sls_max_x",
-      "filter": "not specified"
+      "column": "Drift",
+      "filter": "Direction=X; maximum over all rows"
     },
     "drift.sls_max_y": {
       "source": "etabs_csv:S01_Story_Drifts.csv",
       "file": "S01_Story_Drifts.csv",
-      "column": "sls_max_y",
-      "filter": "not specified"
+      "column": "Drift",
+      "filter": "Direction=Y; maximum over all rows"
     },
     "drift.sls_joint_max_displacement_mm": {
       "source": "etabs_csv:S13_Joint_Displacements.csv",
@@ -684,605 +778,899 @@
       "column": "Ux",
       "filter": "maximum over S13 joint rows"
     },
+    "seismic.importance_factor_i": {
+      "source": "config:config/nbc105_importance.yaml",
+      "file": "config/nbc105_importance.yaml",
+      "column": "classes.Ordinary Structures.value",
+      "filter": "sample report Table 12: 'Structural Types = Ordinary Structures', 'Importance Factor = 1'"
+    },
+    "table.elements.stair_desc": {
+      "source": "computed: workbook staircase.waist_slab_thickness_mm",
+      "file": "workbook staircase.waist_slab_thickness_mm",
+      "column": "staircase.waist_slab_thickness_mm",
+      "filter": "value in mm + ' mm'"
+    },
+    "table.design.beam_boundary": {
+      "source": "computed: workbook design.beam_support_default",
+      "file": "workbook design.beam_support_default",
+      "column": "Design Inputs",
+      "filter": "default support type; per-beam choice in TASKS T5"
+    },
+    "table.loads.load_assessment": {
+      "source": "computed: src/input_workbook.py load_assessment + config/load_assessment.yaml",
+      "file": "src/input_workbook.py load_assessment + config/load_assessment.yaml",
+      "column": "workbook loads.*/staircase.*, building.story_height_m, 22b_Frame_Sect_Rect.csv t3",
+      "filter": "beam section 'Beam 250 x 430'"
+    },
     "modal.empirical_period_unamplified_s": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "empirical_period_unamplified_s",
-      "filter": "not specified"
+      "source": "computed: config/seismic_formulas.yaml empirical_period",
+      "file": "config/seismic_formulas.yaml empirical_period",
+      "column": "Ta = Ct * H^0.75",
+      "filter": "Ct = 0.075"
     },
     "modal.empirical_period_s": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "empirical_period_s",
-      "filter": "not specified"
+      "source": "computed: config/seismic_formulas.yaml empirical_period",
+      "file": "config/seismic_formulas.yaml empirical_period",
+      "column": "Ta x amplification_factor",
+      "filter": "factor = 1.25"
     },
     "modal.empirical_period_amplification_factor": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "empirical_period_amplification_factor",
-      "filter": "not specified"
+      "source": "computed: config/seismic_formulas.yaml empirical_period",
+      "file": "config/seismic_formulas.yaml empirical_period",
+      "column": "amplification_factor",
+      "filter": "NBC 105:2025 cl. 5.1.3"
+    },
+    "codes.clauses.material_properties": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.eccentricity_intro": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.vertical_force_dist": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.spectral_shape_factor": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.seismic_zoning_factor": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.importance_factor": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.equivalent_static_method": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.load_combinations": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.modal_mass_participation": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=sample_reference"
+    },
+    "codes.clauses.serviceability_drift": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.irregularity_general": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.torsional_irregularity": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.soft_storey": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.mass_irregularity": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.reentrant_corner": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.diaphragm_discontinuity": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.in_plane_discontinuity": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.out_of_plane_offset": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=owner_mapped"
+    },
+    "codes.clauses.extreme_torsion": {
+      "source": "config:config/placeholder_registry.yaml",
+      "file": "config/placeholder_registry.yaml",
+      "column": "target_clause_2025",
+      "filter": "mapping_status=nbc2025_new"
+    },
+    "codes.limits.sls_drift_ratio": {
+      "source": "config:config/nbc105_drift.yaml drift.sls_limit",
+      "file": "config/nbc105_drift.yaml drift.sls_limit",
+      "column": "value",
+      "filter": "clause 5.5.3 (codes.clauses.serviceability_drift)"
+    },
+    "codes.limits.ultimate_story_drift_ratio": {
+      "source": "config:config/nbc105_drift.yaml drift.uls_limit",
+      "file": "config/nbc105_drift.yaml drift.uls_limit",
+      "column": "value",
+      "filter": "clause 5.5.3 (codes.clauses.serviceability_drift)"
+    },
+    "codes.limits.max_deflection_ratio": {
+      "source": "config:config/nbc105_drift.yaml drift.sls_limit",
+      "file": "config/nbc105_drift.yaml drift.sls_limit",
+      "column": "value",
+      "filter": "clause 5.5.3 (codes.clauses.serviceability_drift)"
+    },
+    "codes.limits.torsional_disp_ratio": {
+      "source": "config:config/nbc105_drift.yaml torsion.irregular_ratio",
+      "file": "config/nbc105_drift.yaml torsion.irregular_ratio",
+      "column": "value",
+      "filter": "clause 5.4.2.1 (codes.clauses.torsional_irregularity)"
+    },
+    "codes.limits.modal_mass_part_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 321)",
+      "file": "config/code_limits.yaml (sample text para 321)",
+      "column": "value",
+      "filter": "clause 7.3 (codes.clauses.modal_mass_participation)"
+    },
+    "codes.limits.soft_storey_adj_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 452)",
+      "file": "config/code_limits.yaml (sample text para 452)",
+      "column": "value",
+      "filter": "clause 5.4.1.2 (codes.clauses.soft_storey)"
+    },
+    "codes.limits.soft_storey_avg_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 452)",
+      "file": "config/code_limits.yaml (sample text para 452)",
+      "column": "value",
+      "filter": "clause 5.4.1.2 (codes.clauses.soft_storey)"
+    },
+    "codes.limits.mass_irregularity_diff_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 462)",
+      "file": "config/code_limits.yaml (sample text para 462)",
+      "column": "value",
+      "filter": "clause 5.4.1.5 (codes.clauses.mass_irregularity)"
+    },
+    "codes.limits.reentrant_proj_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 468)",
+      "file": "config/code_limits.yaml (sample text para 468)",
+      "column": "value",
+      "filter": "clause 5.4.2.3 (codes.clauses.reentrant_corner)"
+    },
+    "codes.limits.diaphragm_opening_area_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 474)",
+      "file": "config/code_limits.yaml (sample text para 474)",
+      "column": "value",
+      "filter": "clause 5.4.2.4 (codes.clauses.diaphragm_discontinuity)"
+    },
+    "codes.limits.diaphragm_stiffness_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 474)",
+      "file": "config/code_limits.yaml (sample text para 474)",
+      "column": "value",
+      "filter": "clause 5.4.2.4 (codes.clauses.diaphragm_discontinuity)"
+    },
+    "codes.limits.torsional_extreme_ratio": {
+      "source": "config:config/nbc105_drift.yaml torsion.extreme_ratio",
+      "file": "config/nbc105_drift.yaml torsion.extreme_ratio",
+      "column": "value",
+      "filter": "clause 5.4.2.1 (codes.clauses.torsional_irregularity)"
+    },
+    "codes.limits.column_steel_min_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 339)",
+      "file": "config/code_limits.yaml (sample text para 339)",
+      "column": "value",
+      "filter": "clause None (None)"
+    },
+    "codes.limits.column_steel_max_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 336)",
+      "file": "config/code_limits.yaml (sample text para 336)",
+      "column": "value",
+      "filter": "clause None (None)"
+    },
+    "codes.limits.beam_steel_max_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 341)",
+      "file": "config/code_limits.yaml (sample text para 341)",
+      "column": "value",
+      "filter": "clause None (None)"
+    },
+    "codes.limits.beam_steel_min_pct": {
+      "source": "config:config/code_limits.yaml (sample text para 343)",
+      "file": "config/code_limits.yaml (sample text para 343)",
+      "column": "value",
+      "filter": "clause None (None)"
+    },
+    "codes.limits.esm_max_height_m": {
+      "source": "config:config/code_limits.yaml (sample text para 304)",
+      "file": "config/code_limits.yaml (sample text para 304)",
+      "column": "value",
+      "filter": "clause 3.2.1 (codes.clauses.equivalent_static_method)"
+    },
+    "codes.limits.m20_max_height_m": {
+      "source": "config:config/code_limits.yaml (sample text para 156)",
+      "file": "config/code_limits.yaml (sample text para 156)",
+      "column": "value",
+      "filter": "clause Annex A, Cl. 2.1 (codes.clauses.material_properties)"
+    },
+    "table.modal.rayleigh_x.rows": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "MassX, VX (Top), Average",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Wi = MassX x g (g = 9.80665 from config/seismic_formulas.yaml)"
+    },
+    "totals.fi_di_x": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "sum Fi*di",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Wi = MassX x g (g = 9.80665 from config/seismic_formulas.yaml)"
+    },
+    "totals.wi_di2_x": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "sum Wi*di^2",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Wi = MassX x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
     "modal.rayleigh_period_x_s": {
       "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "file": " tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "column": "MassX/MassY, VX/VY, Average",
-      "filter": "Story matched; OutputCase=EQX-ULS/EQY-ULS; StepNumber=1"
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "T = 2*pi*sqrt(sum(Wi*di^2) / (g*sum(Fi*di)))",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Wi = MassX x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
-    "totals.fi_di_x": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "Fi*di",
-      "filter": "all matched stories"
+    "table.modal.rayleigh_y.rows": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "MassY, VY (Top), Average",
+      "filter": "OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k); Wi = MassY x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
-    "totals.wi_di2_x": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "Wi*di²",
-      "filter": "all matched stories"
+    "totals.fi_di_y": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "sum Fi*di",
+      "filter": "OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k); Wi = MassY x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
-    "table.modal.rayleigh_x": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "rayleigh_x",
-      "filter": "not specified"
+    "totals.wi_di2_y": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "sum Wi*di^2",
+      "filter": "OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k); Wi = MassY x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
     "modal.rayleigh_period_y_s": {
       "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "file": " tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "column": "MassX/MassY, VX/VY, Average",
-      "filter": "Story matched; OutputCase=EQX-ULS/EQY-ULS; StepNumber=1"
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
+      "column": "T = 2*pi*sqrt(sum(Wi*di^2) / (g*sum(Fi*di)))",
+      "filter": "OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k); Wi = MassY x g (g = 9.80665 from config/seismic_formulas.yaml)"
     },
-    "totals.fi_di_y": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "Fi*di",
-      "filter": "all matched stories"
+    "table.seismic.vertical_force_dist.rows": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "column": "MassX, VX (Top), Height",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); k = HEIGHTEXPONENT 1.004 of that pattern; hi from 12_Story_Definitions.csv"
     },
-    "totals.wi_di2_y": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "Wi*di²",
-      "filter": "all matched stories"
+    "totals.wi_kg": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "column": "sum MassX x 1000",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); k = HEIGHTEXPONENT 1.004 of that pattern; hi from 12_Story_Definitions.csv"
     },
-    "table.modal.rayleigh_y": {
-      "source": "computed: Rayleigh rows",
-      "file": " Rayleigh rows",
-      "column": "rayleigh_y",
-      "filter": "not specified"
+    "totals.wi_hik": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "column": "sum Wi*hi^k",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); k = HEIGHTEXPONENT 1.004 of that pattern; hi from 12_Story_Definitions.csv"
+    },
+    "totals.fi": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/12_Story_Definitions.csv",
+      "column": "sum Fi (X)",
+      "filter": "OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); k = HEIGHTEXPONENT 1.004 of that pattern; hi from 12_Story_Definitions.csv"
+    },
+    "table.modal.periods_mass_part.rows": {
+      "source": "etabs_csv:tables/02_Modal_Mass_Ratios.csv",
+      "file": "tables/02_Modal_Mass_Ratios.csv",
+      "column": "Case, Mode, Period, UX, UY, SumUX, SumUY",
+      "filter": "all modal rows, verbatim"
     },
     "modal.rayleigh_period_s": {
-      "source": "computed: tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "file": " tables/09_Centers_Mass_Rigid.csv + tables/05_Story_Forces.csv + tables/33_Story_Max_Avg_Displacements.csv",
-      "column": "Rayleigh Y",
-      "filter": "sample rule uses governing Y-direction result"
+      "source": "computed: modal.rayleigh_period_x_s / modal.rayleigh_period_y_s",
+      "file": "modal.rayleigh_period_x_s / modal.rayleigh_period_y_s",
+      "column": "min(Rayleigh X, Rayleigh Y)",
+      "filter": "governing (lower) Rayleigh period: Y"
+    },
+    "modal.rayleigh_governing_direction": {
+      "source": "computed: modal.rayleigh_period_x_s / modal.rayleigh_period_y_s",
+      "file": "modal.rayleigh_period_x_s / modal.rayleigh_period_y_s",
+      "column": "min(Rayleigh X, Rayleigh Y)",
+      "filter": "lower Rayleigh period"
+    },
+    "seismic.design_period_used_s": {
+      "source": "computed",
+      "file": "computed",
+      "column": "min(1.25 Ta, Rayleigh)",
+      "filter": "NBC 105:2025 cl. 5.1.3: the lesser of the amplified empirical and the Rayleigh period"
     },
     "modal.selected_period_method": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "source": "computed",
+      "file": "computed",
       "column": "empirical_period_s/rayleigh_period_s",
       "filter": "lower of empirical and governing Rayleigh period"
     },
-    "totals.wi_kg": {
-      "source": "computed: tables/09_Centers_Mass_Rigid.csv",
-      "file": " tables/09_Centers_Mass_Rigid.csv",
-      "column": "MassX",
-      "filter": "all story rows; tonnes converted to kg"
+    "analysis.scope_check": {
+      "source": "computed: config/nbc105_spectrum.yaml",
+      "file": "config/nbc105_spectrum.yaml",
+      "column": "design period vs Tc",
+      "filter": "scope guard (CLAUDE.md section 4)"
     },
-    "totals.wi_hik": {
-      "source": "computed: tables/09_Centers_Mass_Rigid.csv + $STORYDATA",
-      "file": " tables/09_Centers_Mass_Rigid.csv + $STORYDATA",
-      "column": "MassX, StoryHt",
-      "filter": "all matched story rows; k=seismic.distribution_exponent_k"
-    },
-    "totals.fi": {
-      "source": "computed: tables/03_Base_Reactions.csv",
-      "file": " tables/03_Base_Reactions.csv",
-      "column": "FX/FY",
-      "filter": "EQX-ULS/EQY-ULS governing base reaction"
-    },
-    "seismic.importance_factor_i": {
+    "seismic.distribution_exponent_k": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "site_parameters.importance_factor_i",
-      "filter": "explicit project-approved site parameter; ETABS/Excel value absent"
+      "file": "config/seismic_formulas.yaml",
+      "column": "design_period_used_s",
+      "filter": "NBC 105:2025 cl. 6.3"
     },
     "seismic.alpha": {
       "source": "computed: config/nbc105_spectrum.yaml",
-      "file": " config/nbc105_spectrum.yaml",
+      "file": "config/nbc105_spectrum.yaml",
       "column": "constant_shape_factor",
-      "filter": "soil_classes.C; T <= Tc"
+      "filter": "soil_classes.C; T < Tc"
     },
     "seismic.tc": {
       "source": "computed: config/nbc105_spectrum.yaml",
-      "file": " config/nbc105_spectrum.yaml",
+      "file": "config/nbc105_spectrum.yaml",
       "column": "Tc",
       "filter": "soil_classes.C"
     },
     "seismic.spectral_shape_factor_cht": {
       "source": "computed: config/nbc105_spectrum.yaml",
-      "file": " config/nbc105_spectrum.yaml",
+      "file": "config/nbc105_spectrum.yaml",
       "column": "constant_shape_factor",
-      "filter": "soil_classes.C; plateau T <= Tc"
+      "filter": "soil_classes.C; plateau T < Tc"
     },
     "seismic.hsc_uls": {
       "source": "computed: config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "file": " config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "column": "Ch, Z, I, Rmu, Omega_s",
-      "filter": "T <= Tc"
+      "file": "config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "column": "Ch, Z, I, Rmu, Omega_u",
+      "filter": "T < Tc"
     },
     "seismic.hsc_sls": {
       "source": "computed: config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "file": " config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "column": "Ch, Z, Omega_s",
-      "filter": "SLS factor=0.20; T <= Tc"
+      "file": "config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "column": "sls_factor x Ch Z I / Omega_s",
+      "filter": "T < Tc"
     },
     "seismic.elastic_site_spectra_c": {
       "source": "computed: config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "file": " config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "file": "config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
       "column": "Ch, Z, I",
-      "filter": "plateau branch; T <= Tc"
+      "filter": "plateau branch; T < Tc"
     },
     "seismic.elastic_site_spectra_cs": {
       "source": "computed: config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "file": " config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
-      "column": "Ch, Z, I, serviceability factor",
-      "filter": "plateau branch; T <= Tc"
+      "file": "config/nbc105_spectrum.yaml + config/seismic_formulas.yaml",
+      "column": "sls_factor x C",
+      "filter": "plateau branch; T < Tc"
     },
     "seismic.time_coefficient_kt": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
       "column": "empirical_period.Ct",
       "filter": "Ta = kt * H^0.75"
     },
     "structural.system_type": {
       "source": "computed: tables/17_Frame_Assignments.csv",
-      "file": " tables/17_Frame_Assignments.csv",
+      "file": "tables/17_Frame_Assignments.csv",
       "column": "Type",
       "filter": "beam and column frame assignments; no wall rows"
     },
+    "structural.system_type_table_5_2": {
+      "source": "computed: config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
+      "column": "overstrength.moment_resisting",
+      "filter": "system_type=Moment Resisting Frames"
+    },
     "materials.as_building_is_less_than_12_m": {
-      "source": "computed: $STORYDATA + CONCRETE",
-      "file": " $STORYDATA + CONCRETE",
+      "source": "computed: e2k $STORYDATA + MATERIAL",
+      "file": "e2k $STORYDATA + MATERIAL",
       "column": "StoryHt, Fc",
-      "filter": "height_period_m < 12 m"
+      "filter": "total height 9.525 m < 12 m (codes.limits.m20_max_height_m)"
+    },
+    "slab.type": {
+      "source": "computed: e2k $SLABPROPERTIES",
+      "file": "e2k $SLABPROPERTIES",
+      "column": "Slab property type",
+      "filter": "slab property exists in parsed ULS e2k"
+    },
+    "design.overstrength_ultimate": {
+      "source": "computed: config/seismic_formulas.yaml overstrength.moment_resisting",
+      "file": "config/seismic_formulas.yaml overstrength.moment_resisting",
+      "column": "ultimate",
+      "filter": "Table 5-2"
+    },
+    "design.overstrength_serviceability": {
+      "source": "computed: config/seismic_formulas.yaml overstrength.moment_resisting",
+      "file": "config/seismic_formulas.yaml overstrength.moment_resisting",
+      "column": "serviceability",
+      "filter": "Table 5-2"
     },
     "table.design.overstrength_factors": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
       "column": "overstrength.moment_resisting",
       "filter": "NBC 105:2025 Table 5-2 moment-resisting system"
     },
+    "drift.kd_applied": {
+      "source": "computed: builder option",
+      "file": "builder option",
+      "column": "apply_kd",
+      "filter": "off by default (TASKS T4g e)"
+    },
     "drift.uls_drift_x": {
-      "source": "computed: tables/04_Story_Drifts.csv + config/seismic_formulas.yaml",
-      "file": " tables/04_Story_Drifts.csv + config/seismic_formulas.yaml",
-      "column": "Drift, Rmu",
-      "filter": "EQX-ULS; maximum story drift"
+      "source": "computed: tables/04_Story_Drifts.csv x Rmu",
+      "file": "tables/04_Story_Drifts.csv x Rmu",
+      "column": "Drift, Rmu, kd",
+      "filter": "EQX-ULS; maximum story drift; cl. 5.5.1.1"
     },
     "drift.sls_drift_x": {
       "source": "etabs_csv:S01_Story_Drifts.csv",
       "file": "S01_Story_Drifts.csv",
-      "column": "Drift",
-      "filter": "EQX-SLS; maximum story drift"
+      "column": "Drift, kd",
+      "filter": "EQX-SLS; maximum story drift; cl. 5.5.1.2"
     },
     "drift.sls_drift_x_printed": {
-      "source": "computed: docs/sample image49.jpeg",
-      "file": " docs/sample image49.jpeg",
+      "source": "computed",
+      "file": "computed",
       "column": "Drift",
-      "filter": "EQX-SLS; printed precision=5"
+      "filter": "printed precision=5"
     },
     "drift.uls_drift_y": {
-      "source": "computed: tables/04_Story_Drifts.csv + config/seismic_formulas.yaml",
-      "file": " tables/04_Story_Drifts.csv + config/seismic_formulas.yaml",
-      "column": "Drift, Rmu",
-      "filter": "EQY-ULS; maximum story drift"
+      "source": "computed: tables/04_Story_Drifts.csv x Rmu",
+      "file": "tables/04_Story_Drifts.csv x Rmu",
+      "column": "Drift, Rmu, kd",
+      "filter": "EQY-ULS; maximum story drift; cl. 5.5.1.1"
     },
     "drift.sls_drift_y": {
       "source": "etabs_csv:S01_Story_Drifts.csv",
       "file": "S01_Story_Drifts.csv",
-      "column": "Drift",
-      "filter": "EQY-SLS; maximum story drift"
+      "column": "Drift, kd",
+      "filter": "EQY-SLS; maximum story drift; cl. 5.5.1.2"
     },
     "drift.sls_drift_y_printed": {
-      "source": "computed: docs/sample image49.jpeg",
-      "file": " docs/sample image49.jpeg",
+      "source": "computed",
+      "file": "computed",
       "column": "Drift",
-      "filter": "EQY-SLS; printed precision=5"
+      "filter": "printed precision=5"
     },
-    "seismic.design_period_used_s": {
-      "source": "computed",
-      "file": "computed",
-      "column": "design_period_used_s",
-      "filter": "not specified"
+    "drift.uls_check": {
+      "source": "computed: config/nbc105_drift.yaml",
+      "file": "config/nbc105_drift.yaml",
+      "column": "drift.uls_limit",
+      "filter": "max design drift 0.01730 vs 0.025 (cl. 5.5.3)"
     },
-    "seismic.distribution_exponent_k": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "design_period_used_s",
-      "filter": "NBC 105 linear interpolation between 0.5 s and 2.5 s"
+    "drift.sls_check": {
+      "source": "computed: config/nbc105_drift.yaml",
+      "file": "config/nbc105_drift.yaml",
+      "column": "drift.sls_limit",
+      "filter": "max drift 0.00293 vs 0.006 (cl. 5.5.3)"
     },
-    "design.overstrength_ultimate": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "overstrength_ultimate",
-      "filter": "not specified"
+    "irregularity.torsion_details": {
+      "source": "computed: nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "file": "nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "column": "Ux/Uy per joint",
+      "filter": "zero-eccentricity step per direction"
     },
-    "design.overstrength_serviceability": {
-      "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
-      "column": "overstrength_serviceability",
-      "filter": "not specified"
+    "irregularity.torsion_ratio": {
+      "source": "computed: nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "file": "nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "column": "delta_max/delta_min",
+      "filter": "EQX-ULS, Story2, step 1"
     },
-    "irregularity.torsion_result": {
-      "source": "computed",
-      "file": "computed",
-      "column": "torsion_result",
-      "filter": "not specified"
+    "irregularity.torsion_category": {
+      "source": "computed: nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "file": "nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "column": "ratio vs config/nbc105_drift.yaml torsion",
+      "filter": "worst direction"
+    },
+    "analysis.torsional_irregularity_result": {
+      "source": "computed: nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "file": "nbc105_drift.torsion_check (tables/32_Joint_Displacements.csv, ULS .e2k)",
+      "column": "variant",
+      "filter": "category=extreme"
+    },
+    "analysis.soft_storey_rows": {
+      "source": "computed: tables/10_Story_Stiffness.csv",
+      "file": "tables/10_Story_Stiffness.csv",
+      "column": "StiffX/StiffY",
+      "filter": "X: OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Y: OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k)"
     },
     "analysis.soft_storey_result": {
       "source": "computed: tables/10_Story_Stiffness.csv",
-      "file": " tables/10_Story_Stiffness.csv",
+      "file": "tables/10_Story_Stiffness.csv",
       "column": "StiffX/StiffY",
-      "filter": "adjacent-storey stiffness ratio; threshold=0.70"
+      "filter": "X: OutputCase=EQX-ULS; StepNumber=1 (DIR \"X X+ECC X-ECC\" in the ULS .e2k); Y: OutputCase=EQY-ULS; StepNumber=1 (DIR \"Y Y+ECC Y-ECC\" in the ULS .e2k); cl. 5.4.1.2"
+    },
+    "analysis.mass_irregularity_rows": {
+      "source": "computed: tables/09_Centers_Mass_Rigid.csv",
+      "file": "tables/09_Centers_Mass_Rigid.csv",
+      "column": "MassX",
+      "filter": "MassX; basis=smaller_mass; excluded=['Story3'] (workbook irregularity.mass_excluded_storeys); cl. 5.4.1.5"
     },
     "analysis.mass_irregularity_result": {
       "source": "computed: tables/09_Centers_Mass_Rigid.csv",
-      "file": " tables/09_Centers_Mass_Rigid.csv",
-      "column": "MassX/MassY",
-      "filter": "consecutive-storey relative mass change; threshold=0.50"
+      "file": "tables/09_Centers_Mass_Rigid.csv",
+      "column": "MassX",
+      "filter": "MassX; basis=smaller_mass; excluded=['Story3'] (workbook irregularity.mass_excluded_storeys); cl. 5.4.1.5"
+    },
+    "analysis.in_plane_discontinuity_result": {
+      "source": "computed: workbook irregularity.in_plane_discontinuity",
+      "file": "workbook irregularity.in_plane_discontinuity",
+      "column": "irregularity.in_plane_discontinuity",
+      "filter": "declared No"
+    },
+    "analysis.reentrant_corner_result": {
+      "source": "computed: workbook irregularity.reentrant_corner",
+      "file": "workbook irregularity.reentrant_corner",
+      "column": "irregularity.reentrant_corner",
+      "filter": "declared No"
+    },
+    "analysis.diaphragm_discontinuity_result": {
+      "source": "computed: workbook irregularity.diaphragm_discontinuity",
+      "file": "workbook irregularity.diaphragm_discontinuity",
+      "column": "irregularity.diaphragm_discontinuity",
+      "filter": "declared No"
+    },
+    "analysis.out_of_plane_offset_result": {
+      "source": "computed: workbook irregularity.out_of_plane_offset",
+      "file": "workbook irregularity.out_of_plane_offset",
+      "column": "irregularity.out_of_plane_offset",
+      "filter": "declared No"
+    },
+    "analysis.scale_factor_applicable": {
+      "source": "computed: decision D6",
+      "file": "decision D6",
+      "column": "no response-spectrum case",
+      "filter": "ESM only; ESM-vs-modal scale factor not applicable"
+    },
+    "analysis.esm_applicability_statement": {
+      "source": "computed: config/code_limits.yaml",
+      "file": "config/code_limits.yaml",
+      "column": "codes.limits.esm_max_height_m",
+      "filter": "H = 9.525 m <= 15 m (cl. 3.2.1)"
+    },
+    "drift.separation.review_note": {
+      "source": "config:config/nbc105_drift.yaml",
+      "file": "config/nbc105_drift.yaml",
+      "column": "building_separation.review_note",
+      "filter": "needs_engineer_review: true"
+    },
+    "drift.separation.status": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "no neighbour-building input file given (--building-separation); inputs\\building_separation.example.yaml is an example and is never read as project data"
+    },
+    "drift.separation.required_mm": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "no neighbour-building input file given (--building-separation); inputs\\building_separation.example.yaml is an example and is never read as project data"
+    },
+    "drift.separation.provided_mm": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "no neighbour-building input file given (--building-separation); inputs\\building_separation.example.yaml is an example and is never read as project data"
     },
     "table.seismic.empirical_period": {
       "source": "computed: config/seismic_formulas.yaml",
-      "file": " config/seismic_formulas.yaml",
+      "file": "config/seismic_formulas.yaml",
       "column": "empirical_period",
-      "filter": "not specified"
-    },
-    "table.seismic.vertical_force_dist": {
-      "source": "computed: 09_Centers_Mass_Rigid.csv + story elevations",
-      "file": " 09_Centers_Mass_Rigid.csv + story elevations",
-      "column": "vertical_force_dist",
-      "filter": "not specified"
+      "filter": "building.total_height_m"
     },
     "table.drift.uls_displacement_figures_x_y": {
       "source": "etabs_csv:33_Story_Max_Avg_Displacements.csv",
       "file": "33_Story_Max_Avg_Displacements.csv",
-      "column": "uls_displacement_figures_x_y",
-      "filter": "not specified"
-    },
-    "table.drift.sls_displacement_figures_x_y": {
-      "source": "etabs_csv:S14_Story_Max_Avg_Displacements.csv",
-      "file": "S14_Story_Max_Avg_Displacements.csv",
-      "column": "sls_displacement_figures_x_y",
-      "filter": "not specified"
+      "column": "Maximum/Average x Rmu x kd",
+      "filter": "cases ['EQX-ULS', 'EQY-ULS']"
     },
     "table.drift.uls_story_drift_figures_x_y": {
       "source": "etabs_csv:04_Story_Drifts.csv",
       "file": "04_Story_Drifts.csv",
-      "column": "uls_story_drift_figures_x_y",
-      "filter": "not specified"
+      "column": "Drift x Rmu x kd",
+      "filter": "cases ['EQX-ULS', 'EQY-ULS']; limit cl. 5.5.3"
+    },
+    "table.drift.sls_displacement_figures_x_y": {
+      "source": "etabs_csv:S14_Story_Max_Avg_Displacements.csv",
+      "file": "S14_Story_Max_Avg_Displacements.csv",
+      "column": "Maximum/Average x kd",
+      "filter": "cases ['EQX-SLS', 'EQY-SLS']"
     },
     "table.drift.sls_story_drift_figures_x_y": {
       "source": "etabs_csv:S01_Story_Drifts.csv",
       "file": "S01_Story_Drifts.csv",
-      "column": "sls_story_drift_figures_x_y",
-      "filter": "not specified"
+      "column": "Drift x kd",
+      "filter": "cases ['EQX-SLS', 'EQY-SLS']; limit cl. 5.5.3"
     },
-    "figure.materials.concrete": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.eqx_eccentricity": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.eqx_eccentricity_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.acc_eccentricity": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.acc_eccentricity_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "foundation.modeling_software": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "The software/version narrative is project-specific and may be omitted."
-    },
-    "figure.loads.cases": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.project.mass_sources_considered": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.project.mass_sources_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.modal.uls_force_distribution": {
-      "source": "computed",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "table.seismic.design_parameters": {
-      "source": "computed",
-      "file": "",
-      "column": "",
-      "filter": "Column schema needs owner review; sample table has blank/unlabelled headers."
-    },
-    "figure.elements.design_for_frames": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "table.design.slab_design_output": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Column schema needs owner review; sample table has blank/unlabelled headers."
-    },
-    "table.design.beam_deflection_check": {
-      "source": "computed",
-      "file": "",
-      "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
-    },
-    "figure.elements.beams_design": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.beams_design_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.reaction_uls": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.reaction_uls_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.reaction_uls_c": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.design_main": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.design_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.design_c": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.foundation.design_d": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.drift.displacement": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.drift.displacement_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.torsional": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.soft_story": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.soft_story_panel_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.in_plane": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.re_entrant_corners": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.diaphragm": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.irregularity.out_of_plane_offset": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.rebar_grid_a": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.rebar_grid_b": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.rebar_story1": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.rebar_story2": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
-    },
-    "figure.elements.rebar_story3": {
-      "source": "etabs_api",
-      "file": "",
-      "column": "",
-      "filter": "Generated from ETABS or supplied by the user; the figure manager must resolve its source."
+    "qa.blocking_issues": {
+      "source": "computed: src/context_builder.py",
+      "file": "src/context_builder.py",
+      "column": "blocking findings",
+      "filter": "extreme torsional irregularity and other not-permitted configurations"
     },
     "foundation.type": {
-      "source": "computed",
-      "file": "",
+      "source": "deferred",
+      "file": "config/deferred.yaml",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "Type of foundation (Table 3, Structural System & Foundation): foundation design is halted (D18)."
+    },
+    "foundation.soil_bearing": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Soil bearing capacity statement: bearing-capacity checks are halted (D18)."
     },
     "foundation.support_condition": {
-      "source": "computed",
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Support-condition wording derived from foundation type and soil (C.5): halted (D8, D18)."
+    },
+    "table.elements.foundation_desc": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Foundation row of the structural elements table: foundation design is halted (D18)."
+    },
+    "figure.foundation.design_main": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Foundation design sheet image (F.7): foundation design is halted (D18)."
+    },
+    "figure.foundation.design_b": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Foundation design sheet image (F.7): foundation design is halted (D18)."
+    },
+    "figure.foundation.design_c": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Foundation design sheet image (F.7): foundation design is halted (D18)."
+    },
+    "figure.foundation.design_d": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Foundation design sheet image (F.7): foundation design is halted (D18)."
+    },
+    "foundation.soil_class": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": "Soil class input of the foundation support-condition rule (D8): halted (D18). The seismic site soil class seismic.soil_class is not deferred."
+    },
+    "foundation.point_restraint_cross_check": {
+      "source": "deferred",
+      "file": "config/deferred.yaml",
+      "column": "",
+      "filter": ".e2k restraint cross-check input of the foundation support-condition rule: halted (D18)."
+    },
+    "table.client.general_information": {
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "Computed from foundation.type and foundation.soil_class per owner decision. .e2k $POINTRESTRAINTS provides a cross-check input."
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "table.codes.references": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "table.building.general_information": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "table.design.system_foundation": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "table.modifiers.effective_stiffness": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "project.brick_specs": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Not referenced by the template (fixed sample text)."
+    },
+    "building.occupancy": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Not referenced by the template (fixed sample text)."
+    },
+    "table.loads.live_load_intensity": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Table built by the builder from ETABS data or fixed template text, not a user input."
+    },
+    "table.seismic.design_parameters": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "not computed: an owner decision: the column schema of sample Table 12 needs owner review (registry condition); the template prints Table 12 through the individual seismic.* keys; registry source: computed"
+    },
+    "table.design.slab_design_output": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "not computed: TASKS T6 (slab design per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api"
+    },
+    "table.design.beam_deflection_check": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "analysis.foundation_reaction_combination": {
-      "source": "etabs_api",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "Caption text is variable; retain the existing foundation reaction image."
+      "filter": "not computed: an owner decision: foundation-reaction caption, foundation work is halted (D18); TASKS T7 (images to tables) skipped by the owner on 2026-12-16; registry source: etabs_api"
     },
-    "analysis.in_plane_discontinuity_result": {
-      "source": "computed",
+    "table.elements.wall_desc": {
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "Select the result variant from computed project checks."
+      "filter": "Not referenced by the template."
     },
-    "analysis.reentrant_corner_result": {
-      "source": "computed",
+    "building.occupancy_sentence": {
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "Select the result variant from computed project checks."
+      "filter": "Not referenced by the template (fixed sample text)."
     },
     "table.design.beam_effective_span": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_overall_depth": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_effective_depth": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_basic_ld_ratio": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_ast_req": {
-      "source": "etabs_api",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved etabs_api source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: etabs_api"
+    },
+    "table.design.beam_ast_prov": {
+      "source": "unresolved",
+      "file": "",
+      "column": "",
+      "filter": "Provided steel from the bar-selection ladder of generate_sls_drift_report.py (D10, TASKS T5)."
     },
     "table.design.beam_pt": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_fs": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_mod_factor": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_permissible_ld": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_provided_ld": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
     },
     "table.design.beam_check_result": {
-      "source": "computed",
+      "source": "unresolved",
       "file": "",
       "column": "",
-      "filter": "no resolved computed source value was found in the available ETABS exports"
+      "filter": "not computed: TASKS T5 (beam deflection check per IS 456:2000), skipped by the owner on 2026-12-15; registry source: computed"
+    },
+    "building.storeys_count_numeric": {
+      "source": "alias of building.storeys_above_grade",
+      "file": "alias of building.storeys_above_grade",
+      "column": "building.storeys_above_grade",
+      "filter": "e2k:tables\\Chatra Bahadur Ramel_ULS.e2k"
+    },
+    "seismic.importance_factor_i_table": {
+      "source": "alias of seismic.importance_factor_i",
+      "file": "alias of seismic.importance_factor_i",
+      "column": "seismic.importance_factor_i",
+      "filter": "config:config/nbc105_importance.yaml"
     }
   }
 }

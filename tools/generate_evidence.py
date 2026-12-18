@@ -156,8 +156,8 @@ def seismic_comparison(uls, sls):
     # The configured C(T) is the constant branch for soil C.  The project
     # sample/config supplies Z, I and the serviceability Omega_s=1.25.
     import yaml
-    spectrum = yaml.safe_load((ROOT / "config" / "nbc105_spectrum.yaml").read_text())
-    sample = yaml.safe_load((ROOT / "config" / "sample_context.yaml").read_text())
+    spectrum = yaml.safe_load((ROOT / "config" / "nbc105_spectrum.yaml").read_text(encoding="utf-8"))
+    sample = yaml.safe_load((ROOT / "config" / "sample_context.yaml").read_text(encoding="utf-8"))
     c_t = float(spectrum["soil_classes"]["C"]["constant_shape_factor"])
     seismic = sample.get("seismic", {})
     z = float(seismic["zone_factor_z"])

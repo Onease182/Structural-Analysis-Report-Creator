@@ -2,6 +2,7 @@
 # The constant branch is usable; decay branches remain unresolved until the
 # engineer supplies equation 4.1(2).
 clause: "NBC 105:2025 Table 4-1 / equation 4.1(2)"
+sls_factor: 0.20                 # cl. 4.2: SLS elastic site spectrum Cs(T) = 0.20 C(T)
 soil_classes:
   C:
     Ta: 0.1

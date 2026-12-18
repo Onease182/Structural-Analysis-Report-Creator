@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Structural Report Creator{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('home') }}">Structural Report Creator</a>
+  <span class="sub">NBC 105:2025 report inputs</span>
+  {% if p %}<span class="crumb">/ {{ p.name }}{% if p.readonly %} <span class="badge ro">read-only sample</span>{% endif %}</span>{% endif %}
+</header>
+<div class="layout">
+{% if p %}
+<nav class="side">
+  <a href="{{ url_for('overview', name=p.name) }}" class="{{ 'on' if request.endpoint == 'overview' }}">Overview</a>
+  <a href="{{ url_for('settings', name=p.name) }}" class="{{ 'on' if request.endpoint == 'settings' }}">Project settings</a>
+  <div class="group">Workbook inputs</div>
+  {% for s in sheets %}
+  <a href="{{ url_for('inputs', name=p.name, sheet=s.id) }}"
+     class="{{ 'on' if request.endpoint == 'inputs' and request.view_args.sheet == s.id }}">{{ s.name }}</a>
+  {% endfor %}
+  <div class="group">Report</div>
+  <a href="{{ url_for('images', name=p.name) }}" class="{{ 'on' if request.endpoint == 'images' }}">Images</a>
+  <a href="{{ url_for('run', name=p.name) }}" class="{{ 'on' if request.endpoint == 'run' }}">Run &amp; outputs</a>
+</nav>
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</div>
+<script>const TOKEN = {{ token|tojson }};</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

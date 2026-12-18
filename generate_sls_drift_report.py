@@ -119,6 +119,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nbc105_drift as nd
+from src import project_config as pc  # noqa: E402
 
 DEFAULT_COLUMN_LADDER = "4-16+4-12,8-16,4-20+4-16,8-20,4-25+4-20,8-25"
 DEFAULT_BEAM_LADDER = "3-12,2-16+1-12,3-16,2-20+1-16,3-20,2-20+2-16,4-20,5-20,6-20,3-25,4-25,5-25"
@@ -134,22 +135,26 @@ STATUS_FILL = {"PASS": GREEN, "COMPLIANT": GREEN, "FAIL": RED, "NON-COMPLIANT": 
 # ----------------------------------------------------------------------------
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--tables", type=Path, default=Path("sls_tables"))
-    p.add_argument("--output", type=Path, default=Path("report/SLS_Drift_Check.jpg"))
-    p.add_argument("--case-x", default="EQX-SLS")
-    p.add_argument("--case-y", default="EQY-SLS")
+    p.add_argument("--project", default=None,
+                   help="project NAME: projects/NAME/config.yaml gives case names and Rmu; tables from projects/NAME/sls_tables and "
+                        "projects/NAME/tables, images to projects/NAME/report. Without it, --tables, --uls-tables, the case "
+                        "names and --uls-scale must all be given")
+    p.add_argument("--tables", type=Path, default=None, help="SLS package folder (default: projects/NAME/sls_tables)")
+    p.add_argument("--output", type=Path, default=None, help="default: projects/NAME/report/SLS_Drift_Check.jpg")
+    p.add_argument("--case-x", default=None, help="SLS case, X (default: project config)")
+    p.add_argument("--case-y", default=None, help="SLS case, Y (default: project config)")
     p.add_argument("--drift-config", type=Path, default=None, help="default: config/nbc105_drift.yaml (limits, clauses, kd table)")
     p.add_argument("--limit", type=float, default=None, help="SLS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
     p.add_argument("--kd", type=float, default=1.0, help="kd applied to the compliance result (default 1.0 = not applied)")
     p.add_argument("--kd-info", type=float, default=None, help="kd for the informative sensitivity only (default: Table 6-1 value for the number of storeys)")
-    p.add_argument("--uls-x", default="EQX-ULS", help="ULS load case, X direction")
-    p.add_argument("--uls-y", default="EQY-ULS", help="ULS load case, Y direction")
+    p.add_argument("--uls-x", default=None, help="ULS load case, X direction (default: project config)")
+    p.add_argument("--uls-y", default=None, help="ULS load case, Y direction (default: project config)")
     p.add_argument("--uls-limit", type=float, default=None, help="ULS inter-storey drift ratio limit (default: config, cl. 5.5.3)")
     p.add_argument("--uls-disp-factor", type=float, default=None, help="reference only: ULS roof displacement / H (default: config)")
     p.add_argument("--sls-disp-factor", type=float, default=None, help="reference only: SLS roof displacement / H (default: config)")
     p.add_argument("--uls-scale", type=float, default=None,
                    help="ductility factor Rmu applied to ULS displacements and drifts (NBC 105:2025 cl. 5.5.1.1). "
-                        "Default: config/seismic_formulas.yaml response_modification_factor.moment_resisting_frames")
+                        "Default: factors.rmu of the project config")
     p.add_argument("--uls-e2k", type=Path, default=None,
                    help=".e2k of the ULS model (gives the accidental-eccentricity step order); default: e2k_models/<model stem>.e2k")
     p.add_argument("--separation", type=Path, default=Path("inputs/building_separation.yaml"),
@@ -158,8 +163,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--separation-output", type=Path, default=None, help="default: Building_Separation_Check.jpg beside --output")
     p.add_argument("--uls-tables", type=Path, default=None,
                    help="folder written by etabs_extract_tables.py from the ULS-stiffness model (Table 3-1: beams 0.35, "
-                        "columns 0.70). Default: ./tables if it exists, else the --tables folder "
-                        "(ULS then uses the same stiffness as SLS)")
+                        "columns 0.70). Default: projects/NAME/tables")
     p.add_argument("--height", type=float, default=None, help="total building height H in metres (default: from story data)")
     p.add_argument("--torsion-limit", type=float, default=None, help="torsional irregularity if ratio exceeds this (default: config, cl. 5.4.2.1)")
     p.add_argument("--torsion-extreme", type=float, default=None, help="extreme torsional irregularity above this (default: config, cl. 5.4.2.2)")
@@ -174,8 +178,8 @@ def parse_args() -> argparse.Namespace:
                    help="allowed bar combinations (n-dia[+n-dia]), comma separated; the smallest one that covers the required As is used")
     p.add_argument("--col-allow-lower-reduction", dest="col_allow_lower_reduction", action="store_true",
                    help="allow a lower storey to have LESS column steel than the storey above (default: lower storey is raised to match)")
-    p.add_argument("--col-min-steel", type=float, default=1.0, help="minimum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2b: 1.0 %%)")
-    p.add_argument("--col-max-steel", type=float, default=4.0, help="maximum column steel, %% of gross area (NBC 105:2025 cl. 4.2.2c: 4.0 %%)")
+    p.add_argument("--col-min-steel", type=float, default=None, help="minimum column steel, %% of gross area (default: config/code_limits.yaml)")
+    p.add_argument("--col-max-steel", type=float, default=None, help="maximum column steel, %% of gross area (default: config/code_limits.yaml)")
     p.add_argument("--grid-tol", type=float, default=0.15, help="max distance (m) from a grid line to name a column by grid ID")
     p.add_argument("--no-grid-names", action="store_true", help="use ETABS labels instead of grid IDs")
     p.add_argument("--ties", default=None, help="override the Ties text (default: selected from the demand, see --tie-dias)")
@@ -207,7 +211,7 @@ def parse_args() -> argparse.Namespace:
                         "through bars are filtered to combinations with at least this many bars (default 3)")
     p.add_argument("--beam-min-size", type=float, default=230, help="ignore beams whose smaller cross-section dimension is below this "
                         "value (mm); beams smaller than --beam-min-size x --beam-min-size are skipped (default 230)")
-    p.add_argument("--beam-max-steel", type=float, default=2.5, help="maximum beam tension steel, %% of b x d (NBC 105:2025 cl. 4.1.2c: 2.5 %%)")
+    p.add_argument("--beam-max-steel", type=float, default=None, help="maximum beam tension steel, %% of b x d (default: config/code_limits.yaml)")
     p.add_argument("--beam-cover", type=float, default=30, help="distance from the extreme fibre to the bar centroid (mm), d = D - this "
                         "(default 30 = 25mm clear cover + half bar diameter; 50 was too conservative and made d/4 < 100)")
     p.add_argument("--fy-long", type=float, default=500, help="longitudinal steel yield strength (MPa), minimum-steel check")
@@ -229,7 +233,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--col-names", default="", help='rename ETABS labels to grid designations, e.g. "C3=D3,C4=E3"')
     p.add_argument("--hull-tol", type=float, default=0.01, help="tolerance (m) for corner/edge classification")
     p.add_argument("--context", type=Path, default=None, help="optional report_context.json")
-    p.add_argument("--project", default=None)
+    p.add_argument("--project-title", default=None, help="project name printed on the images")
     p.add_argument("--client", default=None)
     p.add_argument("--location", default=None)
     p.add_argument("--designer", default=None)
@@ -251,15 +255,30 @@ def finalize_cfg(cfg: argparse.Namespace) -> argparse.Namespace:
                       ("sls_disp_factor", dc["total_displacement_reference"]["sls_factor_of_H"])):
         if getattr(cfg, attr) is None:
             setattr(cfg, attr, float(val))
-    if cfg.uls_scale is None:
-        f = yaml.safe_load((Path(__file__).resolve().parent / "config" / "seismic_formulas.yaml").read_text(encoding="utf-8"))
-        v = (f.get("response_modification_factor") or {}).get("moment_resisting_frames")
-        if v is None:
-            raise SystemExit("Ductility factor Rmu not available: give --uls-scale or set "
-                             "response_modification_factor.moment_resisting_frames in config/seismic_formulas.yaml")
-        cfg.uls_scale, cfg.uls_scale_src = float(v), "config/seismic_formulas.yaml (response_modification_factor.moment_resisting_frames)"
-    else:
-        cfg.uls_scale_src = "--uls-scale"
+    limits = yaml.safe_load((Path(__file__).resolve().parent / "config" / "code_limits.yaml").read_text(encoding="utf-8"))["limits"]
+    for attr, key in (("col_min_steel", "codes.limits.column_steel_min_pct"), ("col_max_steel", "codes.limits.column_steel_max_pct"),
+                      ("beam_max_steel", "codes.limits.beam_steel_max_pct")):
+        if getattr(cfg, attr) is None:
+            setattr(cfg, attr, float(limits[key]["value"]))
+    proj = pc.load(cfg.project) if cfg.project else None
+    try:
+        o = pc.check_cli_override
+        cfg.case_x = o(proj, "--case-x", cfg.case_x, proj.sls_cases["X"] if proj else None)
+        cfg.case_y = o(proj, "--case-y", cfg.case_y, proj.sls_cases["Y"] if proj else None)
+        cfg.uls_x = o(proj, "--uls-x", cfg.uls_x, proj.uls_cases["X"] if proj else None)
+        cfg.uls_y = o(proj, "--uls-y", cfg.uls_y, proj.uls_cases["Y"] if proj else None)
+        given_scale = cfg.uls_scale
+        cfg.uls_scale = float(o(proj, "--uls-scale", cfg.uls_scale, proj.rmu if proj else None))
+        cfg.uls_scale_src = f"{pc.rel(proj.path)} (factors.rmu)" if proj and given_scale is None else "--uls-scale"
+        if proj:
+            cfg.tables = cfg.tables or proj.project_dir / "sls_tables"
+            cfg.uls_tables = cfg.uls_tables or proj.project_dir / "tables"
+            cfg.output = cfg.output or pc.guard_output(proj.project_dir / "report" / "SLS_Drift_Check.jpg")
+        for flag, value in (("--tables", cfg.tables), ("--uls-tables", cfg.uls_tables), ("--output", cfg.output)):
+            if value is None:
+                raise pc.ProjectConfigError(f"{flag} is required when --project is not given")
+    except pc.ProjectConfigError as exc:
+        raise SystemExit(str(exc)) from None
     return cfg
 
 
@@ -1001,7 +1020,7 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     dirs = " & ".join(d for d, t in done.items() if t["category"] == worst)
     verdict = {None: "Cannot be concluded: centre-of-mass step unresolved", "none": f"Not torsionally irregular (ratio \u2264 {lim:g})",
                "irregular": f"Torsionally irregular in {dirs} (ratio > {lim:g})",
-               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g}), not permitted"}[worst]
+               "extreme": f"Extreme torsional irregularity in {dirs} (ratio > {ext:g}): not permitted, revise the configuration (cl. 5.4.2.2)"}[worst]
     state = "warn" if ok is None else ("ok" if ok else "bad")
     badge = {None: "INCOMPLETE", "none": "NOT IRREGULAR", "irregular": "IRREGULAR", "extreme": "EXTREME IRREGULARITY"}[worst]
     pbg, ptx = PILL[state]
@@ -1035,7 +1054,7 @@ def render_torsion(path: Path, cfg, tors: dict[str, dict], cases: dict[str, str]
     rows.append({"h": 0.52, "cells": [cell("Result", ha="left", bold=True),
                                       cell(verdict, span=5, bg=pbg, color=ptx, bold=True, size=10.5),
                                       cell(f"\u2264 {lim:g}"), status_cell(ok)]})
-    notes = [f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme and not permitted (cl. 5.4.2.2). "
+    notes = [f"Torsional irregularity exists if \u03b4max / \u03b4min > {lim:g} (cl. 5.4.2.1); above {ext:g} it is extreme, not permitted, and the building configuration shall be revised (cl. 5.4.2.2). "
              "\u03b4max and \u03b4min are the largest and smallest displacements of the joints of the story (ETABS joint displacements, unscaled, "
              "so R\u03bc cancels in the ratio). The force is at the centre of mass: the zero-eccentricity step, "
              + "; ".join(f"{d}: {t['basis']}" for d, t in tors.items())
@@ -1703,6 +1722,19 @@ def _station_col(df: pd.DataFrame, exclude=()) -> str | None:
     return None
 
 
+def _zone_col(df: pd.DataFrame, exclude=()) -> pd.Series:
+    """'end' / 'mid' per row from an ETABS text location column (values End-I, End-J, Middle), else NaN.
+    ETABS 19 concrete beam design envelopes give the required steel at these three points only (no numeric station)."""
+    for c in df.columns:
+        if c in exclude or _is_num(df[c]):
+            continue
+        v = df[c].astype(str).str.strip().str.lower().str.replace(r"[\s_]", "-", regex=True)
+        zone = v.map(lambda x: "end" if x in ("end-i", "end-j", "endi", "endj") else ("mid" if x in ("middle", "mid") else None))
+        if zone.notna().any() and (zone == "end").any() and (zone == "mid").any():
+            return zone
+    return pd.Series(float("nan"), index=df.index, dtype=object)
+
+
 def _parse_beam_flexure(df: pd.DataFrame, lab: str, st: str, sect: str | None) -> tuple[pd.DataFrame | None, str]:
     """Standardise a beam flexure table to Story, Label, Sect, Station, Top, Bot (mm2).
     Handles a wide layout (top / bottom area columns) and a long layout (a Top/Bot location column + one area column)."""
@@ -1716,6 +1748,7 @@ def _parse_beam_flexure(df: pd.DataFrame, lab: str, st: str, sect: str | None) -
         sta = _station_col(df)
         k = _area_scale(df[top[0]], df[bot[0]])
         out = pd.DataFrame({**base, "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
+                            "Zone": _zone_col(df, exclude=(lab, st, sect)),
                             "Top": pd.to_numeric(df[top[0]], errors="coerce").abs() * k,
                             "Bot": pd.to_numeric(df[bot[0]], errors="coerce").abs() * k})
         return out, ""
@@ -1780,13 +1813,21 @@ def read_beam_shear(uls_dir: Path) -> tuple[pd.DataFrame | None, str]:
     msg = "" if cols else "08c_Beam_Shear_Env has no VRebar; using analysis shear only for capacity-design shear"
     return pd.DataFrame({"Story": df[st].map(sid), "Label": df[lab].map(sid),
                          "Station": pd.to_numeric(df[sta], errors="coerce") if sta else float("nan"),
+                         "Zone": _zone_col(df, exclude=(lab, st)),
                          "AvS": avs, "Vu": vu}), msg
 
 
 def _mark_ends(df: pd.DataFrame, frac_end: float) -> pd.DataFrame:
-    """End = within frac_end of either support along the beam; Mid = the rest. Without stations every row is both."""
+    """End = within frac_end of either support along the beam; Mid = the rest. Without numeric stations, an ETABS
+    location label (End-I / End-J -> End, Middle -> Mid; column 'Zone') is used. Without either every row is both."""
     df = df.copy()
     df["End"], df["Mid"] = True, True
+    if "Zone" in df and df["Zone"].notna().any() and not ("Station" in df and df["Station"].notna().any()):
+        z = df["Zone"]
+        known = z.notna()
+        df.loc[known, "End"] = z[known] == "end"
+        df.loc[known, "Mid"] = z[known] == "mid"
+        return df
     if "Station" in df and df["Station"].notna().any():
         g = df.groupby(["Label", "Story"])["Station"]
         span = g.transform("max") - g.transform("min")
@@ -1903,7 +1944,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
 
     def restricted_ladder(lad, b, db_allow):
         """Ladder limited to bars <= db_allow (and >= 12 mm, cl. 4.1.2a). Extra n x dia options are added so that more,
-        smaller bars can replace fewer, larger ones; n is limited by the beam width (single layer, clear spacing >= max(db, 25 mm),
+        smaller bars can replace fewer, larger ones; n is limited by the beam width (single layer, clear spacing per IS 456 cl. 26.3.2,
         25 mm clear cover + stirrup)."""
         sizes = sorted({dd for pp, _ in lad for _, dd in pp if 12 <= dd <= db_allow + 1e-9})
         if not sizes:
@@ -1915,6 +1956,27 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
                 pp = [(n, dd)]
                 out.setdefault(tuple(map(tuple, pp)), (pp, bar_area(pp)))
         return sorted(out.values(), key=lambda t: t[1])
+
+    def pick_extra(req, through_parts):
+        """Smallest EXTRA bar set n x dia (n >= 1) whose area covers `req` and that fits in ONE layer together with the
+        through bars (clear spacing per max_bars_per_layer). Diameters are those of the current ladder (>= 12 mm,
+        cl. 4.1.2a). Ties: fewer bars, then the smaller diameter. None if no single-layer set covers `req`
+        (the caller then falls back to the full ladder and the two-layer warning applies)."""
+        n_th = sum(n for n, _ in through_parts)
+        d_th = max(dd for _, dd in through_parts)
+        sizes = sorted({dd for pp, _ in cur["lad"] for _, dd in pp if dd >= 12})
+        best = None
+        for dd in sizes:
+            room = max_bars_per_layer(b, max(dd, d_th), dias[0]) - n_th
+            for n in range(1, room + 1):
+                pp = [(n, dd)]
+                a = bar_area(pp)
+                if a >= req:
+                    key = (a, n, dd)
+                    if best is None or key < best[0]:
+                        best = (key, (pp, a))
+                    break
+        return best[1] if best else None
 
     def pick_through_extra(through_req, total_req, ast_min_v, cap_v):
         """Pick THROUGH bars (continuous along the whole beam, marked 'Th.') and EXTRA bars
@@ -1935,7 +1997,7 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         if th[1] >= total_req:
             return {"through": th[0], "through_area": th[1], "extra": [], "extra_area": 0, "ok": True}
         ex_req = total_req - th[1]
-        ex = pick(ex_req)
+        ex = pick_extra(ex_req, th[0]) or pick(ex_req)
         if ex is None:
             return {"through": th[0], "through_area": th[1], "extra": None, "extra_area": None,
                     "ok": False, "reason": f"no ladder combination meets the extra requirement ({ex_req:.0f} mm2)"}
@@ -1963,6 +2025,15 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
         mx = lambda s: float(s.max()) if s.notna().any() else 0.0
         t_end, t_mid = mx(g.loc[g["End"], "Top"]), mx(g.loc[g["Mid"], "Top"])
         b_end, b_mid = mx(g.loc[g["End"], "Bot"]), mx(g.loc[g["Mid"], "Bot"])
+        # Blank mid-span steel in ETABS (no design at Middle): do not read it as zero; size the through bars for the
+        # support demand instead (conservative: no extra bars for that face).
+        for face in ("Top", "Bot"):
+            if not g.loc[g["Mid"], face].notna().any() and g.loc[g["End"], face].notna().any():
+                info.append(f"{lab}/{st}: no mid-span {face.lower()} steel in ETABS; through bars sized for the support demand")
+                if face == "Top":
+                    t_mid = t_end
+                else:
+                    b_mid = b_end
         ast_min = 0.24 * math.sqrt(cfg.fck) / cfg.fy_long * b * d
         n_ext = ext_map.get((sid(st), sid(lab))) if ext_map is not None else None
         ldh_avail = (anchor_dc - anchor_cover) if anchor_dc else None
@@ -2263,11 +2334,34 @@ def select_beam_details(cfg, uls_dir: Path, stories: pd.DataFrame) -> tuple[dict
             "cantilever_note": cant_note}, ""
 
 
+_BAR_GAP_RULE: dict | None = None
+
+
+def bar_gap_rule() -> dict:
+    """IS 456:2000 cl. 26.3.2 clear-spacing rule from config/is456_detailing.yaml (no default: a missing key is an error)."""
+    global _BAR_GAP_RULE
+    if _BAR_GAP_RULE is None:
+        path = Path(__file__).resolve().parent / "config" / "is456_detailing.yaml"
+        rule = yaml.safe_load(path.read_text(encoding="utf-8"))["bar_clear_spacing"]
+        for key in ("nominal_max_aggregate_mm", "aggregate_margin_mm", "clause"):
+            if rule.get(key) is None:
+                raise SystemExit(f"{path.name}: bar_clear_spacing.{key} is missing")
+        _BAR_GAP_RULE = rule
+    return _BAR_GAP_RULE
+
+
+def min_clear_gap(dia: float) -> float:
+    """Minimum horizontal clear distance between parallel main bars, IS 456:2000 cl. 26.3.2:
+    max(diameter of the larger bar, nominal maximum aggregate size + 5 mm)."""
+    r = bar_gap_rule()
+    return max(float(dia), float(r["nominal_max_aggregate_mm"]) + float(r["aggregate_margin_mm"]))
+
+
 def max_bars_per_layer(b: float, dia: float, stir_dia: float, clear_cover: float = 25.0) -> int:
     """Most bars of diameter `dia` that fit in ONE layer of a beam of width b: 25 mm clear cover + stirrup on each side,
-    clear spacing between bars >= max(dia, 25 mm)."""
+    clear spacing between bars >= min_clear_gap(dia) (IS 456:2000 cl. 26.3.2)."""
     off = clear_cover + stir_dia + dia / 2
-    return max(2, int((b - 2 * off) // (dia + max(dia, 25))) + 1)
+    return max(2, int((b - 2 * off) // (dia + min_clear_gap(dia))) + 1)
 
 
 def _expand_bars(parts) -> list[int]:
@@ -2277,7 +2371,7 @@ def _expand_bars(parts) -> list[int]:
 def layout_face(through, extra, b: float, D: float, stir_dia: float, top: bool, clear_cover: float = 25.0) -> list[tuple]:
     """Bar centres (x, y, dia, kind) in mm for one face; origin = top-left of the section, y downward.
     Through bars take the corner positions first, extra bars fill in between; bars that do not fit in one layer
-    (clear spacing >= max(dia, 25 mm)) go into a second layer."""
+    (clear spacing >= min_clear_gap, IS 456 cl. 26.3.2) go into a second layer."""
     bars = [(dd, "th") for dd in sorted(_expand_bars(through), reverse=True)] + \
            [(dd, "ex") for dd in sorted(_expand_bars(extra), reverse=True)]
     if not bars:
@@ -3207,7 +3301,7 @@ def project_info(cfg, ctx: dict, manifest: dict) -> dict:
     model = manifest.get("model_filename") or ctx.get("MODEL_FILENAME")
     model = Path(str(model).replace("\\", "/")).name if model else None
     client = cfg.client or ctx.get("CLIENT_NAME")
-    project = (cfg.project or ctx.get("PROJECT_NAME")
+    project = (cfg.project_title or ctx.get("PROJECT_NAME")
                or (f"{ctx['BUILDING_USE']} building" if ctx.get("BUILDING_USE") else None)
                or (Path(model).stem if model else None))
     return {"Project": clean(project), "Client": clean(client),
@@ -3267,7 +3361,11 @@ def merge_pages(parts: list[Path], info: dict, out: Path, fmt: str = "pdf") -> l
 
 # ----------------------------------------------------------------------------
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):   # console text has Greek letters; cp1252 consoles cannot print them
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     cfg = parse_args()
+    cfg.output.parent.mkdir(parents=True, exist_ok=True)
     if not cfg.tables.exists():
         raise SystemExit(f"Tables folder not found: {cfg.tables}")
     manifest = json.loads((cfg.tables / "sls_extraction_manifest.json").read_text(encoding="utf-8")) \
@@ -3326,7 +3424,7 @@ def main() -> int:
 
     # ---- ULS drifts, displacements, torsion --------------------------------
     uls_cases = {"X": cfg.uls_x, "Y": cfg.uls_y}
-    uls_dir = cfg.uls_tables or (Path("tables") if Path("tables").is_dir() else cfg.tables)
+    uls_dir = cfg.uls_tables
     if not uls_dir.exists():
         raise SystemExit(f"ULS tables folder not found: {uls_dir}")
     separate = uls_dir.resolve() != cfg.tables.resolve()

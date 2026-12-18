@@ -1,0 +1,14 @@
+# Template references deferred because they belong to foundation work that stays halted (CLAUDE.md D8, D18):
+# the support-condition wording rule and its inputs. Footing design itself is TASKS T15 (halt lifted 2026-12-16).
+# The builder renders each as "[[DEFERRED: foundation]]"; tools/check_contract.py counts them as DEFERRED and
+# generates docs/deferred.md from this list. Only foundation-related keys may appear here; a deferred key must
+# never also be given a value. The seismic site soil class (NBC 105 Table 4-2) is NOT foundation work.
+# Found by grep of the template for foundation|footing|bearing|raft|pile|support condition (TASKS T1).
+
+deferred:
+  foundation.support_condition:
+    reason: "Support-condition wording derived from foundation type and soil (C.5): halted (D8, D18)."
+  foundation.soil_class:
+    reason: "Soil class input of the foundation support-condition rule (D8): halted (D18). The seismic site soil class seismic.soil_class is not deferred."
+  foundation.point_restraint_cross_check:
+    reason: ".e2k restraint cross-check input of the foundation support-condition rule: halted (D18)."

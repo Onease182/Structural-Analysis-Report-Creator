@@ -1,0 +1,14 @@
+OutputCase,CaseType,StepType,StepNumber,FX,FY
+RSX,LinRespSpec,Max,,1491.6828,56.9386
+RSY,LinRespSpec,Max,,56.9386,1490.5044
+Dead,LinStatic,,,0,0
+SDL,LinStatic,,,0,0
+Wall,LinStatic,,,0,0
+Live,LinStatic,,,0,0
+RoofLive,LinStatic,,,0,0
+EQX,LinStatic,Step By Step,1,-1741.9839,0
+EQX,LinStatic,Step By Step,2,-1741.9839,0
+EQX,LinStatic,Step By Step,3,-1741.9839,0
+EQY,LinStatic,Step By Step,1,0,-1741.9839
+EQY,LinStatic,Step By Step,2,0,-1741.9839
+EQY,LinStatic,Step By Step,3,0,-1741.9839

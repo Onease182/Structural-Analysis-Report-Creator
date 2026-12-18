@@ -1,95 +1,68 @@
 # Structural Analysis Report Creator
 
-A Windows/Python toolkit for extracting ETABS model data, validating exported tables, producing structural-analysis figures and drift/reinforcement summaries, and progressively building a report workflow aligned with Nepal’s NBC 105:2025. The master sample, `Chatra Bahadur Ramtel.docx`, is a reference template and must not be modified in place.
+Produces the structural analysis and design report of an RC building (NBC 105:2025, Nepal) as a **PDF** whose
+format is identical to the master report `Chatra Bahadur Ramtel.docx`. The content comes from real data:
 
-> **Engineering safety:** This software does not replace engineering judgment, ETABS review, or verification against the applicable code edition. It must not invent missing values. Unknown or conflicting inputs must be reported for engineer resolution; never silently select a value.
+```
+ETABS 19 model -> extraction (CSV tables + .e2k) -> Excel workbook (facts ETABS cannot know)
+               -> context.json -> templates/master_template.docx -> Word (fields, TOC) -> PDF + QA report
+```
 
-## Project status
+> **Engineering safety.** The tool never invents a value. A value comes from the ETABS tables, the `.e2k`, the
+> workbook, or a formula in `config/` with its code clause; otherwise it is printed as a visible marker
+> (`[[MISSING: …]]`, `[[DEFERRED: foundation]]`) and listed in `unresolved.md`. The report and the QA report must be
+> reviewed by the responsible engineer before issue. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
-The current repository contains ETABS table and SLS drift extractors, CSV validation, figure/report utilities, a legacy DOCX report generator, and a DOCX inventory tool. The placeholder registry and report-generation pipeline are being repaired in phases. The curated registry is subject to an owner review gate before it is used to create a master template. Do not treat the legacy generator as a final NBC 105:2025 report builder.
+## Requirements
 
-## Requirements and setup
-
-The ETABS extraction scripts require Windows, an installed ETABS version with its COM/API available, and a Python installation whose architecture is compatible with ETABS. The project dependencies are listed in `requirements.txt`.
-
-From PowerShell, quote the project path because it contains a space:
+- Windows, **ETABS 19** (19.0.0; no other version is supported), Microsoft Word (for fields, TOC and PDF).
+- Python 3.12 or later (tested with 3.14) and the packages in `requirements.txt`:
 
 ```powershell
-Set-Location "E:\Apps\structural report"
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-The repository scripts use modern Python type annotations; use Python 3.12 or later unless your checked-out revision documents a different tested version. ETABS COM operations must run on Windows with ETABS installed. The extraction scripts attach to the currently open ETABS model; they do not launch or select a model file for you.
-
-## Existing workflow components
-
-1. Open and analyze the project model in ETABS. Confirm units, load cases, combinations, and design results.
-2. Extract general ETABS tables and geometry:
-
-   ```powershell
-   python "etabs_extract_tables.py"
-   ```
-
-   Outputs are written to `tables\` beside the script, including CSV tables, an Excel workbook when data is available, geometry CSVs, an `.e2k` export when supported, and `extraction_manifest.json`.
-
-3. Extract serviceability drift data (case names can be overridden):
-
-   ```powershell
-   python "etabs_extract_sls_drifts.py" --case-x "EQX-SLS" --case-y "EQY-SLS"
-   ```
-
-   Outputs are written to `sls_tables\` by default.
-
-4. Validate exported tables:
-
-   ```powershell
-   python "validate_extraction.py" --input "tables" --output "validation"
-   ```
-
-5. Generate ETABS figures or legacy drift/design summaries when appropriate:
-
-   ```powershell
-   python "generate_etabs_figures.py" --tables "tables" --output "figures"
-   python "generate_sls_drift_report.py" --tables "sls_tables" --output "report\SLS_Drift_Check.jpg"
-   ```
-
-   Review every result and its input case/unit provenance. The reports are not a substitute for verifying the governing code checks.
-
-6. Inventory the unchanged sample DOCX when working on the template tooling:
-
-   ```powershell
-   python "tools\inventory_template.py" --input "Chatra Bahadur Ramtel.docx" --help
-   ```
-
-   Use output paths that do not overwrite the original sample or the curated registry. The inventory tool is being updated to route generated registry output to a separate `*.generated.yaml` file.
-
-The legacy `generate_structural_report.py` remains in the repository for compatibility and analysis only; it is not deleted, and the planned report builder will supersede it after its own validation and review.
-
-
-### Drift, displacement, torsion and building separation (NBC 105:2025 cl. 5.5 / 5.4.2)
-
-`generate_sls_drift_report.py` now writes `SLS_Drift_Check.jpg`, `ULS_Drift_Check.jpg`, `Displacement_Drift_Criteria.jpg`,
-`Building_Separation_Check.jpg` and `Torsional_Irregularity_Check.jpg`. Limits, clauses and the kd table are in
-`config/nbc105_drift.yaml`; the logic is in `nbc105_drift.py`. Building separation needs the adjacent block declared in
-`inputs/building_separation.yaml` (template: `inputs/building_separation.example.yaml`). See `docs/drift_separation_verification.md`.
-
-## Tests
-
-Run the automated tests from the repository root:
+## Quick start
 
 ```powershell
-python -m pytest -q
+python main.py init-project MyHouse          # projects\MyHouse: folders, blank workbook, config.yaml
+#   edit projects\MyHouse\config.yaml (ETABS case names, Rmu / Omega)
+#   open the model in ETABS 19 and save it
+python main.py extract --project MyHouse     # ETABS tables of the ULS model + generated SLS model
+#   fill projects\MyHouse\Project_Input.xlsx
+python main.py all --project MyHouse         # inputs check, context, report PDF, QA report
 ```
 
-The ETABS COM extractors require Windows and a live ETABS model for integration testing. Unit tests should not require access to a live engineering model; use small fixtures and clearly marked test data.
+`run_report.bat` does the same (`run_report.bat all --project MyHouse`). Steps whose inputs have not changed are
+skipped; `--force` runs them again. The sample project runs with `python main.py all --project sample`.
 
-## Data and provenance rules
+Results of a project are in `build\<NAME>\`:
 
-- Source priority: ETABS API/CSV, then `.e2k`, then engineer-entered Excel values, then computed values.
-- Record source, units, and conflicts. Do not silently resolve conflicting values.
-- Do not substitute example values for project inputs. Missing values belong in an explicit unresolved list.
-- Keep project-specific case names, response factors, limits, units, and optional sections in project configuration; do not hard-code the sample’s storey count or case names into reusable calculations.
-- Do not overwrite or edit the original `Chatra Bahadur Ramtel.docx` sample.
+| File | What it is |
+|---|---|
+| `<NAME>_Structural_Report.pdf` | the deliverable |
+| `qa_report.html` | QA report: integrity, consistency, engineering checks (green / amber / red) |
+| `context\unresolved.md` | every value the data could not give, with the reason |
+| `build_log.md` | inputs, versions, markers and checks of the build |
+
+## Documentation
+
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the engineer's workflow, step by step (no Python knowledge needed).
+- [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md): add a placeholder, table, figure or check; rebuild the template.
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md): scope and what still needs engineer review.
+- [docs/CHANGELOG.md](docs/CHANGELOG.md): changes by task and template version.
+- `docs/PROGRESS.md`, `docs/decisions_taken.md`: task status and every decision taken.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `main.py`, `run_report.bat`, `qa.py` | orchestration and QA report |
+| `src/` | context builder, report builder, workbook, project config, ETABS helpers, format checks |
+| `etabs_*.py`, `make_sls_e2k.py`, `generate_sls_drift_report.py` | ETABS extraction, SLS model, drift and reinforcement |
+| `config/` | code limits and formulas with clauses, placeholder registry, ETABS 19 table contract |
+| `templates/master_template.docx` | the report template (generated by `tools/make_template.py`, never edited by hand) |
+| `tables/`, `sls_tables/`, `inputs/Project_Input.xlsx` | the sample project's fixtures (never overwritten) |
+| `projects/<NAME>/` | a project: `config.yaml`, `tables/`, `sls_tables/`, `e2k/`, `Project_Input.xlsx` |
+| `tools/` | template generation, round-trip and contract checks, evidence scripts |
+| `tests/` | `python -m pytest -q` |

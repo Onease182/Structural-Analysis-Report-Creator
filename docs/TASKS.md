@@ -64,21 +64,21 @@ unresolved keys from 62 to 124; the consistency tests never touch the builder; 4
 ## T5 - Beam deflection check per IS 456:2000 (registry keys `table.design.beam_*`)
 Columns follow the template table: effective span, overall depth, effective depth, basic L/d, Ast required,
 pt, fs, modification factor, permissible L/d, provided L/d, result.
-- [ ] Basic L/d (Cl. 23.2.1): 7 cantilever, 20 simply supported, 26 continuous (support type from the workbook).
-- [ ] fs = 0.58 fy (Ast_required / Ast_provided); pt = 100 Ast_provided / (b d); tension modification factor
-      `Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(pt))`, limited to 2.0 (the IS 456 Fig. 4 curves); compression-steel factor (Fig. 5) only if
+- [x] Basic L/d (Cl. 23.2.1): 7 cantilever, 20 simply supported, 26 continuous (support type from the workbook).
+- [x] fs = 0.58 fy (Ast_required / Ast_provided); pt = 100 Ast_provided / (b d); tension modification factor
+      `Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(1/pt))` (corrected by the owner 2026-12-17; the earlier text had `log10(pt)`), limited to 2.0 (the IS 456 Fig. 4 curves); compression-steel factor (Fig. 5) only if
       compression steel is provided; flanged factor 1.0 for rectangular sections.
-- [ ] Permissible L/d = basic x modification factors; check `provided L/d <= permissible L/d`; wording "Ok"/"Not Ok".
-- [ ] Ast required from `08_Beam_Design.csv` (`AsTop`/`AsBot`); Ast provided from the bar ladder (D10). Document every formula in `config/is456.yaml` with its clause and mark "needs engineer review".
-- [ ] Tests: hand-checked example beam (write the arithmetic in the test), mutation test, and a test that a failing beam produces "Not Ok".
+- [x] Permissible L/d = basic x modification factors; check `provided L/d <= permissible L/d`; wording "Ok"/"Not Ok".
+- [x] Ast required from `08_Beam_Design.csv` (`AsTop`/`AsBot`); Ast provided from the bar ladder (D10). Document every formula in `config/is456.yaml` with its clause and mark "needs engineer review".
+- [x] Tests: hand-checked example beam (write the arithmetic in the test), mutation test, and a test that a failing beam produces "Not Ok".
 
 ## T6 - Slab design per IS 456:2000 (replaces the T15 image slot)
-- [ ] Panels from the `.e2k` (area objects between beams / grid spans): lx (short), ly (long) clear spans, edge conditions (edge shared with another slab = continuous; boundary edge = discontinuous; override from the workbook).
-- [ ] One-way if ly/lx > 2, else two-way: bending moment coefficients from IS 456:2000 Annex D, Table 26 (the nine edge-condition cases, ly/lx = 1.0 ... 2.0). Anchor test: interior panel, ly/lx = 1.0 -> alpha_x negative 0.032, positive 0.024 (verify the full table against the standard; mark "needs engineer review").
-- [ ] Factored load w_u = 1.5 (slab self-weight + finish + live) from the context; M = alpha w_u lx^2.
-- [ ] Ast from `Mu = 0.87 fy Ast d (1 - Ast fy / (b d fck))`, i.e. `Ast = 0.5 fck/fy [1 - sqrt(1 - 4.6 Mu/(fck b d^2))] b d`; minimum steel 0.12 % of gross area (fy >= 415, Cl. 26.5.2.1); max spacing min(3d, 300) mm main, min(5d, 450) mm distribution; select bar diameter and spacing from the allowed list; check span/depth (Cl. 23.2) and shear (Cl. 40, Table 19 tau_c).
-- [ ] Reproduce the layout of the sample's slab-design table (columns defined by `table.design.slab_design_output` in the registry) with computed values; numbers will differ from the sample and that is fine.
-- [ ] Tests: hand-checked panel, Ast formula inverse check (plug Ast back into the moment equation), mutation test.
+- [x] Panels from the `.e2k` (area objects between beams / grid spans): lx (short), ly (long) clear spans, edge conditions (edge shared with another slab = continuous; boundary edge = discontinuous; override from the workbook).
+- [x] One-way if ly/lx > 2, else two-way: bending moment coefficients from IS 456:2000 Annex D, Table 26 (the nine edge-condition cases, ly/lx = 1.0 ... 2.0). Anchor test: interior panel, ly/lx = 1.0 -> alpha_x negative 0.032, positive 0.024 (verify the full table against the standard; mark "needs engineer review").
+- [x] Factored load w_u = 1.5 (slab self-weight + finish + live) from the context; M = alpha w_u lx^2.
+- [x] Ast from `Mu = 0.87 fy Ast d (1 - Ast fy / (b d fck))`, i.e. `Ast = 0.5 fck/fy [1 - sqrt(1 - 4.6 Mu/(fck b d^2))] b d`; minimum steel 0.12 % of gross area (fy >= 415, Cl. 26.5.2.1); max spacing min(3d, 300) mm main, min(5d, 450) mm distribution; select bar diameter and spacing from the allowed list; check span/depth (Cl. 23.2) and shear (Cl. 40, Table 19 tau_c).
+- [x] Reproduce the layout of the sample's slab-design table (columns defined by `table.design.slab_design_output` in the registry) with computed values; numbers will differ from the sample and that is fine.
+- [x] Tests: hand-checked panel, Ast formula inverse check (plug Ast back into the moment equation), mutation test.
 
 ## T7 - Images to tables
 - [ ] Rebuild `docs/figure_plan.md` (generated by `tools/generate_figure_plan.py`) from the template: each `{{ figure.* }}` placeholder paragraph is a slot; caption = adjacent "Figure N: ..." paragraph; section = nearest heading above; match slots to registry keys by **placeholder name** (never by inventory index); list unmatched registry keys and slots.
@@ -126,9 +126,78 @@ pt, fs, modification factor, permissible L/d, provided L/d, result.
 - [ ] Ask the owner for approval (gate g). After approval: tag `v0.1.0-rc1`, push branch and tag, open the pull request into `main`.
 - [ ] Final message: commit hash, test counts, contract totals, unresolved keys with reasons, QA summary, list of engineer-review items.
 
+## T15 - Footing design (D18 lifted for footings, owner 2026-12-16)
+Method: the owner's footing workbook (`Chatra (All Complete Excell ).xlsx`: "Isolated Footing (3)", "Com1",
+"Eccentric footing"), corrected to IS 456:2000 where it differs (owner decision): punching perimeter and ks
+(cl. 31.6), Table 19 tau_c by steel percentage, fy from the model, biaxial moments. Every value and formula in
+`config/foundation_design.yaml` with its clause, flagged for engineer review.
+- [x] Extraction: joint reactions per load case (`37_Joint_Reactions_Cases`, ETABS 19 table "Joint Reactions" with only
+  the model's load cases selected); added to the contract like T7's tables; `projects/sample_reextract` re-extracted.
+- [x] Loads: every service and ULS combination rebuilt from `26_Load_Combinations` (Linear Add) and the case reactions;
+  cross-checked with `11_Joint_Reactions` where both exist. Service (bearing): DL + LL (all live cases) at the
+  allowable pressure; seismic working-stress combinations of Indian practice (DL + LL +/- EL, DL +/- EL) at the allowable
+  pressure increased by the engineer's IS 1893 (Part 1):2016 Table 1 percentage. Self-weight: service P x 1.1 (owner's
+  workbook). No tension under a footing (else UNRESOLVED for the engineer).
+- [x] Workbook sheet "Foundation": safe bearing capacity, allowable increase with earthquake (%), clear cover, bar
+  diameters, property-line columns (joint and side); optional unit rates (concrete per m3, steel per kg) for the
+  economic choice.
+- [x] `src/foundation_design.py`: isolated pads (size, depth, flexure, one-way shear, punching, development length);
+  isolated pads that overlap are flagged; a property-line column gets both a combined footing and a strap-beam
+  footing with its nearest interior column, with quantities; the cheaper one (by the unit rates) is proposed,
+  otherwise the choice is UNRESOLVED with both shown.
+- [x] Report: the deferred foundation picture slots become a footing schedule table and a design-check table; Table 3
+  foundation type and the elements-table foundation row filled; deferred list shrinks to the halted items only.
+- [x] QA: every footing check; tests recompute the design independently (pandas + hand formulas), reproduce the
+  workbook's own example numbers where the formulas are the same, and mutation tests.
+
+## T16 - Input front end (last task, owner 2026-12-16)
+One interface for every detail the user must supply (project data, loads, irregularity declarations, foundation
+inputs including property-line columns, images). Scope agreed with the owner 2026-12-17: a local web page (Flask) for
+the owner's own machine, packaged as an exe; it writes the same workbook, so the pipeline and tests are unchanged.
+- [x] `src/frontend/`: pages generated from `config/workbook_inputs.yaml` (every sheet, field and table), project
+      settings (`config.yaml`), images, run steps (extract / inputs / context / build / QA / all) with live log and
+      output links. Invalid entries refused (nothing written); empty stays empty (UNRESOLVED); no defaults.
+- [x] Property line: plan of the base columns from the ETABS tables, click to add, side and edge distance; labels
+      (base joints, beams, slabs) checked against the model.
+- [x] Image input: `images/<key>.png|.jpg` next to the workbook -> context `{"path"}` -> picture fitted to the
+      sample's box (`templates/image_slots.json`, written by `tools/make_template.py`).
+- [x] Guards: 127.0.0.1 only; a session token on every POST; committed samples read-only; output files whitelisted.
+- [x] `tools/build_exe.py` (PyInstaller, one-folder) -> `build/exe/ReportCreator/ReportCreator.exe`, smoke-tested;
+      the exe runs the repository's source (`tools/exe_launcher.py`).
+- [x] Tests `tests/test_t16_frontend.py` (driven through the app; checked with openpyxl / yaml / the builder / docx).
+
 ---
 
+## T17 - Response spectrum (MRSM) and the cl. 7.5 scale factor (owner 2026-12-17, amends D6) - DEFERRED
+
+**Deferred by the owner 2026-12-18:** response spectrum work is out of scope for now. 17a stays in the code (inactive
+for a model without RS cases); 17b and 17c are not built (see Deferred below).
+
+Owner answers (2026-12-17): the tool rescales the RS load cases in ETABS; V = the ETABS EQX/EQY base reaction of the
+same model (conflict with the computed ESM V logged); full MRSM report; tests use the owner's Base Reactions rows as a
+fixture. Rule: NBC 105:2025 cl. 7.5: when VR (combined modal base shear) < V (ESM), member forces, storey shears and
+base reactions of the MRS method are scaled by V/VR; drifts and displacements are not scaled (the ratio form V/VR is
+not legible in the available code text: needs engineer review). No model in the repo has an RS case: stages b-c need
+a model from the owner before they can be verified.
+
+- [x] **17a Check (no ETABS):** `config/nbc105_mrsm.yaml` (cl. 7.5 with citation); read LinRespSpec cases from
+      `03_Base_Reactions.csv` (direction by the larger of FX/FY, pairing RS cases with EQX/EQY by direction); per
+      direction V, VR, V/VR, required / satisfied; context keys `analysis.mrsm.*`; `analysis.scale_factor_applicable`
+      true when RS cases exist; QA red when VR < V; fixture `tests/fixtures/rs_base_reactions.csv` (owner rows);
+      mutation tests (VR >= V gives factor 1 and green; VR < V red; missing EQ pair = error, never a default).
+- [ ] **17b ETABS rescale: DEFERRED (owner 2026-12-18).** extract step reads each RS case's scale factor through the ETABS 19
+      API, multiplies it by V/VR when VR < V, reruns analysis and concrete design, re-extracts, and records old/new
+      factors and both base shears in the extraction manifest; works on a copy of the model, never on the user's file
+      unless asked; never scales drifts or displacements (cl. 7.5).
+- [ ] **17c MRSM report content: DEFERRED (owner 2026-12-17).** method statement (ESM vs MRSM per
+      cl. 3.2), modal mass >= 90 % per direction (cl. 7.x), combination method, the scale-factor table, RS drifts
+      (unscaled) beside ESM drifts; template changes only through `tools/make_template.py`; sections stay conditional,
+      so the sample (no RS case) renders as today.
+
 ## Deferred (do not work on these; ask the owner before starting any of them)
-- Foundation design and checks: footing, raft, pile and bearing/soil-pressure design, foundation support wording, `foundation.*` workbook inputs, `config/foundation_rules.yaml`, SAFE export.
+- Raft and pile design, SAFE export, the foundation support-condition wording rule (D8). (Footing design: T15.)
 - ETABS 2022 / v20 compatibility (v20 `.e2k` handling, v20 re-extraction comparison).
 - A second-project test (decision D4).
+- T17b/T17c response spectrum work (owner 2026-12-17/18): rescaling RS cases in ETABS per NBC 105:2025 cl. 7.5 and
+  the MRSM report content (method statement, 90 % modal mass, mode combination, scale-factor table, RS drifts,
+  make_sls_e2k.py support for RS cases). The 17a check stays in the code.

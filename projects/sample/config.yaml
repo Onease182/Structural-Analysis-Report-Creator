@@ -1,0 +1,28 @@
+# Project configuration for the extraction scripts (TASKS T9). No defaults: every key is required.
+# The committed sample fixtures (tables/, sls_tables/) were extracted with these settings; extraction for a
+# project writes to projects/<NAME>/tables and projects/<NAME>/sls_tables, never to the fixtures.
+project: sample
+model:
+  # ULS model to (re-)extract from, repo-relative (.e2k imported into a temp folder) - optional
+  uls_e2k: "tables/Chatra Bahadur Ramel_ULS.e2k"
+cases:
+  # seismic load cases exactly as in the ETABS model (ESM only)
+  uls: {X: EQX-ULS, Y: EQY-ULS}
+  sls: {X: EQX-SLS, Y: EQY-SLS}
+  # further cases kept in 03_Base_Reactions
+  base_reaction_extra: [Dead, Live, "DL + LL"]
+  # 11_Joint_Reactions keeps combinations whose name contains one of these
+  reaction_combo_keywords: ["DL + LL", "DL+LL", "ENV-ULS", "1.2DL+1.5LL", "0.9DL+EQX", "0.9DL+EQY",
+                            "1.2DL+0.3LL+EQX", "1.2DL+0.3LL+EQY"]
+factors:
+  # NBC 105:2025 Table 5-2, RC moment-resisting frame; the report builder stops if these differ from its own values
+  rmu: 4
+  omega_u: 1.5
+  omega_s: 1.25
+# ETABS units of the extraction (fixed: the scripts set kN-m-C and the builder accepts nothing else)
+units: kN-m-C
+options:
+  # deflection scale factor kd of NBC 105:2025 cl. 6.5 applied to ESM deflections (engineer's choice)
+  apply_kd: false
+  # neighbour-building input for the cl. 5.5.2 separation check (repo-relative file), null = none
+  building_separation: null

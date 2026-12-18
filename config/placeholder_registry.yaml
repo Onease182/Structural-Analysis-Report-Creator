@@ -459,6 +459,7 @@ items:
   sentence_template: As the building is less than 12 m in height, {{ materials.concrete_grade_used
     }} concrete has been taken for all the structural components.
 - key: figure.materials.concrete
+  retired: 'TASKS T7: Figure 3 is the table table.t7.concrete_materials'
   description: 'Figure 3: Material Property (Concrete)'
   type: image
   unit: null
@@ -479,6 +480,7 @@ items:
   figure_origin: user_supplied
   generator: null
 - key: figure.materials.material_property_rebar
+  retired: 'TASKS T7: Figure 4 is the table table.t7.rebar_materials'
   description: 'Figure 4: Material Property (Rebar)'
   type: image
   unit: null
@@ -574,6 +576,7 @@ items:
   - 240
   sample_clause: '5.6'
 - key: figure.irregularity.eqx_eccentricity
+  retired: 'TASKS T7: accidental eccentricity sketch kept as fixed content'
   description: EQxEQxDesign eccentricity edi,y = esi,y+0.05*byDesign eccentricity
     edi,y = esi,y+0.05*by
   type: image
@@ -595,6 +598,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.irregularity.eqx_eccentricity_b
+  retired: 'TASKS T7: accidental eccentricity sketch kept as fixed content'
   description: EQxEQxDesign eccentricity edi,y = esi,y+0.05*byDesign eccentricity
     edi,y = esi,y+0.05*by
   type: image
@@ -616,6 +620,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.irregularity.acc_eccentricity
+  retired: 'TASKS T7: accidental eccentricity sketch kept as fixed content'
   description: 'CResi,yCMedi,yCM’CResi,yCMedi,yCM’Figure 5: Accidental Eccentricity'
   type: image
   unit: null
@@ -636,6 +641,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.irregularity.acc_eccentricity_b
+  retired: 'TASKS T7: accidental eccentricity sketch kept as fixed content'
   description: 'CResi,yCMedi,yCM’CResi,yCMedi,yCM’Figure 5: Accidental Eccentricity'
   type: image
   unit: null
@@ -758,6 +764,7 @@ items:
   - 288
   etabs_table_or_e2k_section: Load Patterns + Floor Loads
 - key: figure.loads.wall_first
+  retired: 'TASKS T7: Figures 6-8 are the group table table.t7.frame_loads'
   description: 'Figure 6: Wall Load (First Floor in kN/m)'
   type: image
   unit: null
@@ -777,6 +784,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.wall_second
+  retired: 'TASKS T7: Figures 6-8 are the group table table.t7.frame_loads'
   description: 'Figure 7: Wall Load (Second Floor in kN/m)'
   type: image
   unit: null
@@ -796,6 +804,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.wall_third
+  retired: 'TASKS T7: Figures 6-8 are the group table table.t7.frame_loads'
   description: 'Figure 8: Wall Load(Third Floor in kN/m)'
   type: image
   unit: null
@@ -815,6 +824,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.building.finish_first
+  retired: 'TASKS T7: Figures 9-10 are the group table table.t7.area_dead_loads'
   description: 'Figure 9: Floor Finish (First Floor in kN/m2)'
   type: image
   unit: null
@@ -834,6 +844,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.building.finish_second
+  retired: 'TASKS T7: Figures 9-10 are the group table table.t7.area_dead_loads'
   description: 'Figure 10: Floor Finish (Second Floor in kN/m2)'
   type: image
   unit: null
@@ -911,6 +922,7 @@ items:
   inventory_item_indices:
   - 329
 - key: figure.loads.live_first
+  retired: 'TASKS T7: Figures 11-14 are the group table table.t7.area_live_loads'
   description: 'Figure 11: Live Load (First Floor in kN/m2)'
   type: image
   unit: null
@@ -930,6 +942,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.live_second
+  retired: 'TASKS T7: Figures 11-14 are the group table table.t7.area_live_loads'
   description: 'Figure 12: Live Load (Second Floor in kN/m2)'
   type: image
   unit: null
@@ -949,6 +962,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.roof_live_second
+  retired: 'TASKS T7: Figures 11-14 are the group table table.t7.area_live_loads'
   description: 'Figure 13: Roof Live (Second Floor in kN/m2)'
   type: image
   unit: null
@@ -968,6 +982,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.roof_live_top
+  retired: 'TASKS T7: Figures 11-14 are the group table table.t7.area_live_loads'
   description: 'Figure 14: Roof live (Top Floor in kN/m2)'
   type: image
   unit: null
@@ -987,6 +1002,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.loads.cases
+  retired: 'TASKS T7: Figure 15 (load cases) is the table table.t7.load_cases'
   description: 'Figure 15: Load Cases considered in the software'
   type: image
   unit: null
@@ -1007,6 +1023,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.project.mass_sources_considered
+  retired: 'TASKS T7: Table 7 / Figure 15 (mass source) is the table table.t7.mass_source'
   description: 'Figure 15: Mass sources considered'
   type: image
   unit: null
@@ -1027,6 +1044,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.project.mass_sources_b
+  retired: 'TASKS T7: Table 7 / Figure 15 (mass source) is the table table.t7.mass_source'
   description: 'Figure 15: Mass sources considered'
   type: image
   unit: null
@@ -1105,6 +1123,7 @@ items:
   - 375
   etabs_table_or_e2k_section: null
 - key: figure.modal.uls_force_distribution
+  retired: 'TASKS T7: Table 9 is already a data table (T1)'
   description: 'Table 9: Vertical distribution of ULS seismic forces (NBC 105:2025
     Cl. 6.3)'
   type: image
@@ -2199,14 +2218,15 @@ items:
   - 488
   etabs_table_or_e2k_section: null
 - key: table.design.slab_design_output
-  description: 'Table 16: | | | | | | |'
+  description: 'Slab design sheet (sample table 15) of the governing panel: formatted values by field (TASKS T6)'
   type: table
   unit: null
   format:
     decimals: null
-  source: etabs_api
+  source: computed
   required: true
-  condition: Column schema needs owner review; sample table has blank/unlabelled headers.
+  condition: null
+  generator: src/context_builder.py _build_slab_design (src/slab_design.py, config/is456_slab.yaml)
   inventory_item_index: 461
   example:
     rows: 88
@@ -2261,12 +2281,11 @@ items:
     unit: null
     format:
       decimals: null
-  row_source: ETABS slab design records; column/header semantics are unresolved because
-    the sample header is blank.
-  row_behavior: data-driven
+  row_source: one panel (the governing one); fields lx, ly, ..., x_neg_calc ... y_pos_prov (tools/make_template.py T15 cell map)
+  row_behavior: fixed
   inventory_item_indices:
   - 461
-  etabs_table_or_e2k_section: Slab Design Output
+  etabs_table_or_e2k_section: 16b_Floor_Connectivity.csv, .e2k SHELLPROP / AREALOAD
 - key: table.design.beam_deflection_check
   description: 'Table 14: Check for Deflection for beam'
   type: table
@@ -2378,6 +2397,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.reaction_uls
+  retired: 'TASKS T7: Figure 17 is the group table table.t7.support_reactions'
   description: 'Figure 17: Foundation reaction(1.5DL+1.5LL)'
   type: image
   unit: null
@@ -2398,6 +2418,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:reaction_figures (07_joint_reaction.png)
 - key: figure.foundation.reaction_uls_b
+  retired: 'TASKS T7: Figure 17 is the group table table.t7.support_reactions'
   description: 'Figure 17: Foundation reaction(1.5DL+1.5LL)'
   type: image
   unit: null
@@ -2418,6 +2439,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:reaction_figures (07_joint_reaction.png)
 - key: figure.foundation.reaction_uls_c
+  retired: 'TASKS T7: Figure 17 is the group table table.t7.support_reactions'
   description: 'Figure 17: Foundation reaction(1.5DL+1.5LL)'
   type: image
   unit: null
@@ -2438,6 +2460,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:reaction_figures (07_joint_reaction.png)
 - key: figure.foundation.design_main
+  retired: 'TASKS T15: foundation design sheet a is the table table.foundation.pads'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2458,6 +2481,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_b
+  retired: 'TASKS T15: foundation design sheet b is the table table.foundation.bearing'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2478,6 +2502,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_c
+  retired: 'TASKS T15: foundation design sheet c is the table table.foundation.pad_checks'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2498,6 +2523,7 @@ items:
   figure_origin: etabs_screenshot
   generator: null
 - key: figure.foundation.design_d
+  retired: 'TASKS T15: foundation design sheet d is the table table.foundation.property_line'
   description: \tDesign of Foundations
   type: image
   unit: null
@@ -2652,6 +2678,7 @@ items:
   inventory_item_indices:
   - 565
 - key: figure.drift.displacement
+  retired: 'TASKS T7: drift panels are the tables table.t7.drift_criteria / sls_drift_utilisation'
   description: \tDISPLACEMENT AND DRIFT CHECK
   type: image
   unit: null
@@ -2672,6 +2699,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:drift_figures (06_drift_x/y.png)
 - key: table.drift.uls_displacement_figures_x_y
+  retired: 'TASKS T7: picture table (Figure 18/19) split into table.t7.uls_displacement_x / _y'
   description: 'Table 18: |'
   type: table
   unit: null
@@ -2704,6 +2732,7 @@ items:
   - 549
   etabs_table_or_e2k_section: Story Displacements (ULS)
 - key: table.drift.sls_displacement_figures_x_y
+  retired: 'TASKS T7: picture table (Figure 20/21) split into table.t7.sls_displacement_x / _y'
   description: 'Table 19: |'
   type: table
   unit: null
@@ -2736,6 +2765,7 @@ items:
   - 563
   etabs_table_or_e2k_section: Story Displacements (SLS)
 - key: table.drift.uls_story_drift_figures_x_y
+  retired: 'TASKS T7: picture table (Figure 22/23) split into table.t7.uls_drift_x / _y'
   description: 'Table 20: |'
   type: table
   unit: null
@@ -2768,6 +2798,7 @@ items:
   - 575
   etabs_table_or_e2k_section: Story Drifts (ULS)
 - key: table.drift.sls_story_drift_figures_x_y
+  retired: 'TASKS T7: picture table (Figure 24/25) split into table.t7.sls_drift_x / _y'
   description: 'Table 21: |'
   type: table
   unit: null
@@ -2800,6 +2831,7 @@ items:
   - 579
   etabs_table_or_e2k_section: Story Drifts (SLS)
 - key: figure.drift.displacement_b
+  retired: 'TASKS T7: drift panels are the tables table.t7.drift_criteria / sls_drift_utilisation'
   description: \tDISPLACEMENT AND DRIFT CHECK
   type: image
   unit: null
@@ -2866,12 +2898,13 @@ items:
   sentence_template: As per the clause {{ codes.clauses.torsional_irregularity }}
     of {{ codes.edition }}, torsion irregularity is considered to exist when the maximum
     horizontal displacement of any floor in the direction of the lateral force, applied
-    at the centre of mass, at one end of the storey is more than {{ codes.limits.torsional_disp_ratio
-    }} times its minimum horizontal displacement at the far end of the same storey
+    at the centre of mass, at one end of the story is more than {{ codes.limits.torsional_disp_ratio
+    }} times its minimum horizontal displacement at the far end of the same story
     in that direction.
   inventory_item_indices:
   - 623
 - key: figure.irregularity.torsional
+  retired: 'TASKS T7: torsion sketch kept as fixed content; the panel is table.t7.torsion'
   description: 'Figure 26: Torsional Irregularity'
   type: image
   unit: null
@@ -2892,6 +2925,7 @@ items:
   figure_origin: generated
   generator: generate_sls_drift_report.py:torsion_summary (Torsional_Irregularity_Check.jpg)
 - key: figure.irregularity.soft_story
+  retired: 'TASKS T7: soft storey sketch kept as fixed content'
   description: 'Figure 27: Soft story check'
   type: image
   unit: null
@@ -2939,7 +2973,7 @@ items:
     before use.
   inventory_item_index: 633
   example: '70'
-  sentence_template: As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition
+  sentence_template: As per the clause {{ codes.clauses.soft_storey
     }}, a soft story is the one whose stiffness of the lateral force resisting system
     is less than {{ codes.limits.soft_storey_adj_pct }}% of the lateral force resisting
     system stiffness in an adjacent story above or below, or less than {{ codes.limits.soft_storey_avg_pct
@@ -2959,7 +2993,7 @@ items:
     before use.
   inventory_item_index: 633
   example: '80'
-  sentence_template: As per the clause {{ codes.clauses.soft_storey }} of {{ codes.edition
+  sentence_template: As per the clause {{ codes.clauses.soft_storey
     }}, a soft story is the one whose stiffness of the lateral force resisting system
     is less than {{ codes.limits.soft_storey_adj_pct }}% of the lateral force resisting
     system stiffness in an adjacent story above or below, or less than {{ codes.limits.soft_storey_avg_pct
@@ -2968,6 +3002,7 @@ items:
   inventory_item_indices:
   - 633
 - key: figure.irregularity.soft_story_panel_b
+  retired: 'TASKS T7: soft storey sketch kept as fixed content'
   description: 'Figure 27: Soft story check'
   type: image
   unit: null
@@ -2988,6 +3023,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:drift_figures (story stiffness check)
 - key: figure.irregularity.in_plane
+  retired: 'TASKS T7: definition sketch kept as fixed content'
   description: 'Figure 28: In-Plane Discontinuity'
   type: image
   unit: null
@@ -3036,7 +3072,7 @@ items:
   inventory_item_index: 647
   example: '50'
   sentence_template: If there is a difference of more than {{ codes.limits.mass_irregularity_diff_pct
-    }}% between the effective masses of two consecutive storeys, then there will be
+    }}% between the effective masses of two consecutive storys, then there will be
     the existence of mass irregularity in the structural system of the building as
     per the clause {{ codes.clauses.mass_irregularity }} of {{ codes.edition }}. However,
     for such checks, light roofs, penthouse and mezzanine floors are not to be considered.
@@ -3078,6 +3114,7 @@ items:
   inventory_item_indices:
   - 654
 - key: figure.irregularity.re_entrant_corners
+  retired: 'TASKS T7: definition sketch kept as fixed content'
   description: 'Figure 29: Re-entrant corners'
   type: image
   unit: null
@@ -3156,6 +3193,7 @@ items:
   inventory_item_indices:
   - 662
 - key: figure.irregularity.diaphragm
+  retired: 'TASKS T7: definition sketch kept as fixed content'
   description: 'Figure 30: Diaphragm Discontinuity'
   type: image
   unit: null
@@ -3176,6 +3214,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:modal_figures (diaphragm CM / story mass)
 - key: figure.irregularity.out_of_plane_offset
+  retired: 'TASKS T7: definition sketch kept as fixed content'
   description: 'Figure 31: Out of plane offset'
   type: image
   unit: null
@@ -3215,6 +3254,7 @@ items:
   figure_origin: user_supplied
   generator: null
 - key: figure.summary.panel_a
+  retired: 'TASKS T7: column reinforcement panel is the table table.t7.column_reinforcement'
   description: \t
   type: image
   unit: null
@@ -3234,6 +3274,7 @@ items:
   figure_origin: user_supplied
   generator: null
 - key: figure.summary.panel_b
+  retired: 'TASKS T7: footing schedule is the deferred slot figure.foundation.footing_schedule'
   description: \t
   type: image
   unit: null
@@ -3253,6 +3294,7 @@ items:
   figure_origin: user_supplied
   generator: null
 - key: figure.elements.rebar_grid_a
+  retired: 'TASKS T7: Figures 32-36 are the group table table.t7.member_steel'
   description: 'Figure 32: Required longitudinal reinforcement (mm²) in beams and
     columns along Grid A.'
   type: image
@@ -3274,6 +3316,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:member_figures (12_reinforcement.png)
 - key: figure.elements.rebar_grid_b
+  retired: 'TASKS T7: Figures 32-36 are the group table table.t7.member_steel'
   description: 'Figure 33: Required longitudinal reinforcement (mm²) in beams and
     columns along Grid B.'
   type: image
@@ -3295,6 +3338,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:member_figures (12_reinforcement.png)
 - key: figure.elements.rebar_story1
+  retired: 'TASKS T7: Figures 32-36 are the group table table.t7.member_steel'
   description: 'Figure 34: Required longitudinal reinforcement (mm²) in beams at Story
     1.'
   type: image
@@ -3316,6 +3360,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:member_figures (12_reinforcement.png)
 - key: figure.elements.rebar_story2
+  retired: 'TASKS T7: Figures 32-36 are the group table table.t7.member_steel'
   description: 'Figure 35: Required longitudinal reinforcement (mm²) in beams at Story
     2.'
   type: image
@@ -3337,6 +3382,7 @@ items:
   figure_origin: generated
   generator: generate_etabs_figures.py:member_figures (12_reinforcement.png)
 - key: figure.elements.rebar_story3
+  retired: 'TASKS T7: Figures 32-36 are the group table table.t7.member_steel'
   description: 'Figure 36: Required longitudinal reinforcement (mm²) in beams at Story
     3.'
   type: image
@@ -3405,8 +3451,8 @@ items:
   sentence_template: '{{ building.has_staircase }}'
   inventory_item_indices: []
 - key: foundation.type
-  description: Foundation type chosen in Phase 2.5 from column loads, q_a, and the
-    boundary answer.
+  description: Designed footing types (TASKS T15, src/foundation_design.py; property-line
+    columns get the cheaper of a combined and a strap footing).
   type: text
   unit: null
   source: computed
@@ -3825,6 +3871,7 @@ items:
   example: '0.531'
   etabs_table_or_e2k_section: null
 - key: figure.design.slab_sheet
+  retired: 'TASKS T6: the slab design sheet is the table table.design.slab_design_output (sample table 15 kept)'
   description: Slab design sheet image (user-supplied ETABS screenshot)
   type: image
   unit: null
@@ -4001,7 +4048,7 @@ items:
   example: Reinforced Concrete Moment Resisting Frame
   etabs_table_or_e2k_section: Frame Section Assignments + Connectivity
 - key: table.elements.foundation_desc
-  description: Foundation description
+  description: Foundation description (designed footing types)
   type: text
   unit: null
   format:
@@ -4011,14 +4058,17 @@ items:
   condition: null
   inventory_item_index: null
   example: Combined Footing
-  etabs_table_or_e2k_section: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, TASKS T15)
 - key: foundation.soil_bearing
-  description: Soil bearing capacity (kN/m2)
+  description: Soil bearing capacity statement (from workbook foundation.sbc_kn_m2)
   type: text
   unit: null
   format:
     decimals: null
-  source: excel
+  source: computed
+  generator: src/context_builder.py _build_foundation (TASKS T15)
+  etabs_table_or_e2k_section: null
   required: true
   condition: null
   inventory_item_index: null
@@ -4248,6 +4298,123 @@ items:
   inventory_item_index: null
   example: 10.61 < 43.7, OK
   etabs_table_or_e2k_section: null
+- key: table.design.beam_item_d
+  description: 'Table 14 item text: effective depth with the governing beam''s D and cover'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_basic
+  description: 'Table 14 item text: basic L/d with the support type'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_ast_req
+  description: 'Table 14 item text: Ast required (bottom at mid-span, or top at the support of a cantilever)'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_ast_prov
+  description: 'Table 14 item text: Ast provided with the bars'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_pt
+  description: 'Table 14 item text: pt with its arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_fs
+  description: 'Table 14 item text: fs with its arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_mod
+  description: 'Table 14 item text: Fig. 4 factor with pt and fs'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_perm
+  description: 'Table 14 item text: permissible L/d arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
+- key: table.design.beam_item_prov
+  description: 'Table 14 item text: provided L/d arithmetic'
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: null
+  etabs_table_or_e2k_section: null
+  generator: src/context_builder.py _build_beam_deflection (TASKS T5)
 - key: consultancy.name
   description: Consultancy name printed on the report cover
   type: text
@@ -4313,3 +4480,843 @@ items:
   example: Civil “A” Category
   inventory_item_indices:
   - 41
+# --- Added in TASKS T1: template references that had no registry entry (inserted by tools/make_template.py).
+- key: client.designer_name
+  description: Structural designer name (cover table T0 cell 4,2)
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: excel
+  required: true
+  condition: null
+  inventory_item_index: null
+  example: Mr. Anij Bhandari
+- key: building.storeys_count_numeric
+  description: Number of storeys above grade, numeric cell of table T2 (cell 1,2)
+  type: number
+  unit: storey
+  format:
+    decimals: 0
+  source: e2k
+  required: true
+  condition: Same quantity as building.storeys_above_grade.
+  alias_of: building.storeys_above_grade
+  inventory_item_index: 195
+  example: 3
+  etabs_table_or_e2k_section: $STORYDATA
+- key: seismic.importance_factor_i_table
+  description: Importance factor I shown in the seismic coefficient table (T12 cell 9,2)
+  type: number
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: Same quantity as seismic.importance_factor_i.
+  alias_of: seismic.importance_factor_i
+  inventory_item_index: 414
+  example: 1
+  etabs_table_or_e2k_section: null
+- key: design.beam.max_status
+  description: Beam maximum reinforcement check status
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: 486
+  example: Ok
+  etabs_table_or_e2k_section: null
+- key: design.beam.min_status
+  description: Beam minimum reinforcement check status
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: 488
+  example: Ok
+  etabs_table_or_e2k_section: null
+- key: analysis.torsional_irregularity_result
+  description: "Computed torsion conclusion (NBC 105:2025 cl. 5.4.2.1/5.4.2.2, nbc105_drift.py)."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: null
+  format:
+    decimals: null
+  condition: "Variant chosen from the delta_max/delta_min ratio at the centre-of-mass step (TASKS T4c/T4g)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.diaphragm_discontinuity_result
+  description: "Declared diaphragm-discontinuity conclusion."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: not_present
+  format:
+    decimals: null
+  condition: "Variant chosen from the workbook declaration irregularity.diaphragm_discontinuity (TASKS T4c)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.out_of_plane_offset_result
+  description: "Declared out-of-plane-offset conclusion."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: not_present
+  format:
+    decimals: null
+  condition: "Variant chosen from the workbook declaration irregularity.out_of_plane_offset (TASKS T4c)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.esm_applicability_statement
+  description: "ESM applicability conclusion (cl. 3.2.1 height criterion stated in the sample text)."
+  type: text
+  unit: null
+  source: computed
+  required: true
+  example: height_criterion_met
+  format:
+    decimals: null
+  condition: "Printed only when the total height satisfies the height criterion; otherwise UNRESOLVED (TASKS T4b)."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: analysis.scale_factor_applicable
+  description: "NBC 105:2025 cl. 7.5 scale factor applies: true when the ULS Base Reactions have a response spectrum case (CaseType LinRespSpec), else false (D6 as amended, TASKS T17)."
+  type: bool
+  unit: null
+  source: computed
+  required: true
+  example: false
+  format:
+    decimals: null
+  condition: "False without a response spectrum case (the sample); TASKS T4b, T17a."
+  inventory_item_index: null
+  etabs_table_or_e2k_section: null
+- key: codes.clauses.extreme_torsion
+  description: "Clause citation value for extreme torsional irregularity (not permitted)"
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: excel
+  required: true
+  condition: "Owner decision D11: extreme torsional irregularity, ratio > 2.5, not permitted. New in NBC 105:2025; the sample (2020 wording) has no such clause."
+  inventory_item_index: null
+  example: null
+  sample_clause: null
+  target_clause_2025: 5.4.2.2
+  mapping_status: nbc2025_new
+- key: table.t7.concrete_materials
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: e2k
+  required: true
+  condition: '{%p if table.t7.concrete_materials.available %} guard; else the UNRESOLVED reason of table.t7.concrete_materials.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: .e2k $ MATERIAL PROPERTIES (concrete materials used by frame or slab sections)
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.concrete_materials.material
+    header: Material
+  - key: table.t7.concrete_materials.fck
+    header: fck (MPa)
+  - key: table.t7.concrete_materials.e
+    header: E (MPa)
+  - key: table.t7.concrete_materials.poisson
+    header: Poisson's ratio
+  - key: table.t7.concrete_materials.unit_weight
+    header: Unit weight (kN/m³)
+- key: table.t7.rebar_materials
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: e2k
+  required: true
+  condition: '{%p if table.t7.rebar_materials.available %} guard; else the UNRESOLVED reason of table.t7.rebar_materials.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: .e2k $ MATERIAL PROPERTIES (rebar materials used by concrete sections)
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.rebar_materials.material
+    header: Material
+  - key: table.t7.rebar_materials.fy
+    header: fy (MPa)
+  - key: table.t7.rebar_materials.fu
+    header: fu (MPa)
+  - key: table.t7.rebar_materials.e
+    header: E (MPa)
+  - key: table.t7.rebar_materials.unit_weight
+    header: Unit weight (kN/m³)
+- key: table.t7.frame_loads
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.frame_loads.available %} guard; else the UNRESOLVED reason of table.t7.frame_loads.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 36_Frame_Load_Distributed.csv, one group per storey and load pattern
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.frame_loads.member
+    header: Member
+  - key: table.t7.frame_loads.load_start
+    header: Load at start (kN/m)
+  - key: table.t7.frame_loads.load_end
+    header: Load at end (kN/m)
+  - key: table.t7.frame_loads.rel_start
+    header: From (relative)
+  - key: table.t7.frame_loads.rel_end
+    header: To (relative)
+- key: table.t7.area_dead_loads
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.area_dead_loads.available %} guard; else the UNRESOLVED reason of table.t7.area_dead_loads.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 35_Area_Load_Uniform.csv, patterns of type Dead / Super Dead, one group per storey
+    and pattern
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.area_dead_loads.area
+    header: Area
+  - key: table.t7.area_dead_loads.load
+    header: Load (kN/m²)
+- key: table.t7.area_live_loads
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.area_live_loads.available %} guard; else the UNRESOLVED reason of table.t7.area_live_loads.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 35_Area_Load_Uniform.csv, patterns of type Live / Roof Live, one group per storey
+    and pattern
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.area_live_loads.area
+    header: Area
+  - key: table.t7.area_live_loads.load
+    header: Load (kN/m²)
+- key: table.t7.load_cases
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.load_cases.available %} guard; else the UNRESOLVED reason of table.t7.load_cases.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 25_Load_Cases.csv
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.load_cases.case
+    header: Load case
+  - key: table.t7.load_cases.design_type
+    header: Design type
+  - key: table.t7.load_cases.pattern
+    header: Load pattern
+  - key: table.t7.load_cases.factor
+    header: Load factor
+- key: table.t7.mass_source
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.mass_source.available %} guard; else the UNRESOLVED reason of table.t7.mass_source.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 28_Mass_Source.csv
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.mass_source.source
+    header: Mass source
+  - key: table.t7.mass_source.pattern
+    header: Load pattern
+  - key: table.t7.mass_source.multiplier
+    header: Multiplier
+- key: table.t7.support_reactions
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.support_reactions.available %} guard; else the UNRESOLVED reason of table.t7.support_reactions.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 11_Joint_Reactions.csv, one group per combination extracted (cases.reaction_combo_keywords)
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.support_reactions.joint
+    header: Joint
+  - key: table.t7.support_reactions.step
+    header: Step
+  - key: table.t7.support_reactions.fx
+    header: FX (kN)
+  - key: table.t7.support_reactions.fy
+    header: FY (kN)
+  - key: table.t7.support_reactions.fz
+    header: FZ (kN)
+  - key: table.t7.support_reactions.mx
+    header: MX (kN·m)
+  - key: table.t7.support_reactions.my
+    header: MY (kN·m)
+  - key: table.t7.support_reactions.mz
+    header: MZ (kN·m)
+- key: table.t7.drift_criteria
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.drift_criteria.available %} guard; else the UNRESOLVED reason of table.t7.drift_criteria.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: context drift tables (04_Story_Drifts.csv x Rmu x kd, S01_Story_Drifts.csv x kd),
+    maximum per case
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.drift_criteria.check
+    header: Check
+  - key: table.t7.drift_criteria.case
+    header: Load case
+  - key: table.t7.drift_criteria.story
+    header: Storey
+  - key: table.t7.drift_criteria.value
+    header: Maximum drift ratio
+  - key: table.t7.drift_criteria.limit
+    header: Limit
+  - key: table.t7.drift_criteria.status
+    header: Status
+- key: table.t7.uls_displacement_x
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.uls_displacement_x.available %} guard; else the UNRESOLVED reason of table.t7.uls_displacement_x.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 33_Story_Max_Avg_Displacements.csv x Rmu x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.uls_displacement_x.story
+    header: Storey
+  - key: table.t7.uls_displacement_x.step
+    header: Step
+  - key: table.t7.uls_displacement_x.maximum_mm
+    header: Maximum (mm)
+  - key: table.t7.uls_displacement_x.average_mm
+    header: Average (mm)
+- key: table.t7.uls_displacement_y
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.uls_displacement_y.available %} guard; else the UNRESOLVED reason of table.t7.uls_displacement_y.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 33_Story_Max_Avg_Displacements.csv x Rmu x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.uls_displacement_y.story
+    header: Storey
+  - key: table.t7.uls_displacement_y.step
+    header: Step
+  - key: table.t7.uls_displacement_y.maximum_mm
+    header: Maximum (mm)
+  - key: table.t7.uls_displacement_y.average_mm
+    header: Average (mm)
+- key: table.t7.sls_displacement_x
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.sls_displacement_x.available %} guard; else the UNRESOLVED reason of table.t7.sls_displacement_x.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: S14_Story_Max_Avg_Displacements.csv x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.sls_displacement_x.story
+    header: Storey
+  - key: table.t7.sls_displacement_x.step
+    header: Step
+  - key: table.t7.sls_displacement_x.maximum_mm
+    header: Maximum (mm)
+  - key: table.t7.sls_displacement_x.average_mm
+    header: Average (mm)
+- key: table.t7.sls_displacement_y
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.sls_displacement_y.available %} guard; else the UNRESOLVED reason of table.t7.sls_displacement_y.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: S14_Story_Max_Avg_Displacements.csv x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.sls_displacement_y.story
+    header: Storey
+  - key: table.t7.sls_displacement_y.step
+    header: Step
+  - key: table.t7.sls_displacement_y.maximum_mm
+    header: Maximum (mm)
+  - key: table.t7.sls_displacement_y.average_mm
+    header: Average (mm)
+- key: table.t7.uls_drift_x
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.uls_drift_x.available %} guard; else the UNRESOLVED reason of table.t7.uls_drift_x.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 04_Story_Drifts.csv x Rmu x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.uls_drift_x.story
+    header: Storey
+  - key: table.t7.uls_drift_x.step
+    header: Step
+  - key: table.t7.uls_drift_x.drift_ratio
+    header: Drift ratio
+  - key: table.t7.uls_drift_x.limit
+    header: Limit
+  - key: table.t7.uls_drift_x.status
+    header: Status
+- key: table.t7.uls_drift_y
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.uls_drift_y.available %} guard; else the UNRESOLVED reason of table.t7.uls_drift_y.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 04_Story_Drifts.csv x Rmu x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.uls_drift_y.story
+    header: Storey
+  - key: table.t7.uls_drift_y.step
+    header: Step
+  - key: table.t7.uls_drift_y.drift_ratio
+    header: Drift ratio
+  - key: table.t7.uls_drift_y.limit
+    header: Limit
+  - key: table.t7.uls_drift_y.status
+    header: Status
+- key: table.t7.sls_drift_x
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.sls_drift_x.available %} guard; else the UNRESOLVED reason of table.t7.sls_drift_x.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: S01_Story_Drifts.csv x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.sls_drift_x.story
+    header: Storey
+  - key: table.t7.sls_drift_x.step
+    header: Step
+  - key: table.t7.sls_drift_x.drift_ratio
+    header: Drift ratio
+  - key: table.t7.sls_drift_x.limit
+    header: Limit
+  - key: table.t7.sls_drift_x.status
+    header: Status
+- key: table.t7.sls_drift_y
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.sls_drift_y.available %} guard; else the UNRESOLVED reason of table.t7.sls_drift_y.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: S01_Story_Drifts.csv x kd
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.sls_drift_y.story
+    header: Storey
+  - key: table.t7.sls_drift_y.step
+    header: Step
+  - key: table.t7.sls_drift_y.drift_ratio
+    header: Drift ratio
+  - key: table.t7.sls_drift_y.limit
+    header: Limit
+  - key: table.t7.sls_drift_y.status
+    header: Status
+- key: table.t7.sls_drift_utilisation
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.sls_drift_utilisation.available %} guard; else the UNRESOLVED reason of table.t7.sls_drift_utilisation.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: S01_Story_Drifts.csv x kd, maximum over the eccentricity steps per storey
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.sls_drift_utilisation.story
+    header: Storey
+  - key: table.t7.sls_drift_utilisation.drift_x
+    header: Drift X
+  - key: table.t7.sls_drift_utilisation.util_x
+    header: Utilisation X (%)
+  - key: table.t7.sls_drift_utilisation.drift_y
+    header: Drift Y
+  - key: table.t7.sls_drift_utilisation.util_y
+    header: Utilisation Y (%)
+  - key: table.t7.sls_drift_utilisation.status
+    header: Status
+- key: table.t7.torsion
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.torsion.available %} guard; else the UNRESOLVED reason of table.t7.torsion.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: nbc105_drift.torsion_check (32_Joint_Displacements.csv, centre-of-mass step)
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.torsion.direction
+    header: Direction
+  - key: table.t7.torsion.story
+    header: Storey
+  - key: table.t7.torsion.dmax
+    header: δmax (mm)
+  - key: table.t7.torsion.dmin
+    header: δmin (mm)
+  - key: table.t7.torsion.ratio
+    header: δmax / δmin
+  - key: table.t7.torsion.category
+    header: Result
+- key: table.t7.column_reinforcement
+  description: TASKS T7 data table (rows) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.t7.column_reinforcement.available %} guard; else the UNRESOLVED reason of table.t7.column_reinforcement.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 07_Column_Design.csv (largest RatioRebar per column and storey), bar ladder of generate_sls_drift_report.py
+    (D10)
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.column_reinforcement.story
+    header: Storey
+  - key: table.t7.column_reinforcement.column
+    header: Column
+  - key: table.t7.column_reinforcement.section
+    header: Section
+  - key: table.t7.column_reinforcement.required_pct
+    header: Required (%)
+  - key: table.t7.column_reinforcement.required_mm2
+    header: Required (mm²)
+  - key: table.t7.column_reinforcement.provided
+    header: Provided bars
+  - key: table.t7.column_reinforcement.provided_mm2
+    header: Provided (mm²)
+  - key: table.t7.column_reinforcement.provided_pct
+    header: Provided (%)
+- key: table.t7.member_steel
+  description: TASKS T7 data table (groups) replacing a results image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: etabs_api
+  required: true
+  condition: '{%p if table.t7.member_steel.available %} guard; else the UNRESOLVED reason of table.t7.member_steel.groups'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 08b_Beam_Flexure_Env.csv (largest AsTop / AsBot per location) and 07_Column_Design.csv,
+    per storey
+  generator: src/context_builder.py _build_t7_tables (config/figure_slots.yaml)
+  columns:
+  - key: table.t7.member_steel.beams.beam
+    header: Beam
+  - key: table.t7.member_steel.beams.section
+    header: Section
+  - key: table.t7.member_steel.beams.top_i
+    header: Top End-I (mm²)
+  - key: table.t7.member_steel.beams.top_m
+    header: Top Middle (mm²)
+  - key: table.t7.member_steel.beams.top_j
+    header: Top End-J (mm²)
+  - key: table.t7.member_steel.beams.bot_i
+    header: Bottom End-I (mm²)
+  - key: table.t7.member_steel.beams.bot_m
+    header: Bottom Middle (mm²)
+  - key: table.t7.member_steel.beams.bot_j
+    header: Bottom End-J (mm²)
+  - key: table.t7.member_steel.columns.column
+    header: Column
+  - key: table.t7.member_steel.columns.section
+    header: Section
+  - key: table.t7.member_steel.columns.location
+    header: Location
+  - key: table.t7.member_steel.columns.required_pct
+    header: Required (%)
+  - key: table.t7.member_steel.columns.required_mm2
+    header: Required (mm²)
+- key: analysis.cases.uls_x
+  description: ETABS seismic load case name (ULS X) in T7 captions
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: cases.* of the project config, checked against 25_Load_Cases.csv / S09_Load_Cases.csv
+  example: EQX-ULS
+- key: analysis.cases.uls_y
+  description: ETABS seismic load case name (ULS Y) in T7 captions
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: cases.* of the project config, checked against 25_Load_Cases.csv / S09_Load_Cases.csv
+  example: EQY-ULS
+- key: analysis.cases.sls_x
+  description: ETABS seismic load case name (SLS X) in T7 captions
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: cases.* of the project config, checked against 25_Load_Cases.csv / S09_Load_Cases.csv
+  example: EQX-SLS
+- key: analysis.cases.sls_y
+  description: ETABS seismic load case name (SLS Y) in T7 captions
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: cases.* of the project config, checked against 25_Load_Cases.csv / S09_Load_Cases.csv
+  example: EQY-SLS
+- key: materials.ld_table.applies
+  description: Ld table picture (sample, Fe500/M20) printed only for those materials
+  type: bool
+  unit: null
+  format:
+    decimals: null
+  source: e2k
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: $ MATERIAL PROPERTIES vs config/figure_slots.yaml ld_table
+- key: materials.ld_table.reason
+  description: Text printed instead of the Ld table when the materials differ
+  type: text
+  unit: null
+  format:
+    decimals: null
+  source: e2k
+  required: true
+  condition: null
+  inventory_item_index: null
+  etabs_table_or_e2k_section: $ MATERIAL PROPERTIES vs config/figure_slots.yaml ld_table
+- key: figure.foundation.footing_schedule
+  retired: 'TASKS T15: the footing schedule is the table table.foundation.schedule'
+  description: Combined footing reinforcement schedule image (Design Summary)
+  type: image
+  unit: null
+  format:
+    decimals: null
+  source: excel
+  required: false
+  condition: 'DEFERRED: foundation work is halted (D18), config/deferred.yaml'
+  inventory_item_index: null
+  figure_origin: user_supplied
+  generator: null
+- key: table.foundation.pads
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.pads.available %} guard; else the UNRESOLVED reason of table.foundation.pads.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.pads.footing
+    header: Footing
+  - key: table.foundation.pads.column
+    header: Column (mm)
+  - key: table.foundation.pads.size
+    header: L x B (m)
+  - key: table.foundation.pads.depth
+    header: Depth D (mm)
+  - key: table.foundation.pads.bars_x
+    header: Bottom bars along X
+  - key: table.foundation.pads.bars_y
+    header: Bottom bars along Y
+- key: table.foundation.bearing
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.bearing.available %} guard; else the UNRESOLVED reason of table.foundation.bearing.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.bearing.footing
+    header: Footing
+  - key: table.foundation.bearing.q_gravity
+    header: q max DL+LL (kN/m²)
+  - key: table.foundation.bearing.q_allow_gravity
+    header: Allowable (kN/m²)
+  - key: table.foundation.bearing.q_eq
+    header: q max with EL (kN/m²)
+  - key: table.foundation.bearing.q_allow_eq
+    header: Allowable with EL (kN/m²)
+  - key: table.foundation.bearing.q_min
+    header: q min (kN/m²)
+  - key: table.foundation.bearing.combo
+    header: Governing combination
+- key: table.foundation.pad_checks
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.pad_checks.available %} guard; else the UNRESOLVED reason of table.foundation.pad_checks.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.pad_checks.footing
+    header: Footing
+  - key: table.foundation.pad_checks.mu
+    header: Mu max (kN m)
+  - key: table.foundation.pad_checks.one_way
+    header: One-way shear τv / τc (MPa)
+  - key: table.foundation.pad_checks.punching
+    header: Punching τv / τc (MPa)
+  - key: table.foundation.pad_checks.ld
+    header: Ld required / available (mm)
+  - key: table.foundation.pad_checks.result
+    header: Result
+- key: table.foundation.property_line
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.property_line.available %} guard; else the UNRESOLVED reason of table.foundation.property_line.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.property_line.column
+    header: Column
+  - key: table.foundation.property_line.option
+    header: Option
+  - key: table.foundation.property_line.size
+    header: Footing L x B x D (m)
+  - key: table.foundation.property_line.bars
+    header: Reinforcement
+  - key: table.foundation.property_line.concrete
+    header: Concrete (m³)
+  - key: table.foundation.property_line.steel
+    header: Steel (kg)
+  - key: table.foundation.property_line.choice
+    header: Proposed
+- key: table.foundation.schedule
+  description: TASKS T15 footing design table (rows) replacing a foundation design image of the sample
+  type: table
+  unit: null
+  format:
+    decimals: null
+  source: computed
+  required: true
+  condition: '{%p if table.foundation.schedule.available %} guard; else the UNRESOLVED reason of table.foundation.schedule.rows'
+  inventory_item_index: null
+  etabs_table_or_e2k_section: 37_Joint_Reactions_Cases.csv
+  generator: src/context_builder.py _build_foundation (src/foundation_design.py, config/figure_slots.yaml)
+  columns:
+  - key: table.foundation.schedule.footing
+    header: Footing
+  - key: table.foundation.schedule.type
+    header: Type
+  - key: table.foundation.schedule.size
+    header: L x B x D (m)
+  - key: table.foundation.schedule.bars
+    header: Reinforcement

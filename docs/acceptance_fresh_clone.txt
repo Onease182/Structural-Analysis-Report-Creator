@@ -1,0 +1,53 @@
+commit: 801849d56355abefaf8ebcb496c341d523448271
+branch: autonomous-run
+date_utc: 2026-12-16T15:15:46+00:00
+remote: https://github.com/Onease182/Structural-Analysis-Report-Creator.git
+python: 3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]
+
+## pip install
+$ -m pip install -q -r requirements.txt
+exit code: 0
+
+[notice] A new release of pip is available: 26.1.1 -> 26.3.1
+[notice] To update, run: C:\Users\engin\AppData\Local\Python\pythoncore-3.14-64\python.exe -m pip install --upgrade pip
+
+## pytest
+$ -m pytest -q -rs -p no:cacheprovider
+exit code: 0
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+........................................................................ [ 61%]
+........................................................................ [ 81%]
+..................................................................       [100%]
+354 passed in 687.97s (0:11:27)
+
+## contract
+$ tools/check_contract.py
+exit code: 0
+references: 266; DEFERRED: 9, IMAGE_MISSING: 14, OK: 225, UNRESOLVED: 18
+
+## structural round-trip
+$ tools/roundtrip.py --structural
+exit code: 0
+[PASS] structural round-trip: 57 differences, 0 unexpected; docs/roundtrip_structure.md
+
+## format round-trip (PDF)
+$ tools/roundtrip.py --format-pdf
+exit code: 0
+[PASS] format comparison: pages 58 -> 47, 0 unexplained; docs/format_comparison.md
+
+## main.py all --project sample
+$ main.py all --project sample --no-prompt
+exit code: 0
+[SKIP] extract: already done (committed fixtures; --force to extract again)
+[RUN] inputs
+[OK] inputs: inputs\Project_Input.xlsx: every required input is filled
+[RUN] context
+[OK] context: build/sample/context/context.json; 15 template values UNRESOLVED (build/sample/context/unresolved.md)
+[RUN] build
+[OK] build: build\sample\sample_Structural_Report.pdf
+[RUN] qa
+[OK] qa: build\sample\qa_report.html: RED (red 2, amber 73, green 38)
+  RED: Torsion delta_max / delta_min: 2.580 (X, Story2)
+  RED: Blocking issue from the report builder: Extreme torsional irregularity: delta_max/delta_min = 2.58 > 2.5 (X, Story2); not permitted, revise the configuration (NBC 105:2025 cl. 5.4.2.2).
+Next: read build/sample/context/unresolved.md and build/sample/qa_report.html before issuing the report

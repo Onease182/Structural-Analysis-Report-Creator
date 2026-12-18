@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ p.name }}</h1>
+<ol class="checklist">
+  <li class="{{ 'done' if not st.settings else 'todo' }}">
+    <a href="{{ url_for('settings', name=p.name) }}">Project settings</a>:
+    {{ 'complete' if not st.settings else st.settings }}</li>
+  <li class="{{ 'done' if st.tables else 'todo' }}">ETABS tables: {{ st.tables }} CSV files
+    {% if not st.tables %}(open the model in ETABS 19 and run <a href="{{ url_for('run', name=p.name) }}">Extract</a>){% endif %}</li>
+  <li class="{{ 'done' if not st.workbook_problems else 'todo' }}">Workbook inputs:
+    {% if st.workbook_problems %}{{ st.workbook_problems|length }} required value(s) empty or invalid{% else %}complete{% endif %}</li>
+  <li class="{{ 'done' if st.images[0] == st.images[1] else 'todo' }}">
+    <a href="{{ url_for('images', name=p.name) }}">Images</a>: {{ st.images[0] }} of {{ st.images[1] }} supplied</li>
+  <li class="{{ 'done' if st.outputs.pdf else 'todo' }}"><a href="{{ url_for('run', name=p.name) }}">Report</a>:
+    {% if st.outputs.pdf %}<a href="{{ url_for('output', name=p.name, what='pdf') }}">PDF</a>{% else %}not built yet{% endif %}</li>
+</ol>
+{% if st.workbook_problems %}
+<h2>Workbook values still needed</h2>
+<table class="grid">
+  <tr><th>Sheet</th><th>Row</th><th>Key</th><th>Reason</th></tr>
+  {% for pr in st.workbook_problems %}
+  <tr><td>{{ pr.sheet }}</td><td>{{ pr.row }}</td><td><code>{{ pr.key }}</code></td><td>{{ pr.reason }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+# NBC 105:2025 (Second Revision) clause 7.5 "Scale factor for design values of the combined response" (TASKS T17).
+# Read by src/mrsm.py. Rule text as reproduced in the nbc105-expert reference (section 7.5):
+#   "When the design base shear (VR) obtained by combining the modal base shear forces is less than the base shear (V)
+#    calculated using Equivalent Static Method; the member forces, story shear forces & base reactions obtained from
+#    the MRS method shall be scaled by a factor, [equation]"  ...  "The drift and displacement obtained from the Modal
+#    Response Spectrum method shall not be scaled."
+source: "NBC 105:2025 Second Revision, clause 7.5"
+scale_factor:
+  clause: "7.5"
+  formula: "V / VR when VR < V, else no scaling"
+  needs_engineer_review: true            # the equation itself is not legible in the available code text; V/VR is the
+                                         # standard form (NBC 105:2020 / IS 1893). Confirm against the printed clause.
+  scaled: ["member forces", "story shear forces", "base reactions"]
+  not_scaled: ["drift", "displacement"]
+  v_source: "ETABS base reaction of the ULS equivalent static case of the same direction (owner 2026-12-17)"
+  vr_source: "ETABS base reaction of the response spectrum case (CaseType LinRespSpec), component in its direction"
+  response_spectrum_case_type: "LinRespSpec"
+  # 17b rescale: the new ETABS scale factor is old x V/VR rounded UP to this many decimals, so that VR >= V holds after
+  # the rerun without a comparison tolerance.
+  rescale_round_up_decimals: 4
+  # V of the ETABS equivalent static case vs the tool's own Cd x W: a difference above this fraction is written to
+  # docs/conflicts.md (information only; the ETABS value is used, owner 2026-12-17). Not a code value.
+  v_conflict_relative: 0.001

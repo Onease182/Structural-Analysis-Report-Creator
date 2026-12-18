@@ -9,8 +9,8 @@ adjacent_blocks: []
 #  - name: "Block B"
 #    uls_tables: "tables_block_b"    # folder written by etabs_extract_tables.py for Block B (ULS-stiffness model)
 #    rmu: 4.0                         # ductility factor of Block B (cl. 5.5.1.1), required
-#    case_x: "EQX-ULS"                # optional, default EQX-ULS
-#    case_y: "EQY-ULS"                # optional, default EQY-ULS
+#    case_x: "EQX-ULS"                # ETABS case name of Block B in X, required with uls_tables
+#    case_y: "EQY-ULS"                # ETABS case name of Block B in Y, required with uls_tables
 #    separation_mm: {X: 150, Y: null}
 #
 #  - name: "Existing building (design deflections known)"

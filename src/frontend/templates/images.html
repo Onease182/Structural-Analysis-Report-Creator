@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Images</h1>
+<p class="hint">Pictures the report cannot take from ETABS (D12). Each one is scaled to fit the box of the sample report's
+picture. PNG or JPEG. A slot without an image prints <code>[[MISSING: key]]</code> in the report.</p>
+<div class="cards">
+{% for s in slots %}
+<div class="card" id="{{ s.key }}">
+  <div class="cardhead"><b>{{ s.where }}</b><div class="key">{{ s.key }}</div></div>
+  {% if s.file %}<img src="{{ url_for('image_view', name=p.name, key=s.key) }}?v={{ s.file }}" alt="{{ s.key }}">
+  {% elif s.error %}<div class="err">{{ s.error }}</div>
+  {% else %}<div class="empty">no image</div>{% endif %}
+  {% if not p.readonly %}
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('image_upload', name=p.name, key=s.key) }}">
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="file" name="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+    <button>Upload</button>
+    {% if s.file or s.error %}<button name="delete" value="1" class="danger">Remove</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

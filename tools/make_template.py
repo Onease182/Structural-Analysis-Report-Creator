@@ -43,6 +43,8 @@ from docx.oxml.ns import qn
 from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src import figure_slots as fs  # noqa: E402  TASKS T7
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -311,6 +313,51 @@ def get_paragraph_text(p_element) -> str:
     return "".join(texts)
 
 
+def scrub_sample_literals(doc) -> None:
+    """Remove sample-specific literals from every text node in the DOCX.
+
+    This runs after all anchored replacements and table/conditional rewrites.
+    Those operations can copy source paragraphs or rows, undoing an earlier
+    paragraph-only scrub. The walk covers the main document and headers/footers.
+    """
+    replacements = {
+        "ETABS 19.0.0": "{{ foundation.modeling_software }}",
+        "3.175": "{{ building.story_height_m }}",
+        "4.216": "{{ building.span_x_m }}",
+        "10.058": "{{ building.span_y_m }}",
+        "240.02": "{{ modal.base_shear_etabs }}",
+        "1.004": "{{ seismic.distribution_exponent_k }}",
+        "0.508": "{{ modal.empirical_period_s }}",
+    }
+    elements = [doc.element]
+    for section in doc.sections:
+        # Only parts the sample has: reading ._element of a linked part makes python-docx create an empty
+        # header/footer, which changes the section's headers (TASKS T10 structural round-trip).
+        for part in (section.header, section.first_page_header, section.even_page_header,
+                     section.footer, section.first_page_footer, section.even_page_footer):
+            if not part.is_linked_to_previous:
+                elements.append(part._element)
+    seen: set[int] = set()
+    for element in elements:
+        if id(element) in seen:
+            continue
+        seen.add(id(element))
+        # Word commonly splits a visible phrase across several runs. Handle
+        # complete paragraphs first so replacements also catch those splits.
+        for paragraph in element.iter(f"{{{W_NS}}}p"):
+            text = get_paragraph_text(paragraph)
+            replaced = text
+            for literal, placeholder in replacements.items():
+                replaced = replaced.replace(literal, placeholder)
+            if replaced != text:
+                replace_paragraph_text_with_placeholder(paragraph, replaced)
+        for text_node in element.iter(f"{{{W_NS}}}t"):
+            text = text_node.text or ""
+            for literal, placeholder in replacements.items():
+                text = text.replace(literal, placeholder)
+            text_node.text = text
+
+
 def merge_same_format_runs(p_element) -> None:
     """Merge adjacent runs with identical rPr (run properties) into a single
     run. The first run's rPr is kept; subsequent runs' text is appended."""
@@ -336,9 +383,45 @@ def merge_same_format_runs(p_element) -> None:
             merged.append((run, rpr_key))
 
 
+def _field_head(p_element):
+    """(children up to and including the last field end, their text) for a paragraph with a field
+    (caption SEQ numbers, PAGE, REF ...), or None. Text after the field can be rewritten; the field itself
+    must not be (TASKS T10: captions keep their auto-numbering)."""
+    children = [c for c in p_element if c.tag in (f"{{{W_NS}}}r", f"{{{W_NS}}}fldSimple", f"{{{W_NS}}}hyperlink")]
+    last = None
+    for i, c in enumerate(children):
+        if c.tag == f"{{{W_NS}}}fldSimple" or any(
+                f.get(f"{{{W_NS}}}fldCharType") == "end" for f in c.iter(f"{{{W_NS}}}fldChar")):
+            last = i
+    if last is None:
+        return None
+    head = children[:last + 1]
+    return head, "".join(t.text or "" for c in head for t in c.iter(f"{{{W_NS}}}t"))
+
+
 def replace_paragraph_text_with_placeholder(p_element, placeholder: str) -> None:
     """Replace all text in a paragraph with a single placeholder string,
-    keeping the first run's formatting."""
+    keeping the first run's formatting. In a paragraph with a field, the runs up to the last field end are
+    kept and only the text after it is replaced; a new text that changes the field part is an error."""
+    field = _field_head(p_element)
+    if field is not None:
+        head, head_text = field
+        if not placeholder.startswith(head_text):
+            raise RuntimeError(f"rewrite would destroy a field: paragraph starts {head_text!r}, new text "
+                               f"{placeholder[:60]!r}")
+        tail = [c for c in p_element if c.tag == f"{{{W_NS}}}r" and c not in head]
+        style_src = tail[0] if tail else head[-1]
+        new_r = etree.Element(f"{{{W_NS}}}r")
+        rpr = style_src.find(f"{{{W_NS}}}rPr") if style_src.tag == f"{{{W_NS}}}r" else None
+        if rpr is not None:
+            new_r.append(copy.deepcopy(rpr))
+        t = etree.SubElement(new_r, f"{{{W_NS}}}t")
+        t.text = placeholder[len(head_text):]
+        t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        for r in tail:
+            p_element.remove(r)
+        head[-1].addnext(new_r)
+        return
     runs = list(p_element.findall(f"{{{W_NS}}}r"))
     if not runs:
         # Create a new run
@@ -541,6 +624,142 @@ class ReplacementLogger:
         path.write_text("\n".join(lines), encoding="utf-8")
 
 
+# TASKS T4 text rules, anchored on the sample's wording (never on an inventory index). Each anchor must occur in
+# exactly one body paragraph, otherwise the build stops: a silent miss would leave 2020 clauses or fixed
+# conclusions in the report. (anchor, old text, new text); old text None = replace the whole paragraph.
+T4_TEXT_RULES: list[tuple[str, str | None, str]] = [
+    # 4e clause wording: NBC 105:2025 numbering and edition
+    ("has given provisions to check the structural irregularity", "Clause 5.5 of NBC 105:2020",
+     "Clause {{ codes.clauses.irregularity_general }} of {{ codes.edition }}"),
+    ("load combinations as specified in clause 3.6.1", "clause 3.6.1 of NBC 105:2020",
+     "clause {{ codes.clauses.load_combinations }} of {{ codes.edition }}"),
+    ("According to NBC105:2020, The material should be taken as per Cl.2.1.", None,
+     "According to {{ codes.edition }}, The material should be taken as per {{ codes.clauses.material_properties }}."),
+    ("in-plane offset of a vertical seismic force-resisting element", "clause 5.5.1.4 of",
+     "clause {{ codes.clauses.in_plane_discontinuity }} of"),
+    ("the building is said to have out of plane irregularity", "clause 5.5.2.4 of NBC 105:2020",
+     "clause {{ codes.clauses.out_of_plane_offset }} of {{ codes.edition }}"),
+    # 4c soft storey: NBC 105:2025 cl. 5.4.1.2 compares with the storey above only
+    ("a soft story is the one whose stiffness", "{{ codes.clauses.soft_storey }},",
+     "{{ codes.clauses.soft_storey }} of {{ codes.edition }},"),
+    ("a soft story is the one whose stiffness", "in an adjacent story above or below,", "in the story above,"),
+    ("a soft story is the one whose stiffness", "of the three storys above or below.", "of the three storeys above."),
+    # 4c conclusions chosen from the computed / declared result
+    ("No in-plane discontinuity is present in the structure.", None, "{{ analysis.in_plane_discontinuity_result }}"),
+    ("The building is rectangular in shape with no re-entrant corners.", None, "{{ analysis.reentrant_corner_result }}"),
+    ("No cut-outs larger to cause diaphragm discontinuity can be observed.", None, "{{ analysis.diaphragm_discontinuity_result }}"),
+    ("the building is said to have out of plane irregularity", "No out-of-plane offset can be seen as per the drawings.",
+     "{{ analysis.out_of_plane_offset_result }}"),
+    # 4b ESM applicability: the height conclusion is printed only when true
+    ("Modal Response Spectrum Analysis is not required",
+     "which is less than 15 m. Therefore, the Equivalent Static Method is applicable for both ULS and SLS, "
+     "and Modal Response Spectrum Analysis is not required.", "{{ analysis.esm_applicability_statement }}"),
+]
+
+
+# Table rewrites (module level so tools/roundtrip.py derives the expected structure from the same rules).
+# Data-driven loop tables: T9, T10, T11, T14
+# Structure: header row(s) + for-row + template-row + endfor-row + footer row(s)
+# Footer rows (Total, Rayleigh result) are restored with placeholders.
+LOOP_TABLE_COLUMNS: dict[int, list[str]] = {
+    9: ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"],
+    10: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
+    11: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
+    14: ["case", "mode", "period", "ux", "uy", "sum_ux", "sum_uy"],
+}
+LOOP_TABLE_HEADER_ROWS: dict[int, int] = {
+    9: 1, 10: 1, 11: 1, 14: 2,
+}
+# Context key path for each loop table (dotted path to the {"rows": [...]} dict)
+LOOP_TABLE_CTX_KEYS: dict[int, str] = {
+    9: "table.seismic.vertical_force_dist",
+    10: "table.modal.rayleigh_x",
+    11: "table.modal.rayleigh_y",
+    14: "table.modal.periods_mass_part",
+}
+# Footer rows: (table_index, row_index_in_original, placeholder_map)
+# placeholder_map: {col_index: registry_key}
+LOOP_TABLE_FOOTERS: dict[int, list[dict]] = {
+    9: [
+        {"row_idx": 5, "cells": {1: "totals.wi_kg", 4: "totals.wi_hik", 5: "totals.fi"}, "label_col": 0, "label": "Total"},
+    ],
+    10: [
+        {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_x", 7: "totals.wi_di2_x"}, "label_col": 0, "label": "Total"},
+        {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
+    ],
+    11: [
+        {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_y", 7: "totals.wi_di2_y"}, "label_col": 0, "label": "Total"},
+        {"row_idx": 6, "cells": {-1: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},  # merged row: last cell
+    ],
+    14: [],  # No footer rows for modal periods table
+}
+
+# Template version stamp (TASKS T13): written into the docx core properties (version, comments) and carried into
+# every generated report. Raise it with every change to the template's text, structure or rules and add a line to
+# docs/CHANGELOG.md.
+TEMPLATE_VERSION = "1.4.0"   # 1.1.0: TASKS T7 picture slots; 1.2.0: T15 footing design tables; 1.3.0: T5 Table 14 item texts; 1.4.0: T6 slab sheet
+TEMPLATE_STAMP = (f"master_template.docx {TEMPLATE_VERSION}, generated by tools/make_template.py from "
+                  "Chatra Bahadur Ramtel.docx (format reference)")
+
+# Sample tables the template drops, by sample table index, with the paragraph placeholder that replaces each.
+# TASKS T6 (2026-12-17): the slab design sheet T15 is kept and filled from table.design.slab_design_output (it was
+# the image slot figure.design.slab_sheet while T6 was skipped). No sample table is replaced any more.
+REPLACED_TABLES: dict[int, str] = {}
+SLAB_SHEET_TABLE = 15   # sample table index of the slab design sheet
+SLAB_SHEET_CELLS: dict[tuple[int, int], str] = {  # (row, cell) of sample T15 -> field of table.design.slab_design_output
+    (2, 1): "lx", (3, 1): "ly", (4, 1): "fck", (5, 1): "fy", (6, 1): "dia", (8, 1): "ratio",
+    (10, 0): "kind", (12, 2): "depth_mm", (12, 5): "depth_status", (13, 2): "d", (17, 2): "self_weight", (18, 0): "sdl_label",
+    (18, 2): "sdl", (19, 2): "dl", (21, 2): "ll", (23, 2): "total", (24, 2): "factored", (26, 2): "case",
+    (28, 1): "ax_neg", (29, 1): "ay_neg", (30, 1): "ax_pos", (31, 1): "ay_pos", (34, 1): "mx_neg", (35, 1): "my_neg",
+    (36, 1): "mx_pos", (37, 1): "my_pos", (41, 1): "d_req", (43, 1): "depth_check", (57, 1): "ast_min", (61, 2): "v",
+    (63, 2): "tv", (65, 2): "pt", (67, 2): "tc", (69, 1): "k", (70, 2): "tc_k", (72, 1): "shear_check",
+    (76, 3): "fs", (78, 1): "alpha", (79, 1): "beta", (80, 1): "gamma", (82, 2): "allowable", (83, 2): "actual",
+    (85, 1): "defl_check", (87, 2): "d_defl", (50, 1): "x_neg_calc", (50, 2): "x_neg_min", (50, 3): "x_neg_req", (50, 4): "x_neg_dia",
+    (50, 5): "x_neg_s_suggest", (50, 6): "x_neg_s", (50, 7): "x_neg_prov", (51, 1): "y_neg_calc", (51, 2): "y_neg_min", (51, 3): "y_neg_req",
+    (51, 4): "y_neg_dia", (51, 5): "y_neg_s_suggest", (51, 6): "y_neg_s", (51, 7): "y_neg_prov", (52, 1): "x_pos_calc", (52, 2): "x_pos_min",
+    (52, 3): "x_pos_req", (52, 4): "x_pos_dia", (52, 5): "x_pos_s_suggest", (52, 6): "x_pos_s", (52, 7): "x_pos_prov", (53, 1): "y_pos_calc",
+    (53, 2): "y_pos_min", (53, 3): "y_pos_req", (53, 4): "y_pos_dia", (53, 5): "y_pos_s_suggest", (53, 6): "y_pos_s", (53, 7): "y_pos_prov",
+}
+# Paragraphs the template adds that the sample does not have (whole-paragraph placeholders only).
+INSERTED_PARAGRAPHS: dict[str, str] = {
+    "{{ analysis.torsional_irregularity_result }}": "TASKS T4: torsion conclusion after the torsion figure caption",
+}
+
+
+def apply_t4_engineering_text(body, logger: "ReplacementLogger") -> None:
+    """TASKS T4b/c/e template text: clause wording, soft-storey definition, conclusion variants, torsion conclusion."""
+    paragraphs = [p for p in body.iter(f"{{{W_NS}}}p")]
+
+    def one(anchor: str, exact: bool = False):
+        # exact: the whole paragraph text (TOC entries repeat some sentences with a page number appended)
+        hits = [p for p in paragraphs
+                if (get_paragraph_text(p).strip() == anchor if exact else anchor in get_paragraph_text(p))]
+        if len(hits) != 1:
+            raise RuntimeError(f"T4 template rule: anchor {anchor!r} matches {len(hits)} paragraphs, expected 1")
+        return hits[0]
+
+    for anchor, old, new in T4_TEXT_RULES:
+        p = one(anchor, exact=old is None and anchor.endswith("."))
+        before = get_paragraph_text(p)
+        if old is None:
+            replace_paragraph_text_with_placeholder(p, new)
+        elif not replace_text_in_paragraph(p, old, new):
+            raise RuntimeError(f"T4 template rule: {old!r} not found in the paragraph anchored by {anchor!r}")
+        logger.log("T4 text rule", before[:100], new[:100])
+    # Torsion conclusion (cl. 5.4.2.1/5.4.2.2): a new paragraph after the torsion figure caption, formatted like the
+    # soft-storey conclusion paragraph.
+    soft = one("{{ analysis.soft_storey_result }}")
+    captions = [p for p in paragraphs
+                if re.fullmatch(r"Figure\s*\d*\s*:\s*Torsional Irregularity", get_paragraph_text(p).strip())]
+    if len(captions) != 1:
+        raise RuntimeError(f"T4 template rule: torsion figure caption matches {len(captions)} paragraphs, expected 1")
+    caption = captions[0]
+    new_p = copy.deepcopy(soft)
+    replace_paragraph_text_with_placeholder(new_p, "{{ analysis.torsional_irregularity_result }}")
+    caption.addnext(new_p)
+    logger.log("T4 inserted paragraph", "after 'Figure : Torsional Irregularity'", "{{ analysis.torsional_irregularity_result }}")
+
+
 def generate_template(args: argparse.Namespace) -> ReplacementLogger:
     # Load everything
     entries = load_registry(args.registry)
@@ -559,6 +778,10 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
     # Load the sample DOCX
     doc = Document(str(args.input))
     body = doc.element.body
+    # TASKS T7: locate every picture slot now (text-based), apply it just before saving
+    slot_cfg = fs.load()
+    slot_locs = fs.locate_all(body, slot_cfg)
+    model_table = copy.deepcopy(doc.tables[T7_MODEL_TABLE]._tbl)
 
     # Build item -> body child mapping
     mapping = build_item_mapping(body)
@@ -687,6 +910,76 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                 replace_paragraph_text_with_placeholder(p_element, f"{{{{ {key} }}}}")
                 logger.log(f"paragraph idx={idx}", old_text, f"{{{{ {key} }}}}")
 
+    # Current sample cover fields are deliberately anchored by text rather
+    # than stale inventory positions so edits to the cover remain safe.
+    for child in body_children:
+        if child.tag.split("}")[-1] != "p":
+            continue
+        text = get_paragraph_text(child)
+        if text.strip() == "Swarup Engineering Consultancy":
+            replace_paragraph_text_with_placeholder(child, "{{ consultancy.name }}")
+        elif text.strip() == "Dharan-16, Sunsari":
+            replace_paragraph_text_with_placeholder(child, "{{ consultancy.address }}")
+        elif text.strip() == "Er. Anij Bhandari":
+            replace_paragraph_text_with_placeholder(child, "{{ designer.name }}")
+        elif text.strip().startswith("NEC No.13925"):
+            replace_paragraph_text_with_placeholder(child, "NEC No.{{ designer.nec_no }} {{ designer.nec_category }}")
+        elif text.strip().startswith("This report comprises the summary"):
+            replace_paragraph_text_with_placeholder(child, "This report comprises the summary of the residential building of {{ client.owner_name }} {{ building.location }}, Nepal. The reports consist of the design procedures adopted, the assumptions made, the inputs made in the design and the design output. During the design, it is assumed that the client will completely follow the architectural as well as the structural design. It is also assumed that the construction will be supervised by professional engineer.")
+
+    # Normalize legacy replacements that may already have been applied by the
+    # registry-index pass before the current cover anchors are handled.
+    for child in body_children:
+        if child.tag.split("}")[-1] != "p":
+            continue
+        text = get_paragraph_text(child)
+        if "{{ client.consultant_name }}" in text:
+            replace_paragraph_text_with_placeholder(child, "{{ consultancy.name }}")
+        elif "{{ building.location }}" == text.strip() and child is not body_children[10]:
+            # Keep location variables elsewhere; this exact early cover line is
+            # the address field in the current sample.
+            pass
+        elif "{{ designer" not in text and text.strip() == "Er. Anij Bhandari":
+            replace_paragraph_text_with_placeholder(child, "{{ designer.name }}")
+    # Paragraph positions 9/10 are anchored by their cover order after the
+    # sample's text pass; this avoids binding to a stale inventory index.
+    if len(body_children) > 10:
+        if get_paragraph_text(body_children[9]).strip() in {"{{ client.consultant_name }}", "Swarup Engineering Consultancy"}:
+            replace_paragraph_text_with_placeholder(body_children[9], "{{ consultancy.name }}")
+        if get_paragraph_text(body_children[10]).strip() == "{{ building.location }}":
+            replace_paragraph_text_with_placeholder(body_children[10], "{{ consultancy.address }}")
+    for child in body_children:
+        text = get_paragraph_text(child)
+        if text.strip() in {"{{ designer.nec_no }}", "{{ client.designer_nec_reg }}"}:
+            replace_paragraph_text_with_placeholder(child, "NEC No.{{ designer.nec_no }} {{ designer.nec_category }}")
+        elif text.strip() == "Er. Anij Bhandari":
+            replace_paragraph_text_with_placeholder(child, "{{ designer.name }}")
+        elif text.strip().startswith("NEC No.13925"):
+            replace_paragraph_text_with_placeholder(child, "NEC No.{{ designer.nec_no }} {{ designer.nec_category }}")
+
+    # Remove known sample-only literals from both paragraphs and table cells.
+    # Values remain data-layer placeholders; the sample context supplies the
+    # regression values and real projects supply computed/source values.
+    literal_map = {
+        "ETABS 19.0.0": "{{ foundation.modeling_software }}",
+        "3.175": "{{ building.story_height_m }}",
+        "4.216": "{{ building.span_x_m }}",
+        "10.058": "{{ building.span_y_m }}",
+        "240.02": "{{ modal.base_shear_etabs }}",
+        "1.004": "{{ seismic.distribution_exponent_k }}",
+        "0.508": "{{ modal.empirical_period_s }}",
+    }
+    # the slab design sheet (sample T15, TASKS T6) is mapped cell by cell below: its numbers are not these literals
+    # (its slab self-weight 3.175 kN/m2 equals the storey height 3.175 m of the sample)
+    slab_sheet_nodes = set(doc.tables[SLAB_SHEET_TABLE]._tbl.iter(f"{{{W_NS}}}t")) if len(doc.tables) > SLAB_SHEET_TABLE else set()
+    for node in body.iter(f"{{{W_NS}}}t"):
+        if node in slab_sheet_nodes:
+            continue
+        value = node.text or ""
+        for old, new in literal_map.items():
+            value = value.replace(old, new)
+        node.text = value
+
     # --- Process caption paragraphs (partial substitution only) ---
     # Captions keep their style, SEQ field, and "Table N:" label intact.
     # Only genuinely variable fragments are substituted.
@@ -723,60 +1016,8 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                 )
                 logger.log(f"paragraph idx={idx}", old_text, "{{ codes.edition }}")
 
-    # --- Process image entries ---
-    # Inline images are replaced with {{ figure.key }} text placeholders
-    # (rendered via InlineImage at render time).
-    # Anchored images are PRESERVED as-is (position, wrap, extent kept).
-    # They are NOT converted to inline. At render time, use
-    # DocxTemplate.replace_pic() to swap the image binary.
-    anchored_images: list[dict[str, Any]] = []
-    for entry in entries:
-        if entry["type"] != "image":
-            continue
-        idx = entry.get("inventory_item_index")
-        if idx is None or idx not in idx_to_child:
-            continue
-        child_idx, item_type = idx_to_child[idx]
-        p_element = body_children[child_idx]
-        key = entry["key"]
-        images_in_para = [
-            m for m in mapping
-            if m[1] == child_idx and m[2] == "image"
-        ]
-        image_seq = next(
-            (i for i, m in enumerate(images_in_para) if m[0] == idx),
-            0,
-        )
-        # Check if this image is inline or anchored
-        drawings = list(p_element.iter(f"{{{W_NS}}}drawing"))
-        if image_seq < len(drawings):
-            drawing = drawings[image_seq]
-            inline_el = drawing.find(f"{{{WP_NS}}}inline")
-            anchor_el = drawing.find(f"{{{WP_NS}}}anchor")
-            if anchor_el is not None and inline_el is None:
-                # Anchored image — preserve it, don't replace with placeholder
-                extent = anchor_el.find(f"{{{WP_NS}}}extent")
-                cx = int(extent.get("cx", "0")) if extent is not None else 0
-                cy = int(extent.get("cy", "0")) if extent is not None else 0
-                # Get the relationship ID for replace_pic
-                blip = drawing.find(f".//{{{A_NS}}}blip")
-                rid = blip.get(f"{{{R_NS}}}embed") if blip is not None else None
-                anchored_images.append({
-                    "key": key,
-                    "idx": idx,
-                    "rid": rid,
-                    "cx": cx,
-                    "cy": cy,
-                })
-                logger.log(f"anchored image idx={idx} (preserved)",
-                           f"[anchored image, cx={cx} cy={cy}]",
-                           f"preserved (use replace_pic with rId={rid})")
-                continue
-        # Inline image — replace with placeholder
-        old_text = f"[image #{idx}]"
-        replaced = replace_image_with_placeholder(p_element, f"{{{{ {key} }}}}", image_seq)
-        if replaced:
-            logger.log(f"image idx={idx}", old_text, f"{{{{ {key} }}}}")
+    # --- Images: TASKS T7 slots (config/figure_slots.yaml), located by text and applied before saving ---
+    # (the earlier index-based replacement put placeholders beside the wrong captions; removed in T7)
 
     # --- Process table cell placeholders ---
     # For tables classified as "cell-placeholders" in docs/table_plan.md,
@@ -846,6 +1087,8 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         (13, 1, 1): "design.overstrength_serviceability",
         (13, 2, 1): "seismic.hsc_uls",
         (13, 3, 1): "seismic.hsc_sls",
+        # T15 (Slab design sheet, TASKS T6): every value cell of the governing panel (SLAB_SHEET_CELLS)
+        **{(SLAB_SHEET_TABLE, r, c): f"table.design.slab_design_output.{f}" for (r, c), f in SLAB_SHEET_CELLS.items()},
         # T16 (Beam deflection check)
         (16, 1, 1): "table.design.beam_boundary",
         (16, 2, 1): "table.design.beam_effective_span",
@@ -860,10 +1103,24 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         (16, 11, 1): "table.design.beam_permissible_ld",
         (16, 12, 1): "table.design.beam_provided_ld",
         (16, 13, 1): "table.design.beam_check_result",
-        # T6 (Load assessment) — specific cell with story height
-        (6, 11, 1): "building.story_height_m",
+        # T5: item texts of Table 14 carry the governing beam's numbers (computed, not the sample's)
+        (16, 4, 0): "table.design.beam_item_d",
+        (16, 5, 0): "table.design.beam_item_basic",
+        (16, 6, 0): "table.design.beam_item_ast_req",
+        (16, 7, 0): "table.design.beam_item_ast_prov",
+        (16, 8, 0): "table.design.beam_item_pt",
+        (16, 9, 0): "table.design.beam_item_fs",
+        (16, 10, 0): "table.design.beam_item_mod",
+        (16, 11, 0): "table.design.beam_item_perm",
+        (16, 12, 0): "table.design.beam_item_prov",
         # T15 removed → image placeholder (no cell map needed)
     }
+
+    # T6 (Load assessment, TASKS T2): every value cell reads the workbook-driven context
+    # (src/input_workbook.py load_assessment); cell positions are in config/load_assessment.yaml.
+    _la = yaml.safe_load((ROOT / "config" / "load_assessment.yaml").read_text(encoding="utf-8"))
+    for _field, (_row, _col) in _la["template_cells"].items():
+        TABLE_CELL_MAP[(_la["template_table_index"], _row, _col)] = f"table.loads.load_assessment.{_field}"
 
     # Cell suffixes: fixed text appended after the placeholder in specific cells
     CELL_SUFFIXES: dict[tuple[int, int, int], str] = {
@@ -902,24 +1159,12 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                         placeholder,
                     )
 
-    # --- T15: Replace slab design table with image placeholder ---
-    # Per owner decision: T15 (slab design, 88×8) → image placeholder
-    # figure.design.slab_sheet (user_supplied).
-    if len(doc.tables) > 15:
-        tbl15 = doc.tables[15]
-        tbl15_element = tbl15._tbl
-        # Get the paragraph before the table (caption)
-        prev = tbl15_element.getprevious()
-        # Replace the table with a paragraph containing the image placeholder
-        replacement_p = etree.Element(f"{{{W_NS}}}p")
-        replacement_r = etree.SubElement(replacement_p, f"{{{W_NS}}}r")
-        replacement_t = etree.SubElement(replacement_r, f"{{{W_NS}}}t")
-        replacement_t.text = "{{ figure.design.slab_sheet }}"
-        replacement_t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
-        tbl15_element.addprevious(replacement_p)
-        tbl15_element.getparent().remove(tbl15_element)
-        logger.log("table T15", "[88×8 slab design table]",
-                   "{{ figure.design.slab_sheet }} (image placeholder)")
+    # --- T6: rows removed by owner decision (config/load_assessment.yaml removed_rows) ---
+    # Owner 2026-12-15: no rat-trap bond walls; delete bottom-up so indices stay valid.
+    for _row in sorted(_la.get("removed_rows", []), reverse=True):
+        _tr = doc.tables[_la["template_table_index"]].rows[_row]._tr
+        logger.log(f"table T{_la['template_table_index']} row {_row}", " | ".join(c.text for c in doc.tables[_la["template_table_index"]].rows[_row].cells)[:60], "(row removed)")
+        _tr.getparent().remove(_tr)
 
     # --- Fix hard-coded clause references in ALL paragraphs ---
     # Replace "4.1.4" → {{ codes.clauses.seismic_zoning_factor }}
@@ -987,42 +1232,6 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
                     logger.log("hard-coded clause in table cell", cell_text[:60], new_text[:60])
 
     # --- Process table entries (data-driven tables get row templates) ---
-    # Data-driven loop tables: T9, T10, T11, T14
-    # Structure: header row(s) + for-row + template-row + endfor-row + footer row(s)
-    # Footer rows (Total, Rayleigh result) are restored with placeholders.
-    LOOP_TABLE_COLUMNS: dict[int, list[str]] = {
-        9: ["level", "wi", "hi", "hik", "wi_hik", "fi", "shear"],
-        10: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
-        11: ["level", "wi", "di_mm", "di_m", "di2", "fi", "fi_di", "wi_di2"],
-        14: ["case", "mode", "period", "ux", "uy", "sum_ux", "sum_uy"],
-    }
-    LOOP_TABLE_HEADER_ROWS: dict[int, int] = {
-        9: 1, 10: 1, 11: 1, 14: 2,
-    }
-    # Context key path for each loop table (dotted path to the {"rows": [...]} dict)
-    LOOP_TABLE_CTX_KEYS: dict[int, str] = {
-        9: "table.seismic.vertical_force_dist",
-        10: "table.modal.rayleigh_x",
-        11: "table.modal.rayleigh_y",
-        14: "table.modal.periods_mass_part",
-    }
-    # Footer rows: (table_index, row_index_in_original, placeholder_map)
-    # placeholder_map: {col_index: registry_key}
-    LOOP_TABLE_FOOTERS: dict[int, list[dict]] = {
-        9: [
-            {"row_idx": 5, "cells": {1: "totals.wi_kg", 4: "totals.wi_hik", 5: "totals.fi"}, "label_col": 0, "label": "Total"},
-        ],
-        10: [
-            {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_x", 7: "totals.wi_di2_x"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {7: "modal.rayleigh_period_x_s"}, "label": "Rayleigh time period, T ="},
-        ],
-        11: [
-            {"row_idx": 5, "cells": {5: "totals.fi", 6: "totals.fi_di_y", 7: "totals.wi_di2_y"}, "label_col": 0, "label": "Total"},
-            {"row_idx": 6, "cells": {7: "modal.rayleigh_period_y_s"}, "label": "Rayleigh time period, T ="},
-        ],
-        14: [],  # No footer rows for modal periods table
-    }
-
     for tbl_idx, col_names in LOOP_TABLE_COLUMNS.items():
         if tbl_idx >= len(doc.tables):
             continue
@@ -1091,7 +1300,9 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
             # Replace specified cells with placeholders
             footer_cells = footer_row.findall(f"{{{W_NS}}}tc")
             for col_idx, key in fdef.get("cells", {}).items():
-                if col_idx < len(footer_cells):
+                if col_idx < 0:  # count from the end (rows with merged cells have fewer <w:tc>)
+                    col_idx += len(footer_cells)
+                if 0 <= col_idx < len(footer_cells):
                     cell = footer_cells[col_idx]
                     paras = cell.findall(f"{{{W_NS}}}p")
                     if paras:
@@ -1237,9 +1448,155 @@ def generate_template(args: argparse.Namespace) -> ReplacementLogger:
         body_children = list(body)
 
     # --- Save ---
+    apply_figure_slots(slot_locs, slot_cfg, model_table, logger)
+    scrub_sample_literals(doc)
+    apply_t4_engineering_text(body, logger)
+    # the T4 pass places conclusion placeholders in paragraphs the sample styled as headings: restyle them too
+    apply_style_overrides(list(body), idx_to_child, rules, logger)
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    doc.core_properties.version = TEMPLATE_VERSION
+    doc.core_properties.comments = TEMPLATE_STAMP
     doc.save(str(args.output))
+    write_image_slot_boxes(args.output)
     return logger
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# TASKS T7: picture slots (config/figure_slots.yaml)
+# ---------------------------------------------------------------------------------------------------------------
+T7_MODEL_TABLE = 9   # sample table whose look every generated data table copies (Table 9, vertical force distribution)
+
+
+IMAGE_SLOT_BOXES: dict[str, dict] = {}
+
+
+def _picture_box(p, where: str) -> dict:
+    """Size of the sample picture a user image slot replaces (EMU; the first picture of the paragraph): the
+    report fits the user's image into this box (TASKS T16)."""
+    for node in fs.pictures(p):
+        ext = node.find(f".//{{{WP_NS}}}extent")
+        if ext is not None:
+            return {"width_emu": int(ext.get("cx")), "height_emu": int(ext.get("cy")), "where": where}
+    raise fs.SlotError(f"{where}: user slot without a DrawingML picture extent")
+
+
+def write_image_slot_boxes(template: Path) -> Path:
+    """templates/image_slots.json next to the template: key -> picture box (read by src/build_report.py)."""
+    out = template.with_name("image_slots.json")
+    out.write_text(json.dumps({"generated_by": "tools/make_template.py", "template_version": TEMPLATE_VERSION,
+                               "slots": dict(sorted(IMAGE_SLOT_BOXES.items()))}, indent=1) + "\n", encoding="utf-8")
+    return out
+
+
+def _remove_pictures(p, keep_text: str | None = None) -> None:
+    """Remove every picture of a paragraph; with keep_text, put that text where the first picture was."""
+    pics = fs.pictures(p)
+    for k, node in enumerate(pics):
+        run = node.getparent()
+        if k == 0 and keep_text is not None:
+            for child in list(run):
+                if child.tag != f"{{{W_NS}}}rPr":
+                    run.remove(child)
+            t = etree.SubElement(run, f"{{{W_NS}}}t")
+            t.text = keep_text
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        else:
+            run.remove(node)
+
+
+def _table_block(key: str, field_name: str, inner: list, like_p) -> list:
+    """{%p if key.available %} inner {%p else %} {{ key.field_name }} (the UNRESOLVED marker) {%p endif %}"""
+    return ([fs.make_paragraph(f"{{%p if {key}.available %}}", like_p)] + inner
+            + [fs.make_paragraph("{%p else %}", like_p), fs.make_paragraph(f"{{{{ {key}.{field_name} }}}}", like_p),
+               fs.make_paragraph("{%p endif %}", like_p)])
+
+
+def _data_table(cfg, model, key: str, slot_id: str, loop_path: str, group: str | None = None):
+    cols = fs.table_columns(cfg, key, group)
+    return fs.make_table(model, [c["header"] for c in cols], [c["field"] for c in cols], loop_path, "r",
+                         f"{fs.T7_TAG}{slot_id} {key}{'.' + group if group else ''}")
+
+
+def _replace(old_elements: list, new_elements: list) -> None:
+    """Put new_elements where old_elements were. A paragraph that carries a section break is kept (emptied of
+    pictures and text), never removed: page layout and section count stay as in the sample."""
+    first = old_elements[0]
+    for el in new_elements:
+        first.addprevious(el)
+    for el in old_elements:
+        if el.find(f"{{{W_NS}}}pPr/{{{W_NS}}}sectPr") is not None:
+            for r in el.findall(f"{{{W_NS}}}r") + el.findall(f"{{{W_NS}}}fldSimple") + el.findall(f"{{{W_NS}}}hyperlink"):
+                el.remove(r)
+            continue
+        el.getparent().remove(el)
+
+
+def apply_figure_slots(locs, cfg, model, logger) -> None:
+    for loc in locs:
+        slot, act = loc.slot, loc.slot["action"]
+        where = f"T7 slot {loc.id}"
+        if act == "keep":
+            logger.log(where, "[picture]", f"kept: {slot.get('reason', '')}")
+        elif act in ("user", "deferred"):
+            p = loc.elements[0]
+            text = fs.text_of(p)
+            if act == "user":
+                IMAGE_SLOT_BOXES[slot["key"]] = _picture_box(p, where)
+            _remove_pictures(p, f"{{{{ {slot['key']} }}}}")
+            logger.log(where, f"[picture] {text[:40]}", f"{{{{ {slot['key']} }}}}")
+        elif act == "table":
+            p, key = loc.elements[0], slot["table"]
+            block = _table_block(key, "rows", [_data_table(cfg, model, key, loc.id, f"{key}.rows")], p)
+            if fs.text_of(p):          # the paragraph carries text (e.g. a caption): keep it, put the table below
+                _remove_pictures(p)
+                for el in reversed(block):
+                    p.addnext(el)
+            else:
+                _replace([p], block)
+            logger.log(where, "[picture]", f"table {key}")
+        elif act == "split_table":
+            tbl = loc.elements[0]
+            caps = [q for q in tbl.iter(f"{{{W_NS}}}p") if fs.caption_like(q)]
+            if len(caps) != len(slot["tables"]):
+                raise fs.SlotError(f"{where}: {len(caps)} captions in the sample table, {len(slot['tables'])} tables")
+            new = []
+            for cap, key, text in zip(caps, slot["tables"], slot["captions"]):
+                new += _table_block(key, "rows", [_data_table(cfg, model, key, loc.id, f"{key}.rows")], cap)
+                new.append(fs.set_caption_text(cap, text))
+            _replace([tbl], new)
+            logger.log(where, "[2 pictures in a table]", ", ".join(slot["tables"]))
+        elif act == "group":
+            key = slot["table"]
+            names = slot.get("tables_in_group", ["rows"])
+            spec_groups = cfg["tables"][key].get("groups")
+            elements = loc.elements if loc.kind == "span" else loc.elements + [loc.caption]
+            first_caption = next(el for el in elements if el.tag == f"{{{W_NS}}}p" and fs.caption_like(el))
+            like = elements[0]
+            inner = [fs.make_paragraph(f"{{%p for g in {key}.groups %}}", like)]
+            for name, cap_field in zip(names, slot["captions"]):
+                inner.append(_data_table(cfg, model, key, loc.id, f"g.{name}", name if spec_groups else None))
+                inner.append(fs.set_caption_text(first_caption, f"{{{{ g.{cap_field} }}}}"))
+            inner.append(fs.make_paragraph("{%p endfor %}", like))
+            _replace(elements, _table_block(key, "groups", inner, like))
+            logger.log(where, f"[{len(elements)} paragraphs: pictures and captions]", f"group table {key}")
+        elif act == "guard":
+            p = loc.elements[0]
+            pics = fs.pictures(p)
+            node = pics[slot["picture"] - 1]
+            run = node.getparent()
+            guarded = fs.make_paragraph("", p)
+            for r in guarded.findall(f"{{{W_NS}}}r"):
+                guarded.remove(r)
+            run.getparent().remove(run)
+            guarded.append(run)
+            block = [fs.make_paragraph(f"{{%p if {slot['condition']} %}}", p), guarded,
+                     fs.make_paragraph("{%p else %}", p), fs.make_paragraph(f"{{{{ {slot['else']} }}}}", p),
+                     fs.make_paragraph("{%p endif %}", p)]
+            for el in reversed(block):
+                p.addnext(el)
+            logger.log(where, f"[picture {slot['picture']}]", f"kept if {slot['condition']}, else {{{{ {slot['else']} }}}}")
+        else:
+            raise fs.SlotError(f"{where}: unknown action {act}")
 
 
 def main() -> int:

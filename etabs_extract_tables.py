@@ -3,22 +3,26 @@ etabs_extract_tables.py
 Pull the tables needed for the NBC 105:2025 report from the ETABS model that is
 currently open, and save them to one Excel workbook (plus a CSV per table).
 
-Run:   python etabs_extract_tables.py
+Run:   python etabs_extract_tables.py --project NAME
 Needs: pip install comtypes pandas openpyxl
 
-EDIT THE CONFIG BLOCK BELOW to match your load case / combination names.
+Case names and reaction combinations come from projects/NAME/config.yaml; output goes to projects/NAME/tables
+(the committed fixtures tables/ and sls_tables/ are refused). Every database table is looked up by its exact
+ETABS 19 name in config/etabs19_tables.yaml (generated from the ETABS 19.0.0 fixtures); a missing table or a field
+difference stops the extraction with the list of what ETABS offers. The running ETABS version is recorded in the
+manifest and anything other than 19.x is warned about loudly (D19).
 
 ULS drift / displacement / torsion package (used by generate_sls_drift_report.py)
 --------------------------------------------------------------------------------
 Run this script FIRST with the ULS-stiffness model open (beams 0.35, columns 0.70, Table 3-1).
-Besides the report tables it writes, for the ULS_CHECK_CASES only (unscaled, metres):
+Besides the report tables it writes, for the project's ULS seismic cases only (unscaled, metres):
     04_Story_Drifts.csv                   ETABS Story Drifts
     31_Joint_Drifts.csv                   ETABS Joint Drifts (every joint, every step)
     32_Joint_Displacements.csv            ETABS Joint Displacements
     33_Story_Max_Avg_Displacements.csv    ETABS Story Max Over Avg Displacements (torsion)
     14_Joint_Coordinates.csv              joint X/Y/Z (API point names)
-Then open the SLS model and run etabs_extract_sls_drifts.py, then
-    python generate_sls_drift_report.py --tables sls_tables --uls-tables tables
+Then open the SLS model and run etabs_extract_sls_drifts.py --project NAME, then
+    python generate_sls_drift_report.py --project NAME
 """
 
 import os
@@ -27,35 +31,28 @@ import sys
 import json
 from datetime import datetime
 from pathlib import Path
-import comtypes.client
+import argparse
+
 import pandas as pd
 
-# ----------------------------------------------------------------------------
-# CONFIG - edit these
-# ----------------------------------------------------------------------------
-OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tables")   # "tables" folder next to this script
-# Folder for the model .e2k text files (ULS model exported from ETABS, generated SLS model).
-# It is NEVER cleaned by these scripts: put your own .e2k here.
-E2K_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "e2k_models")
-UNITS_ENUM = 6                                  # 6 = kN-m-C (restored afterwards)
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src import etabs_common as ec  # noqa: E402
+from src import project_config as pc  # noqa: E402
 
-SEISMIC_CASES = ["EQX-ULS", "EQY-ULS", "RSX-ULS", "RSY-ULS"]
-# ESM cases that feed the ULS drift / displacement / torsion tables of the SLS-ULS report.
-# Only these are written to 31 / 32 / 33 (keeps the per-joint tables small).
-ULS_CHECK_CASES = ["EQX-ULS", "EQY-ULS"]
-BASE_REACTION_CASES = SEISMIC_CASES + ["Dead", "Live", "DL + LL"]
-# "Story Max Over Avg Displacements" (table 33) IS extracted now: the torsional irregularity
-# check of the SLS-ULS report needs it.
-REACTION_COMBO_KEYWORDS = [
-    "DL + LL",
-    "DL+LL",
-    "ENV-ULS",
-    "1.2DL+1.5LL",
-    "0.9DL+EQX",
-    "0.9DL+EQY",
-    "1.2DL+0.3LL+EQX",
-    "1.2DL+0.3LL+EQY",
-]
+# ----------------------------------------------------------------------------
+# Settings: set by configure() from projects/<NAME>/config.yaml (no constants for case names)
+# ----------------------------------------------------------------------------
+OUT_DIR = None            # projects/<NAME>/tables
+E2K_DIR = None            # projects/<NAME>/e2k (never cleaned by these scripts)
+UNITS_ENUM = 6                                  # 6 = kN-m-C (restored afterwards)
+SEISMIC_CASES: list = []          # ULS ESM cases X, Y (ESM only: no response-spectrum cases)
+ULS_CHECK_CASES: list = []        # the cases written to 31 / 32 / 33 (keeps the per-joint tables small)
+BASE_REACTION_CASES: list = []
+REACTION_COMBO_KEYWORDS: list = []
+CASE_FILTER: dict = {}
+PACKAGE = "uls"
 
 RUN_ANALYSIS_IF_NEEDED = True        # run analysis if the model is not locked
 RUN_DESIGN_IF_NEEDED = True          # run concrete design if design tables are empty
@@ -71,128 +68,44 @@ E2K_TRY_SAVE_AS = False
 USE_API_GEOMETRY_FALLBACK = True     # read joints/frames/areas through the ETABS API if the
                                      # connectivity tables are missing or unreadable
 
-# Table keys as ETABS names them (version dependent). Edit if a table is reported missing.
-TABLES = {
-    "01_Modal_Periods":      ["Modal Periods and Frequencies"],
-    "02_Modal_Mass_Ratios":  ["Modal Participating Mass Ratios"],
-    "03_Base_Reactions":     ["Base Reactions"],
-    "04_Story_Drifts":       ["Story Drifts"],
-    "05_Story_Forces":       ["Story Forces"],
-    "07_Column_Design":      ["Concrete Column Summary", "Concrete Column PMM Envelope"],
-    "08_Beam_Design":        ["Concrete Beam Summary", "Concrete Beam Flexure Envelope"],
-    # extra design tables: these carry the required reinforcement areas
-    "07b_Column_PMM_Env":    ["Concrete Column PMM Envelope"],
-    "07c_Column_Shear_Env":  ["Concrete Column Shear Envelope"],
-    "08b_Beam_Flexure_Env":  ["Concrete Beam Flexure Envelope"],
-    "08c_Beam_Shear_Env":    ["Concrete Beam Shear Envelope"],
-    "09_Centers_Mass_Rigid": ["Centers of Mass and Rigidity"],
-    "10_Story_Stiffness":    ["Story Stiffness"],
-    "11_Joint_Reactions":    ["Joint Reactions"],
+# Output files with an ETABS database table, in contract order (exact ETABS 19 names: config/etabs19_tables.yaml)
+def contract_tables():
+    files = ec.contract()["packages"][PACKAGE]["files"]
+    return [name for name, spec in files.items() if spec.get("etabs_table")]
 
-    # Model geometry and assignments.  ETABS table names vary by release;
-    # find_key() tries the exact names first and then a starts-with match.
-    "12_Story_Definitions":  ["Story Definitions", "Story Data"],
-    "13_Grid_Definitions":   [
-        "Grid Definitions - Grid Lines", "Grid Definitions - General"
-    ],
-    "14_Joint_Coordinates":  ["Objects and Elements - Joints"],
-    "15_Frame_Connectivity": ["Beam Object Connectivity"],
-    "15b_Column_Connectivity": ["Column Object Connectivity"],
-    "15c_Brace_Connectivity": ["Brace Object Connectivity"],
-    "16_Area_Connectivity":  ["Objects and Elements - Areas"],
-    "16b_Floor_Connectivity": ["Floor Object Connectivity"],
-    "16c_Wall_Connectivity": ["Wall Object Connectivity"],
-    "17_Frame_Assignments":  [
-        "Frame Assignments - Summary", "Frame Assignments - Section",
-        "Frame Assignments"
-    ],
-    "18_Area_Assignments":   [
-        "Area Assignments - Section", "Area Assignments"
-    ],
-    "19_Diaphragm_Assignments": [
-        "Joint Assignments - Diaphragms", "Diaphragm Definitions"
-    ],
-    "20_Joint_Restraints":   [
-        "Joint Assignments - Restraints", "Joint Restraint Assignments"
-    ],
 
-    # Materials and section properties/assignments.
-    "21_Materials":          [
-        "Material Properties 01 - General",
-        "Material Properties - General",
-        "Material Properties"
-    ],
-    "22_Frame_Sections":     [
-        "Frame Section Property Definitions - Summary",
-        "Frame Section Properties 01 - General",
-        "Frame Section Properties - General",
-        "Frame Section Assignments"
-    ],
-    # rectangular / circular dimensions, used to extrude members in the 3D figure
-    "22b_Frame_Sect_Rect":   [
-        "Frame Section Property Definitions - Concrete Rectangular"
-    ],
-    "22c_Frame_Sect_Circ":   [
-        "Frame Section Property Definitions - Concrete Circular"
-    ],
-    "23_Area_Sections":      [
-        "Area Section Property Definitions - Summary",
-        "Area Section Properties 01 - General",
-        "Area Section Properties - General",
-        "Area Section Assignments"
-    ],
-
-    # Load definitions needed for the report's loading and combinations chapter.
-    "24_Load_Patterns":      [
-        "Load Pattern Definitions", "Load Patterns"
-    ],
-    "25_Load_Cases":         [
-        "Load Case Definitions", "Load Cases"
-    ],
-    "26_Load_Combinations":  [
-        "Load Combination Definitions", "Load Combinations"
-    ],
-    "27_Response_Spectrum":  [
-        "Response Spectrum Functions",
-        "Load Case Definitions - Response Spectrum",
-        "Response Spectrum"
-    ],
-    "28_Mass_Source":        ["Mass Source Definitions", "Mass Source"],
-
-    # ULS drift / displacement / torsion package (see docstring); fetched for ULS_CHECK_CASES only
-    "31_Joint_Drifts":       ["Joint Drifts"],
-    "32_Joint_Displacements": ["Joint Displacements"],
-    "33_Story_Max_Avg_Displacements": [
-        "Story Max Over Avg Displacements", "Story Max/Avg Displacements"
-    ],
-}
 # tables fetched with the display selection narrowed to ULS_CHECK_CASES (huge otherwise)
 NARROW_SELECTION_TABLES = {"31_Joint_Drifts", "32_Joint_Displacements", "33_Story_Max_Avg_Displacements"}
 
-# which tables get filtered by case name, and how
-CASE_FILTER = {
-    "03_Base_Reactions": ("exact", BASE_REACTION_CASES),
-    "04_Story_Drifts":   ("exact", SEISMIC_CASES),
-    "05_Story_Forces":   ("exact", SEISMIC_CASES),
-    "11_Joint_Reactions": ("contains", REACTION_COMBO_KEYWORDS),
-    "31_Joint_Drifts":   ("exact", ULS_CHECK_CASES),
-    "32_Joint_Displacements": ("exact", ULS_CHECK_CASES),
-    "33_Story_Max_Avg_Displacements": ("exact", ULS_CHECK_CASES),
-}
+
+
+def configure(cfg):
+    """Set the module settings from a project config."""
+    global OUT_DIR, E2K_DIR, SEISMIC_CASES, ULS_CHECK_CASES, BASE_REACTION_CASES, REACTION_COMBO_KEYWORDS, CASE_FILTER
+    OUT_DIR = str(cfg.tables_dir)
+    E2K_DIR = str(cfg.e2k_dir)
+    SEISMIC_CASES = [cfg.uls_cases["X"], cfg.uls_cases["Y"]]
+    ULS_CHECK_CASES = list(SEISMIC_CASES)
+    BASE_REACTION_CASES = SEISMIC_CASES + [str(c) for c in cfg.get("cases.base_reaction_extra")]
+    REACTION_COMBO_KEYWORDS = [str(c) for c in cfg.get("cases.reaction_combo_keywords")]
+    # which tables get filtered by case name, and how
+    CASE_FILTER = {
+        "03_Base_Reactions": ("exact", BASE_REACTION_CASES),
+        "04_Story_Drifts":   ("exact", SEISMIC_CASES),
+        "05_Story_Forces":   ("exact", SEISMIC_CASES),
+        "11_Joint_Reactions": ("contains", REACTION_COMBO_KEYWORDS),
+        "31_Joint_Drifts":   ("exact", ULS_CHECK_CASES),
+        "32_Joint_Displacements": ("exact", ULS_CHECK_CASES),
+        "33_Story_Max_Avg_Displacements": ("exact", ULS_CHECK_CASES),
+    }
+
+
 CASE_COLUMNS = ["OutputCase", "Case", "LoadCase", "Output Case", "Load Case"]
 
 
 # ----------------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------------
-def connect():
-    try:
-        etabs = comtypes.client.GetActiveObject("CSI.ETABS.API.ETABSObject")
-    except Exception as e:
-        sys.exit(f"Could not attach to ETABS. Open the model first. ({e})")
-    return etabs.SapModel
-
-
 def available_tables(db):
     """Return {table_name: table_key} for every table ETABS can show."""
     r = db.GetAvailableTables()
@@ -278,20 +191,6 @@ def filter_cases(df, mode, wanted):
     else:
         mask = s.apply(lambda v: any(x in v for x in w))
     return df[mask].reset_index(drop=True), sorted(df[col].astype(str).unique())
-
-
-def find_key(name_to_key, candidates):
-    """Match a wanted table name against what this ETABS version offers."""
-    lower = {n.lower(): k for n, k in name_to_key.items()}
-    for c in candidates:
-        if c.lower() in lower:
-            return lower[c.lower()], c
-    for c in candidates:                      # fall back to 'starts with' (design tables
-        for n, k in name_to_key.items():      # carry the design code in the name)
-            if n.lower().startswith(c.lower()):
-                return k, n
-    return None, None
-
 
 
 def _looks_like_e2k(path):
@@ -781,69 +680,23 @@ def uls_summary(results):
         print(f"{key}: {'ok, ' + str(len(results[key])) + ' rows' if key in results else 'NOT extracted'}")
 
 
-def extract_column_pmm_combinations(e_model, output_dir: Path):
-    """Extract simultaneous P, M2 and M3 values for seismic column combinations.
-
-    The concrete-design API is release-dependent, so failed member/case/location
-    calls are ignored rather than aborting the broader ETABS table extraction.
-    """
-    print("[INFO] Extracting Column PMM Combinations for Biaxial Check...")
-    try:
-        cols = e_model.FrameObj.GetAllLabels()
-        col_labels = cols[1] if len(cols) > 1 and cols[1] else []
-        stories = e_model.StoryObj.GetAllNames()[1]
-        all_cases = e_model.Analyze.CaseDef.GetNameList()[1]
-    except Exception as exc:
-        print(f"[WARN] PMM extraction unavailable: {exc}")
-        return
-
-    seismic_cases = [c for c in (all_cases or [])
-                     if "EQ" in str(c).upper() or "SEISMIC" in str(c).upper()]
-    if not seismic_cases:
-        print("[WARN] No seismic cases found for PMM extraction.")
-        return
-
-    rows = []
-    for story in stories or []:
-        for label in col_labels:
-            for case in seismic_cases:
-                for loc in ("Top", "Bottom"):
-                    try:
-                        ret = e_model.Design.Concrete.GetSummaryResultsColumn(label, story, case, loc)
-                        if ret[0] == 0:
-                            rows.append({
-                                "Story": story,
-                                "Label": label,
-                                "Location": loc,
-                                "OutputCase": case,
-                                "P_kN": ret[1],
-                                "M2_kNm": ret[2],
-                                "M3_kNm": ret[3],
-                            })
-                    except Exception:
-                        continue
-
-    if rows:
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(rows).to_csv(output_dir / "07c_Column_PMM_Combinations.csv", index=False)
-        print(f"[OK] Saved 07c_Column_PMM_Combinations.csv with {len(rows)} rows.")
-    else:
-        print("[WARN] No PMM data extracted.")
-
-
 # ----------------------------------------------------------------------------
-def ensure_centres_of_rigidity(model):
-    """XCR / YCR stay blank unless ETABS computed them during the analysis. No API switch for that option
-    was found, so ask the engineer to tick it, then read the table again before anything is extracted."""
+def ensure_centres_of_rigidity(model, interactive=True):
+    """XCR / YCR stay blank unless ETABS computed them during the analysis. ETABS 19 has no API method and no
+    editable database table for that option (checked 2026-12-16), so ask the engineer to tick it, then read the
+    table again before anything is extracted. interactive=False (automated runs) does not ask: it returns False
+    and the manifest records that CR was not computed."""
     db = model.DatabaseTables
     while True:
-        key, _ = find_key(available_tables(db), TABLES["09_Centers_Mass_Rigid"])
-        df = fetch(db, key) if key else None
+        key, _ = ec.require_table(available_tables(db), PACKAGE, "09_Centers_Mass_Rigid")
+        df = fetch(db, key)
         if df is not None and {"XCR", "YCR"}.issubset(df.columns) and \
                 df[["XCR", "YCR"]].apply(pd.to_numeric, errors="coerce").notna().all().all():
             print("[OK]      centres of rigidity available")
             return True
+        if not interactive:
+            print("[WARN]    centres of rigidity not computed (automated run; ETABS 19 has no API switch for it)")
+            return False
         print("\n[ACTION]  Centre of rigidity (XCR / YCR) is missing. In ETABS:\n"
               "          1. Unlock the model.\n"
               "          2. Analyze > Set Load Cases to Run > tick 'Calculate Diaphragm Centers of Rigidity' > Run Now.\n"
@@ -860,21 +713,26 @@ def ensure_centres_of_rigidity(model):
             model.Analyze.RunAnalysis()
 
 
-def main():
+def extract(model, cfg, interactive_cr=True):
+    """Extract the ULS package of project cfg from the open, analysed-or-not ETABS model."""
+    configure(cfg)
     os.makedirs(OUT_DIR, exist_ok=True)
     for stale in ("14_Joint_Coordinates.csv", "29_Frame_Members.csv", "30_Slab_Panels.csv", "34_Column_Locations.csv",
                   "31_Joint_Drifts.csv", "32_Joint_Displacements.csv", "33_Story_Max_Avg_Displacements.csv"):
         p = os.path.join(OUT_DIR, stale)          # never mix files from different runs
         if os.path.exists(p):
             os.remove(p)
-    model = connect()
     model_filename = model.GetModelFilename()
     print("Model:", model_filename)
-    model_cases = {nk(c) for c in (model.LoadCases.GetNameList()[1] or [])}
+    version = ec.etabs_version(model)
+    version_ok = ec.check_version(version)
+    print("ETABS version:", version)
+    model_case_names = list(model.LoadCases.GetNameList()[1] or [])
+    model_cases = {nk(c) for c in model_case_names}
     missing_uls = [c for c in ULS_CHECK_CASES if nk(c) not in model_cases]
     if missing_uls:
-        print(f"[WARN] ULS check case(s) not in this model: {missing_uls}. Tables 31-33 will be empty. "
-              "Open the ULS model or edit ULS_CHECK_CASES.")
+        raise SystemExit(f"ULS seismic case(s) {missing_uls} from {pc.rel(cfg.path)} are not in this model. "
+                         f"Cases in the model: {model_case_names}")
 
     analysis_ran = False
     if not model.GetModelIsLocked() and RUN_ANALYSIS_IF_NEEDED:
@@ -882,7 +740,7 @@ def main():
         model.Analyze.RunAnalysis()
         analysis_ran = True
 
-    ensure_centres_of_rigidity(model)
+    cr_available = ensure_centres_of_rigidity(model, interactive=interactive_cr)
 
     original_units = model.GetPresentUnits()
     model.SetPresentUnits(UNITS_ENUM)
@@ -905,13 +763,15 @@ def main():
         available_table_count = len(name_to_key)
         save_available_table_diagnostic(name_to_key)
 
-        design_ran = False
-        for sheet, candidates in TABLES.items():
-            key, used = find_key(name_to_key, candidates)
+        unexpected = ec.unexpected_tables(name_to_key, PACKAGE)
+        if unexpected:
+            raise ec.EtabsContractError("\n".join(unexpected))
 
-            # A design table may not be exposed until concrete design has been
-            # run.  Run it once, refresh the table catalogue, and search again.
-            if key is None and sheet.startswith(("07", "08")) \
+        design_ran = False
+        for sheet in contract_tables():
+            # Design tables are not offered until concrete design has run: run it once, refresh, look again.
+            wanted = ec.table_spec(PACKAGE, sheet)["etabs_table"]
+            if wanted not in name_to_key and sheet.startswith(("07", "08")) \
                     and RUN_DESIGN_IF_NEEDED and not design_ran:
                 print("Design tables unavailable - running concrete design...")
                 model.DesignConcrete.StartDesign()
@@ -920,21 +780,25 @@ def main():
                 name_to_key = available_tables(db)
                 available_table_count = len(name_to_key)
                 save_available_table_diagnostic(name_to_key)
-                key, used = find_key(name_to_key, candidates)
-
-            if key is None:
-                print(f"[MISSING] {sheet}: none of {candidates} offered by this ETABS version")
-                table_manifest[sheet] = {
-                    "status": "missing",
-                    "candidates": candidates,
-                }
-                continue
+            key, used = ec.require_table(name_to_key, PACKAGE, sheet)
             if sheet in NARROW_SELECTION_TABLES:
                 select_only_cases(model, ULS_CHECK_CASES)
                 try:
                     df = fetch(db, key)
                 finally:
                     select_all_outputs(model)
+            elif ec.table_spec(PACKAGE, sheet).get("selection") == "load_cases_only":
+                # TASKS T15: the same ETABS table with only the model's load cases shown (no combinations);
+                # rows of linear static cases kept (the modal case's per-mode reactions are not loads)
+                select_only_cases(model, list(model.LoadCases.GetNameList()[1] or []))
+                try:
+                    df = fetch(db, key)
+                finally:
+                    select_all_outputs(model)
+                if df is not None:
+                    if "CaseType" not in df.columns:
+                        raise ec.EtabsContractError(f"{sheet}: no CaseType column; fields: {list(df.columns)}")
+                    df = df[df["CaseType"].astype(str) == "LinStatic"].reset_index(drop=True)
             else:
                 df = fetch(db, key)
 
@@ -950,7 +814,6 @@ def main():
                 print(f"[EMPTY]   {sheet} ({used})")
                 table_manifest[sheet] = {
                     "status": "empty",
-                    "candidates": candidates,
                     "etabs_table_name": used,
                     "table_key": key,
                 }
@@ -970,20 +833,19 @@ def main():
                           f"Case names in model: {available}")
                     table_manifest[sheet] = {
                         "status": "no_case_match",
-                        "candidates": candidates,
                         "etabs_table_name": used,
                         "table_key": key,
                         "filter": filter_info,
                     }
                     continue
 
+            ec.check_fields(PACKAGE, sheet, list(df.columns))
             results[sheet] = df
             suffix = "_raw" if sheet == "14_Joint_Coordinates" else ""
             df.to_csv(os.path.join(OUT_DIR, f"{sheet}{suffix}.csv"), index=False)
             print(f"[OK]      {sheet} ({used}): {len(df)} rows")
             table_manifest[sheet] = {
                 "status": "ok",
-                "candidates": candidates,
                 "etabs_table_name": used,
                 "table_key": key,
                 "rows": int(len(df)),
@@ -1012,10 +874,6 @@ def main():
             traceback.print_exc()
             print(f"[GEOMETRY] failed: {exc}")
             geometry_manifest = {"status": "failed", "reason": str(exc)}
-
-        # The database PMM envelope is governing-only; retain all seismic
-        # combinations for the downstream biaxial capacity check.
-        extract_column_pmm_combinations(model, Path(OUT_DIR))
     finally:
         model.SetPresentUnits(original_units)
 
@@ -1029,9 +887,22 @@ def main():
     modal_checks(results.get("01_Modal_Periods"), results.get("02_Modal_Mass_Ratios"))
     uls_summary(results)
 
+    # written CSV headers must equal the contract (derived files included)
+    for name, spec in ec.contract()["packages"][PACKAGE]["files"].items():
+        path = os.path.join(OUT_DIR, f"{name}.csv")
+        if spec.get("csv_header") is not None and os.path.exists(path):
+            ec.check_csv_header(PACKAGE, name, list(pd.read_csv(path, nrows=0).columns))
+
     manifest = {
         "extraction_timestamp": datetime.now().astimezone().isoformat(),
         "model_filename": model_filename,
+        "etabs_version": version,
+        "etabs_version_supported": version_ok,
+        "project": cfg.name,
+        "centres_of_rigidity": "computed" if cr_available else
+            "not computed: 'Calculate Diaphragm Centers of Rigidity' was not set in ETABS (no ETABS 19 API switch); XCR/YCR are blank",
+        "project_config": pc.rel(cfg.path),
+        "table_contract": pc.rel(ec.CONTRACT_PATH),
         "present_units_enum": UNITS_ENUM,
         "analysis_ran": analysis_ran,
         "concrete_design_ran": design_ran,
@@ -1054,6 +925,16 @@ def main():
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
     print("Saved:", manifest_path)
+    return manifest
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--project", required=True, help="project name: reads projects/NAME/config.yaml, writes projects/NAME/tables")
+    args = p.parse_args(argv)
+    cfg = pc.load(args.project)
+    _etabs, model = ec.connect()
+    extract(model, cfg)
 
 
 if __name__ == "__main__":

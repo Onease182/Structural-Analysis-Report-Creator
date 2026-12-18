@@ -1,0 +1,63 @@
+# IS 456:2000 rules for the beam deflection check (TASKS T5, src/beam_deflection.py).
+# Rules are quoted from TASKS T5 and the owner's answers of 2026-12-17; clause texts not in the repo are from memory
+# and flagged needs_engineer_review.
+
+beam_deflection:
+  basic_span_depth:
+    clause: "IS 456:2000 cl. 23.2.1 (a)"
+    values: {Cantilever: 7, Simply supported: 20, Continuous: 26}
+    source: "TASKS T5"
+    needs_engineer_review: true
+
+  span_limit_m:
+    value: 10
+    clause: "IS 456:2000 cl. 23.2.1 (b)"
+    rule: "spans above 10 m need a further reduction of the basic ratio; not implemented, such a beam is UNRESOLVED"
+    needs_engineer_review: true
+
+  steel_stress:
+    clause: "IS 456:2000 cl. 23.2.1 (c), Fig. 4"
+    formula: "fs = 0.58 fy Ast_required / Ast_provided"
+    factor: 0.58
+    source: "TASKS T5"
+
+  tension_factor:
+    clause: "IS 456:2000 cl. 23.2.1 (c), Fig. 4"
+    formula: "Kt = 1 / (0.225 + 0.00322 fs - 0.625 log10(1 / pt)), pt = 100 Ast_provided / (b d)"
+    a: 0.225
+    b: 0.00322
+    c: 0.625
+    max: 2.0
+    rule: "a non-positive denominator means the curve is above the cap: Kt = max"
+    source: "standard fit of the Fig. 4 curves (owner 2026-12-17: the TASKS T5 text '- 0.625 log10(pt)' had a sign error; the sample Table 14, pt 0.229 % and fs 239 -> 1.68, matches this form)"
+    needs_engineer_review: true
+
+  compression_factor:
+    clause: "IS 456:2000 cl. 23.2.1 (d), Fig. 5"
+    value: 1.0
+    source: "owner 2026-12-17: compression steel not taken into account (conservative)"
+
+  flange_factor:
+    clause: "IS 456:2000 cl. 23.2.1 (e), Fig. 6"
+    value: 1.0
+    source: "TASKS T5: rectangular sections"
+
+  # Beams whose design section name contains one of these words are not checked (owner 2026-12-17: hidden beams
+  # inside the slab are excluded, as in the beam steel summary of the builder).
+  excluded_section_words: ["hidden"]
+
+  effective_span:
+    clause: "IS 456:2000 cl. 22.2"
+    source: "owner 2026-12-17 (rule of cl. 22.2 instead of the centre-to-centre length); clause text from memory"
+    needs_engineer_review: true
+    narrow_support:
+      rule: "support width < min(clear span / 12, max_width_mm): L = min(clear span + d, centre-to-centre) (cl. 22.2 (a), (b))"
+      clear_span_fraction: 12
+      max_width_mm: 600
+    simply_supported: "L = min(clear span + d, centre-to-centre) (cl. 22.2 (a))"
+    continuous_wide_support:
+      both_ends_continuous: "L = clear span (cl. 22.2 (b) 1)"
+      single_span: "both ends discontinuous (column at both ends, no beam in line beyond either): L = clear span + max over the two ends of min(d / 2, support width / 2) (owner 2026-12-17: checked as a Continuous end span, basic L/d of Continuous)"
+      one_end_discontinuous: "L = clear span + min(d / 2, width of the discontinuous support / 2) (cl. 22.2 (b) 2); an end is discontinuous when no checked beam continues in line beyond the support"
+    cantilever: "L = max(clear length + d / 2, length to the centre of the support) (cl. 22.2 (c); the larger of the two cases is taken because the code's 'end of a continuous beam' condition is not read from the model)"
+    support_width: "column dimension along the beam axis (ETABS: t3 along the column local 2 axis, local 2 = global X at angle 0, LINEASSIGN ANG in degrees); the smaller of the columns above and below; a support without a column is the narrowest beam framing in across the beam axis"

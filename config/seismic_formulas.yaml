@@ -1,5 +1,7 @@
 # NBC 105:2025 formula inputs used by src/context_builder.py.
 # Values are explicit configuration, never silent code defaults.
+# site_parameters: read ONLY by the advisory cross-check of generate_sls_drift_report.py. The context builder takes
+# Z, the importance class and the soil class from the workbook and never falls back to these values (TASKS T4).
 site_parameters:
   zone_factor_z: 0.35
   importance_factor_i: 1.0
@@ -18,9 +20,15 @@ rayleigh_period:
   clause: "NBC 105:2025 dynamic analysis period calculation"
   gravity_m_s2: 9.80665
 spectral_coefficient_cd:
-  formula: "Cd = C(T)*Z*I/(Rmu*Omega_s)"
-  clause: "NBC 105:2025 seismic coefficient calculation"
-  Omega_s: 1.5
+  formula: "Cd = C(T)/(Rmu*Omega_u), C(T) = Ch(T)*Z*I"
+  clause: "NBC 105:2025 cl. 6.1 (ULS) with eq. 4.1(1); Omega_u from overstrength.moment_resisting.ultimate (Table 5-2)"
+distribution_exponent_k:
+  clause: "NBC 105:2025 cl. 6.3"
+  formula: "k = 1 for T <= T_low; k = 2 for T >= T_high; linear between"
+  T_low_s: 0.5
+  T_high_s: 2.5
+  k_low: 1.0
+  k_high: 2.0
 overstrength:
   moment_resisting:
     ultimate: 1.5

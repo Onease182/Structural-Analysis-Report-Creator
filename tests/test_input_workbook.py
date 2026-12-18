@@ -37,11 +37,11 @@ class InputWorkbookTests(unittest.TestCase):
         wb = InputWorkbook()
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "test_input.xlsx"
-            wb.generate(path)
+            wb.generate(path, with_sample_values=False)
             data, missing = wb.read(path)
             self.assertIsInstance(data, dict)
             self.assertIsInstance(missing, list)
-            # All cells should be missing (empty workbook)
+            # All cells should be missing (blank workbook)
             self.assertGreater(len(missing), 0)
 
     def test_read_filled_workbook(self) -> None:

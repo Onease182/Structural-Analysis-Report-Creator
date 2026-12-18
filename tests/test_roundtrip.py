@@ -145,6 +145,9 @@ class RoundTripTextComparisonTests(unittest.TestCase):
         cls.rendered_path = ROOT / "build" / "roundtrip_rendered.docx"
         (ROOT / "build").mkdir(parents=True, exist_ok=True)
         tpl.save(str(cls.rendered_path))
+        # the expected document: the sample after the declared T7 slot rules (src/format_check.slotted)
+        from src import format_check as fc
+        cls.slotted_sample = fc.slotted(Document(str(SAMPLE)))
 
     def test_heading_count_matches(self) -> None:
         sample_doc = Document(str(SAMPLE))
@@ -156,18 +159,23 @@ class RoundTripTextComparisonTests(unittest.TestCase):
         self.assertLessEqual(diff, 2, f"Heading count: sample={len(sample_headings)}, rendered={len(rendered_headings)}")
 
     def test_table_count_matches(self) -> None:
-        sample_doc = Document(str(SAMPLE))
+        sample_doc = self.slotted_sample
         rendered_doc = Document(str(self.rendered_path))
-        # T15 was replaced with an image placeholder per owner decision
-        expected_diff = 1
-        diff = abs(len(sample_doc.tables) - len(rendered_doc.tables))
+        # Sample tables the template replaces (make_template REPLACED_TABLES; none since TASKS T6 kept the slab sheet)
+        # do not render. The T7 tables of the slotted sample are in an {%p if available %} block this context leaves
+        # unset, so they do not render either.
+        from src import figure_slots as fs
+        from tools import make_template as mt
+        sample_tables = [t for t in sample_doc.tables if not fs.t7_tag(t._tbl)]
+        expected_diff = len(mt.REPLACED_TABLES)
+        diff = abs(len(sample_tables) - len(rendered_doc.tables))
         self.assertEqual(diff, expected_diff,
-                         f"Table count diff: sample={len(sample_doc.tables)}, "
+                         f"Table count diff: sample={len(sample_tables)}, "
                          f"rendered={len(rendered_doc.tables)}, expected diff={expected_diff}")
 
     def test_image_count_matches(self) -> None:
         WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
-        sample_doc = Document(str(SAMPLE))
+        sample_doc = self.slotted_sample
         rendered_doc = Document(str(self.rendered_path))
         sample_images = list(sample_doc.element.body.iter(f"{{{W_NS}}}inline")) + list(sample_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
         rendered_images = list(rendered_doc.element.body.iter(f"{{{W_NS}}}inline")) + list(rendered_doc.element.body.iter(f"{{{WP_NS}}}anchor"))
@@ -176,34 +184,24 @@ class RoundTripTextComparisonTests(unittest.TestCase):
 
 
 class RoundTripEnforcementTest(unittest.TestCase):
-    """Runs tools/roundtrip.py and fails if unexpected differences > 0.
-    T6 sample data counts as allowed 'pending' only while
-    status: pending_implementation is set."""
+    """Runs tools/roundtrip.py and fails if unexpected differences > 0 (no exemptions).
+    The former T6 'pending implementation' exemption was removed in TASKS T2: the load-assessment table
+    is now built from the workbook (docs/decisions_taken.md)."""
 
     def test_roundtrip_no_unexpected_diffs(self) -> None:
         import subprocess
         result = subprocess.run(
             [sys.executable, str(ROOT / "tools" / "roundtrip.py")],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True, text=True, timeout=300,
         )
-        # Print output for debugging
-        if result.returncode != 0:
-            print(result.stdout)
-            print(result.stderr, file=sys.stderr)
-        # T6 is pending_implementation, so some unexpected diffs from T6
-        # sample data are allowed. Count them from the CSV.
+        self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr[-2000:])
         diff_path = ROOT / "docs" / "roundtrip_diff.csv"
-        if diff_path.exists():
-            import csv as csv_mod
-            with diff_path.open() as f:
-                reader = csv_mod.DictReader(f)
-                unexpected = [r for r in reader if r["classification"] == "unexpected"]
-            # Allow unexpected diffs ONLY from T6 (pending implementation)
-            non_t6_unexpected = [r for r in unexpected if "T6" not in r.get("location", "")]
-            self.assertEqual(len(non_t6_unexpected), 0,
-                f"{len(non_t6_unexpected)} non-T6 unexpected differences found. "
-                f"See docs/roundtrip_diff.csv. First 5: "
-                f"{[r['location'] for r in non_t6_unexpected[:5]]}")
+        import csv as csv_mod
+        with diff_path.open(encoding="utf-8") as f:
+            unexpected = [r for r in csv_mod.DictReader(f) if r["classification"] == "unexpected"]
+        self.assertEqual(len(unexpected), 0,
+            f"{len(unexpected)} unexpected differences found. See docs/roundtrip_diff.csv. First 5: "
+            f"{[r['location'] for r in unexpected[:5]]}")
 
 
 if __name__ == "__main__":
