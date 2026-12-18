@@ -10,10 +10,12 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   implemented (soil C: Tc = 1.0 s, Ch = 2.5). If the design period is T >= Tc of the soil class, the build stops
   with `OUT OF SCOPE: T >= Tc; spectrum decay branch not supported`. The equation of the decay branch
   (cl. 4.1(2)) needs the engineer's reading of the printed code first.
-- **Equivalent static method in the report; response spectrum partly supported (TASKS T17).** When the ULS model has
+- **Equivalent static method only in the report; response spectrum deferred (TASKS T17).** When the ULS model has
   response spectrum cases, the NBC 105:2025 cl. 7.5 check (VR vs the ETABS ESM base shear V, factor V/VR) is computed
-  and QA is red while VR < V (T17a). Rescaling the RS cases in ETABS (T17b) and the MRSM report text (T17c) are not
-  built yet: no model with RS cases is available. Without RS cases (the sample) nothing changes.
+  and QA is red while VR < V (T17a). Response spectrum work beyond that check is deferred (owner 2026-12-18): RS
+  cases are not rescaled by the tool (the engineer scales them in ETABS), the report has no MRSM content, and a model
+  whose RS force and drift cases are separate is not told apart (every RS case is checked). Without RS cases (the
+  sample) nothing changes.
 - **RC moment-frame buildings** as in the sample report (format of `Chatra Bahadur Ramtel.docx`). Braces, walls
   and circular sections have no pinned ETABS 19 table yet: the extraction stops if the model has them.
 - **ETABS 19 only** (19.0.0 tested). Other versions are refused (extraction) or flagged red (QA). No ETABS 2022 /

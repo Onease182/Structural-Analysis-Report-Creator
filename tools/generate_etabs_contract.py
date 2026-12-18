@@ -41,6 +41,17 @@ NOT_IN_SAMPLE_PROBES = {
 }
 
 
+# Fields ETABS 19 shows only for some models (evidence: the sample fixtures have Order, the extraction of the owner's
+# Maina School model on 2026-12-17 had none; both ETABS 19.0.0). Absent only under the data check named here; any
+# other field difference still fails.
+CONDITIONAL_FIELDS = {
+    ("uls", "16b_Floor_Connectivity"): {
+        "Order": {"absent_only_if": "unique_key", "key": "UniqueName",
+                  "reason": "ETABS 19 shows Order only when a floor has more than four points (continuation rows)"},
+    },
+}
+
+
 def available_names(folder: str) -> list[str]:
     """Exact table names the ETABS 19 run listed (GetAvailableTables), saved beside the fixtures."""
     txt, csv = ROOT / folder / "available_tables.txt", ROOT / folder / "available_tables.csv"
@@ -100,6 +111,12 @@ def build() -> dict:
                            "csv_header": _header(ROOT / folder / f"{name}.csv")}
         contract["packages"][pkg] = {"folder_in_sample": folder, "files": files, "not_in_sample": not_in_sample}
     add_added_tables(contract)
+    for (pkg, name), fields in CONDITIONAL_FIELDS.items():
+        spec = contract["packages"][pkg]["files"][name]
+        unknown = [f for f in fields if f not in (spec.get("etabs_fields") or [])]
+        if unknown:
+            raise SystemExit(f"{name}: conditional fields {unknown} are not contract fields")
+        spec["conditional_fields"] = fields
     uls_manifest = json.loads((ROOT / "tables" / "extraction_manifest.json").read_text(encoding="utf-8"))
     e2k_head = (ROOT / "tables" / "Chatra Bahadur Ramel_ULS.e2k").read_text(encoding="utf-8", errors="replace")[:400]
     if "ETABS 19.0.0" in e2k_head:

@@ -32,7 +32,7 @@ SEPARATION_EXAMPLE = ROOT / "inputs" / "building_separation.example.yaml"
 
 from src.engineering_checks import OutOfScopeError, mass_irregularity, scope_guard, soft_storey  # noqa: E402
 import nbc105_drift  # noqa: E402  owner-approved drift/torsion/separation logic (D16)
-from src import mrsm  # noqa: E402  TASKS T17 cl. 7.5 scale factor
+from src import e2k_cases, mrsm  # noqa: E402  load cases by name; TASKS T17a cl. 7.5 scale factor
 
 # Markers written into the context (TASKS T1). A key without a value is UNRESOLVED (its reason is in
 # ContextBuilder.key_reasons); foundation keys are DEFERRED (D18); user image slots without a file are MISSING.
@@ -374,6 +374,7 @@ class ContextBuilder:
             path = found[0]
         from src.e2k_parser import E2KParser
         self._sls_e2k_data = E2KParser().parse_file(path)
+        self._sls_e2k_data["_load_cases"] = e2k_cases.load_cases(path.read_text(encoding="utf-8", errors="replace"))
 
     def _read_e2k(self, path: Path) -> None:
         try:
@@ -381,6 +382,7 @@ class ContextBuilder:
             data = E2KParser().parse_file(path)
             self._e2k_data = data
             seismic_text = path.read_text(encoding="utf-8", errors="replace")
+            data["_load_cases"] = e2k_cases.load_cases(seismic_text)
             self._e2k_text = seismic_text
             program = re.search(r'^\s*PROGRAM\s+"([^"]+)"\s+VERSION\s+"([^"]+)"', seismic_text, re.M)
             if program:
@@ -1251,12 +1253,17 @@ class ContextBuilder:
                 found[direction] = {"error": f"seismic pattern {pat.get('LoadPat')}: DIR {pat['DIR']!r} has no "
                                              f"zero-eccentricity '{direction}' step or no HEIGHTEXPONENT"}
                 continue
-            found[direction] = {"case": pat["LoadPat"], "step": tokens.index(direction) + 1,
+            try:  # the Linear Static case applying the pattern (its name may differ from the pattern's, owner model 2026-12-17)
+                case = e2k_cases.static_case_for_pattern(data.get("_load_cases", {}), pat["LoadPat"])
+            except ValueError as exc:
+                found[direction] = {"error": str(exc)}
+                continue
+            found[direction] = {"case": case, "pattern": pat["LoadPat"], "step": tokens.index(direction) + 1,
                                 "k": float(pat["HEIGHTEXPONENT"]),
                                 "ecc": float(pat["ECC"]) if pat.get("ECC") not in (None, "") else None,
                                 "shear_coefficient": float(pat["SHEARCOEFF"]) if pat.get("SHEARCOEFF") not in (None, "") else None,
-                                "filter": f"OutputCase={pat['LoadPat']}; StepNumber={tokens.index(direction) + 1} "
-                                          f"(DIR \"{pat['DIR']}\" in the ULS .e2k)"}
+                                "filter": f"OutputCase={case}; StepNumber={tokens.index(direction) + 1} "
+                                          f"(DIR \"{pat['DIR']}\" of pattern {pat['LoadPat']} in the ULS .e2k)"}
         return found
 
     def _etabs_units_ok(self) -> str | None:

@@ -94,6 +94,9 @@ def check_fields(package: str, name: str, fields: list[str]) -> None:
     expected = spec.get("etabs_fields")
     if expected is None:  # empty in the sample: no recorded field list
         return
+    cond = spec.get("conditional_fields") or {}
+    if cond and [f for f in expected if f in fields or f not in cond] == list(fields):
+        return  # only conditional fields absent, the rest in contract order (caller restores them: restore_fields)
     if list(fields) != list(expected):
         missing = [f for f in expected if f not in fields]
         extra = [f for f in fields if f not in expected]
@@ -119,3 +122,20 @@ def unexpected_tables(available: dict[str, str], package: str) -> list[str]:
             out.append(f"{name}: this model offers {hits}, which the ETABS 19 contract has no exact name for "
                        "(the sample had none); add it to tools/generate_etabs_contract.py after checking it")
     return out
+
+
+def restore_fields(package: str, name: str, df):
+    """Put back, empty, the conditional fields ETABS left out, so the CSV header equals the contract. Each
+    conditional field has a data check: Order of a floor table is absent only when no floor has continuation rows."""
+    spec = table_spec(package, name)
+    cond = spec.get("conditional_fields") or {}
+    absent = [f for f in cond if f not in df.columns]
+    for f in absent:
+        rule = cond[f]
+        if rule.get("absent_only_if") == "unique_key":
+            key = rule["key"]
+            if df[key].duplicated().any():
+                raise EtabsContractError(f"{name}: field {f} is absent but {key} repeats (continuation rows); "
+                                         f"{rule['reason']}")
+        df.insert(list(spec["etabs_fields"]).index(f), f, None)
+    return df, absent
