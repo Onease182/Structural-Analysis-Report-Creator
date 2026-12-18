@@ -840,10 +840,6 @@ def extract(model, cfg, interactive_cr=True):
                     continue
 
             ec.check_fields(PACKAGE, sheet, list(df.columns))
-            df, restored = ec.restore_fields(PACKAGE, sheet, df)
-            if restored:
-                print(f"[NOTE]    {sheet}: {restored} not shown by ETABS for this model; written empty "
-                      "(conditional field, config/etabs19_tables.yaml)")
             results[sheet] = df
             suffix = "_raw" if sheet == "14_Joint_Coordinates" else ""
             df.to_csv(os.path.join(OUT_DIR, f"{sheet}{suffix}.csv"), index=False)

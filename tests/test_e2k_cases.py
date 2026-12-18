@@ -1,7 +1,6 @@
-"""Two fixes found on the owner's Maina School model (2026-12-17), for any equivalent static model:
-(1) the seismic load case is the Linear Static case that applies the seismic pattern (its name may differ from the
-pattern's: pattern EQX-ULS, case EQX); (2) ETABS 19 omits the Order field of Floor Object Connectivity when no floor
-has more than four points: accepted only when no floor has continuation rows, and written back empty.
+"""Fix found on the owner's Maina School model (2026-12-17), for any equivalent static model: the seismic load case is
+the Linear Static case that applies the seismic pattern (its name may differ from the pattern's: pattern EQX-ULS, case
+EQX). Also pins the owner's 2026-12-18 decision that a floor table without its Order field stops the extraction.
 """
 from __future__ import annotations
 
@@ -97,24 +96,9 @@ NO_ORDER = ["UniqueName", "Story", "FloorBay", "UniquePt1", "UniquePt2", "Unique
             "Area", "GUID"]
 
 
-def _floors(names):
-    return pd.DataFrame([[n, "S1", f"F{n}", 1, 2, 3, 4, 10.0, 6.0, f"g{n}"] for n in names], columns=NO_ORDER)
-
-
-def test_order_absent_is_accepted_and_restored():
-    ec.check_fields("uls", FLOOR, NO_ORDER)
-    df, restored = ec.restore_fields("uls", FLOOR, _floors([1, 2]))
-    assert restored == ["Order"]
-    assert list(df.columns) == ec.table_spec("uls", FLOOR)["etabs_fields"] and df["Order"].isna().all()
-
-
-def test_order_absent_with_continuation_rows_fails():
-    with pytest.raises(ec.EtabsContractError, match="continuation rows"):
-        ec.restore_fields("uls", FLOOR, _floors([1, 1]))
-
-
-def test_other_missing_fields_still_fail():
-    with pytest.raises(ec.EtabsContractError, match="Area"):
-        ec.check_fields("uls", FLOOR, [f for f in NO_ORDER if f != "Area"])
-    with pytest.raises(ec.EtabsContractError):
-        ec.check_fields("uls", "17_Frame_Assignments", NO_ORDER)        # no conditional field there
+def test_floor_table_without_order_stops_the_extraction():
+    """Owner 2026-12-18: no conditional fields. ETABS 19 leaves Order out when no floor has more than four points
+    (Maina School); the extraction must stop and name it, not fill it in."""
+    assert "Order" in ec.table_spec("uls", FLOOR)["etabs_fields"]
+    with pytest.raises(ec.EtabsContractError, match=r"missing: \['Order'\]"):
+        ec.check_fields("uls", FLOOR, NO_ORDER)

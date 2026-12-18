@@ -520,11 +520,6 @@ packages:
         - Area
         - Order
         - GUID
-        conditional_fields:
-          Order:
-            absent_only_if: unique_key
-            key: UniqueName
-            reason: ETABS 19 shows Order only when a floor has more than four points (continuation rows)
       17_Frame_Assignments:
         etabs_table: Frame Assignments - Summary
         etabs_fields:

@@ -18,11 +18,11 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 ## Tasks
 
-- **Owner-model fixes (2026-12-18)**, found extracting the owner's Maina School model: the seismic load case is the
+- **Owner-model fix (2026-12-18)**, found extracting the owner's Maina School model: the seismic load case is the
   Linear Static case that applies the seismic pattern (`src/e2k_cases.py`; its name may differ from the pattern's,
-  e.g. pattern EQX-ULS, case EQX); ETABS 19 omits `Order` of Floor Object Connectivity when no floor has more than four
-  points: accepted only when no floor has continuation rows and written back empty (`conditional_fields` in the
-  contract). T17 deferred by the owner (17a kept, 17b/17c not built).
+  e.g. pattern EQX-ULS, case EQX). A conditional `Order` field of Floor Object Connectivity was added and then removed
+  on the owner's decision: a floor table without `Order` stops the extraction. T17 deferred by the owner (17a kept,
+  17b/17c not built).
 - **T17a Response spectrum scale factor** (owner 2026-12-17, amends D6): NBC 105:2025 cl. 7.5 check of every
   response spectrum case of the ULS Base Reactions against the ETABS equivalent static base shear of its direction
   (`src/mrsm.py`, `config/nbc105_mrsm.yaml`); context `analysis.mrsm.scale_factor`, QA line in (c). T17b (ETABS

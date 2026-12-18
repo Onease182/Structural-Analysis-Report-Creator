@@ -16,6 +16,10 @@ lists for a project are in its QA report (`build/<NAME>/qa_report.html`, section
   cases are not rescaled by the tool (the engineer scales them in ETABS), the report has no MRSM content, and a model
   whose RS force and drift cases are separate is not told apart (every RS case is checked). Without RS cases (the
   sample) nothing changes.
+- **Models whose floors all have four corners or fewer cannot be extracted yet.** ETABS 19 then leaves the `Order`
+  field out of Floor Object Connectivity (seen on the owner's Maina School model, 2026-12-18) and the extraction stops
+  on the field check, by the owner's decision (no conditional fields). A model with at least one floor of more than
+  four points (as the sample) is extracted normally.
 - **RC moment-frame buildings** as in the sample report (format of `Chatra Bahadur Ramtel.docx`). Braces, walls
   and circular sections have no pinned ETABS 19 table yet: the extraction stops if the model has them.
 - **ETABS 19 only** (19.0.0 tested). Other versions are refused (extraction) or flagged red (QA). No ETABS 2022 /
