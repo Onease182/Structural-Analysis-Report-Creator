@@ -18,6 +18,7 @@ generated report) by `tools/make_template.py` (`TEMPLATE_VERSION`); it is shown 
 
 ## Tasks
 
+- **Menu bat (2026-12-18, owner request):** `Report_Creator.bat` runs the `main.py` steps from a double-click menu. `run_sls_check.legacy.bat` removed (owner request): it extracted from whatever model was open in ETABS, and `main.py` covers every step the report needs; its standalone drift JPG and SCWB sheet scripts stay and run directly.
 - **Owner-model fix (2026-12-18)**, found extracting the owner's Maina School model: the seismic load case is the
   Linear Static case that applies the seismic pattern (`src/e2k_cases.py`; its name may differ from the pattern's,
   e.g. pattern EQX-ULS, case EQX). A conditional `Order` field of Floor Object Connectivity was added and then removed

@@ -15,5 +15,4 @@ Case names, Rmu, Omega_u and Omega_s come from `projects/<NAME>/config.yaml`; dr
 | `validate_extraction.py` | 0 |
 | `generate_sls_drift_report.py` | 0 |
 | `scwb_critical_joint.py` | 0 |
-| `run_sls_check.legacy.bat` | 0 |
 | `generate_etabs_figures.py` | not audited: listed in TASKS T9 but not in the repository |

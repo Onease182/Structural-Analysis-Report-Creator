@@ -2,7 +2,7 @@
 
     python compile_report_images.py --report-dir report --out report/Report_Images.docx
 
-* Images are placed in a fixed order (the order of the run_sls_check.legacy.bat list). Any other
+* Images are placed in a fixed order (the order of the former run_sls_check.bat list). Any other
   JPG/PNG found in the report folder is appended at the end, so nothing is left out.
 * Each image gets its own page with a caption. Wide images use a landscape page,
   tall images a portrait page.

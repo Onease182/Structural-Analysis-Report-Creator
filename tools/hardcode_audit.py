@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "hardcode_audit.md"
 SCRIPTS = ["etabs_extract_tables.py", "etabs_extract_sls_drifts.py", "etabs_open_sls_model.py", "make_sls_e2k.py",
-           "validate_extraction.py", "generate_sls_drift_report.py", "scwb_critical_joint.py", "run_sls_check.legacy.bat"]
+           "validate_extraction.py", "generate_sls_drift_report.py", "scwb_critical_joint.py"]
 NOT_PRESENT = {"generate_etabs_figures.py": "listed in TASKS T9 but not in the repository"}
 
 CASE_RX = re.compile(r"\b(?:EQ|RS)\s*[XY]\s*-\s*(?:ULS|SLS)\b", re.I)

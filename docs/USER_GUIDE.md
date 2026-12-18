@@ -19,6 +19,8 @@ extraction stops and says so.
 
 `run_report.bat` can be used instead of `python main.py` in every command below
 (for example `run_report.bat all --project MyHouse`).
+Without typing commands: double-click `Report_Creator.bat` and choose from its menu (sample test, new project,
+extract, build report + QA, input page, open the build folder).
 
 ## The input front end (recommended)
 

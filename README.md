@@ -33,7 +33,7 @@ python main.py extract --project MyHouse     # ETABS tables of the ULS model + g
 python main.py all --project MyHouse         # inputs check, context, report PDF, QA report
 ```
 
-`run_report.bat` does the same (`run_report.bat all --project MyHouse`). Steps whose inputs have not changed are
+`run_report.bat` does the same (`run_report.bat all --project MyHouse`); double-click `Report_Creator.bat` for a menu of the same steps. Steps whose inputs have not changed are
 skipped; `--force` runs them again. The sample project runs with `python main.py all --project sample`.
 
 Results of a project are in `build\<NAME>\`:
@@ -57,7 +57,7 @@ Results of a project are in `build\<NAME>\`:
 
 | Path | Content |
 |---|---|
-| `main.py`, `run_report.bat`, `qa.py` | orchestration and QA report |
+| `main.py`, `run_report.bat`, `Report_Creator.bat` (menu), `qa.py` | orchestration and QA report |
 | `src/` | context builder, report builder, workbook, project config, ETABS helpers, format checks |
 | `etabs_*.py`, `make_sls_e2k.py`, `generate_sls_drift_report.py` | ETABS extraction, SLS model, drift and reinforcement |
 | `config/` | code limits and formulas with clauses, placeholder registry, ETABS 19 table contract |
